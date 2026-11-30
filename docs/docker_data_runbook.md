@@ -24,8 +24,22 @@ docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}'  # expect bspai-ml:s
 
 ## 1. Pancreatic resume (GSE205013, 27 samples, 308,181 cells)
 
+> **ACTIVE PDAC CHECKPOINT (2026-11-30):** canonical
+> `data/processed/experiments/pdac_200k.h5ad` is the verified **200,000-cell
+> subset** (2,000 HVGs, 27 biological samples, CSR float32; markers through
+> `bspai_hvg` only; see `data/processed/experiments/pdac_200k_report.json`).
+> `data/processed/pancreatic_f32.stage_hvg.h5ad` is retained as a byte-identical
+> compatibility copy (same SHA256), not a separate dataset. The original full
+> 282,767-cell checkpoint is preserved at
+> `data/processed/backups/pancreatic_f32.stage_hvg.full_282767_pre_pdac200k.h5ad`.
+> **PCA and clustering have NOT been run on the 200k subset.** Do not overwrite
+> the active 200k checkpoint; a full-concat rerun is a separate operation
+> requiring approval.
+
 Valid inputs (verified, do NOT regenerate): `pancreatic_raw.batch{1,2,3}.h5ad`
 (int64), `pancreatic_raw.h5ad`. Peak estimate float32 path: ~7-8 GB -> cap 10g.
+The full-concat commands below document a future full rerun; they are **not** the
+active 200k dataset and must not be used to replace it.
 
 ```powershell
 # Step 1a: recast remaining int64 batches to float32 (bounded, ~2.5 GB peak each)
@@ -49,6 +63,29 @@ Rollback: stage checkpoints (`pancreatic.stage_*.h5ad`) resume automatically via
 uns markers; `.bak` files and raw TAR never touched. On failure: inspect the
 stage log tail + new checkpoint sizes before any retry. Do NOT repeat the
 identical command without diagnosing (see Phase A PCA notes).
+
+### 1a. Next step — PCA + clustering on the active 200k subset (PREPARED, NOT EXECUTED)
+
+The active checkpoint carries `bspai_qc`/`bspai_filtered`/`bspai_normalized`/
+`bspai_hvg` markers, so `--resume-stage` should skip straight to PCA and
+clustering. This command is staged for approval and has **not** been run:
+
+```powershell
+docker run --rm -m 10g --cpus=10 -v "<repo>:/work" -w /work bspai-ml:step3 `
+  python -m feature_engineering.preprocessing.run_10x_dataset `
+  --tar data/raw/GSE205013_RAW.tar --name pancreatic `
+  --out-raw data/processed/pancreatic_f32_raw.h5ad `
+  --out data/processed/experiments/pdac_200k_pca.h5ad `
+  --qc data/processed/experiments/qc_pdac_200k_pca.json `
+  --log data/processed/experiments/log_pdac_200k_pca.txt `
+  --resume-stage data/processed/experiments/pdac_200k.h5ad
+# expected: X_pca (200000, 50), leiden clusters, bspai_pca + bspai_clustered set;
+# do not modify data/processed/experiments/pdac_200k.h5ad in place.
+```
+
+Success criteria: exit 0, output readable with `X_pca` + `leiden`, QC JSON written,
+and the source 200k checkpoint SHA256 unchanged. A PDAC feature store is still a
+later step and must not be claimed until it is actually built.
 
 ## 2. HCC (GSE156625, file is scanpy h5ad.gz, NOT raw counts)
 

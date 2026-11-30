@@ -24,7 +24,6 @@ import os
 from typing import Any
 
 logger = logging.getLogger(__name__)
-
 FEATURE_ORDER: list[str] = [
     "target_activity_1",
     "target_activity_2",
@@ -38,7 +37,6 @@ FEATURE_ORDER: list[str] = [
     "gene_embedding_distance",
     "pearson_correlation",
 ]
-
 _store_cache: dict[str, dict] | None = None
 
 

@@ -1,0 +1,67 @@
+{
+  "schema": "bspai.dataset_integrity/1.0",
+  "verified_on": "2026-11-30",
+  "scope": "data/raw (four GEO datasets)",
+  "method": "SHA-256 of the on-disk file; full gzip streaming decompression validating CRC/trailer for the outer layer; inner magic checked where applicable; TAR headers and every file-member payload read without extraction. No raw file was modified.",
+  "files": [
+    {
+      "name": "GSE131907_Lung_Cancer_cell_annotation.txt.gz",
+      "size_bytes": 1886187,
+      "sha256": "9d017652a31a489c1f62cacc436936d48a5b07bb554fc0dbe602da7474532205",
+      "container": "gzip",
+      "members": 1,
+      "decompressed_bytes": 19393444,
+      "inner_format": "text/other",
+      "ok": true
+    },
+    {
+      "name": "GSE131907_Lung_Cancer_normalized_log2TPM_matrix.rds.gz",
+      "size_bytes": 865847230,
+      "sha256": "49a0f147d31d2a6cc83275301455e0b3af0614cf939e8d5b0af06691357dbc7a",
+      "container": "gzip",
+      "members": 1,
+      "decompressed_bytes": 896277695,
+      "inner_format": "gzip (double-wrapped RDS)",
+      "ok": true,
+      "note": "Outer gzip CRC/trailer validated only; inner RDS gzip layer intentionally not decompressed in this pass."
+    },
+    {
+      "name": "GSE131907_Lung_Cancer_raw_UMI_matrix.txt.gz",
+      "size_bytes": 408736818,
+      "sha256": "b44a9c6635d0b59ec66b5eb6b40b40e7292c3a75aaf8afc4f933eb0550a26372",
+      "container": "gzip",
+      "members": 1,
+      "decompressed_bytes": 12386687799,
+      "inner_format": "text/other",
+      "ok": true
+    },
+    {
+      "name": "GSE156625_HCCscanpyobj.h5ad.gz",
+      "size_bytes": 839086794,
+      "sha256": "909463a2a5b32dd831b26bd38f23e9f64fa1856f5d10c2ec6c453cea7152d1bd",
+      "container": "gzip",
+      "members": 1,
+      "decompressed_bytes": 1232503523,
+      "inner_format": "HDF5/AnnData",
+      "ok": true
+    },
+    {
+      "name": "GSE164690_RAW.tar",
+      "size_bytes": 753121280,
+      "sha256": "697799634ddc0a492b7faa1abdabc41625f5e898bf8a81e45599bf934fba0a67",
+      "container": "tar",
+      "members": 153,
+      "payload_bytes": 752988135,
+      "ok": true
+    },
+    {
+      "name": "GSE205013_RAW.tar",
+      "size_bytes": 2106501120,
+      "sha256": "7bea292e67750ed6955baeaa49ac8561dfa03a02e39708594eba8beec5371706",
+      "container": "tar",
+      "members": 81,
+      "payload_bytes": 2106432277,
+      "ok": true
+    }
+  ]
+}

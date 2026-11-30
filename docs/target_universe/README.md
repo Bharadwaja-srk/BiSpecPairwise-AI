@@ -49,9 +49,9 @@ Genes are grouped in strata (see `stratum` column):
   numeric Entrez/HGNC IDs are unavailable pending annotation freeze.
 - Coverage columns: real join results, never filled. `hnscc_coverage` from
   `data/processed/hnscc_raw.h5ad` var index (33,545 symbols, read 2026-10-11).
-  NSCLC/pancreatic/liver are `pending` with reasons (RDS needs R mapping;
-  10x TARs and HCC h5ad.gz unprocessed). The four-tumor coverage check has
-  NOT passed.
+  NSCLC/pancreatic/liver are `pending` with reasons (NSCLC RDS needs R mapping;
+  pancreatic has a 200k HVG checkpoint but no PCA/clusters or feature store;
+  HCC h5ad.gz is unprocessed). The four-tumor coverage check has NOT passed.
 - `gene2vec_coverage` from the staged vocab
   (`data/embeddings/gene2vec_dim_200_iter_9.txt`, SHA256 in
   `feature_engineering/biological_features/gene2vec_manifest.json`).
@@ -62,7 +62,8 @@ Genes are grouped in strata (see `stratum` column):
 
 - 63/63 observed in HNSCC raw; 63/63 Gene2Vec-resolved (61 direct + 2 via
   former symbol); 22/63 carry a verified clinical note; 41/63 claim nothing.
-- NSCLC, pancreatic, liver: all pending. Do not treat this draft as
+- NSCLC, pancreatic, liver: all pending (pancreatic now has a 200k HVG
+  checkpoint; PCA/clusters/features still absent). Do not treat this draft as
   four-tumor validated.
 
 ## Missing-data issues for your review

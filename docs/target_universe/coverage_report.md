@@ -38,7 +38,10 @@ temp `hgnc_63_raw.json`, `mygene_go_63_raw.json` (re-fetchable; sources below).
 - HNSCC: 63/63 observed in `data/processed/hnscc_raw.h5ad` (33,545-gene index).
 - NSCLC: pending (matrix is R/RDS `GSE131907...matrix.rds.gz`, 866 MB; needs
   R-mapped gene list; annotation file confirms tumor+normal samples exist).
-- Pancreatic: pending (`GSE205013_RAW.tar`, 2.1 GB 10x, unprocessed).
+- Pancreatic: 63-gene coverage check pending. A 200,000-cell HVG checkpoint now
+  exists at `data/processed/experiments/pdac_200k.h5ad` (2,000 HVGs, 27
+  biological samples, CSR float32), but PCA/clustering and a feature store have
+  NOT been run.
 - Liver: pending (`GSE156625_HCCscanpyobj.h5ad.gz`, 839 MB, unprocessed).
 - Union rule applied; the four-tumor check has NOT passed.
 

@@ -10,6 +10,13 @@ Usage (inside bspai-ml container, repo mounted at /work):
     --out-raw data/processed/pancreatic_raw.h5ad \
     --out data/processed/pancreatic.h5ad \
     --qc data/processed/qc_pancreatic.json --log data/processed/log_pancreatic.txt
+
+Current PDAC note (2026-11-30):
+  The canonical active PDAC checkpoint is
+  `data/processed/experiments/pdac_200k.h5ad` (200,000 cells x 2,000 HVGs,
+  markers through `bspai_hvg`). PCA and clustering have NOT been run on it.
+  For the next step use `--resume-stage` with that file and a NEW `--out`
+  path; never overwrite the active checkpoint in place.
 """
 from __future__ import annotations
 

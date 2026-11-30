@@ -1,160 +1,370 @@
-[
- {
-  "query": "CD274 CTLA4 bispecific antibody HCC hepatocellular carcinoma trial",
-  "expected": [
-   "PMID:39920148",
-   "NCT05984277"
-  ],
-  "hits": [
-   [
-    "doi:10.1007/s00432-024-05740-3",
-    0.4609
-   ],
-   [
-    "NCT05149326",
-    0.3651
-   ],
-   [
-    "NCT05984277",
-    0.3517
-   ],
-   [
-    "NCI-zenocutuzumab-2025",
-    0.3069
-   ],
-   [
-    "NCT06129864",
-    0.2644
-   ]
-  ],
-  "recall_at_5": 0.5,
-  "top1_hit": false,
-  "judgment": "pending-manual"
- },
- {
-  "query": "EGFR MET bispecific antibody NSCLC approval",
-  "expected": [
+{
+ "version": "rag-judgment-sheet/3.0",
+ "corpus_version": "rag-corpus/2.0 (9 documents)",
+ "review_date": "2026-10-17",
+ "protocol": "Manual relevance judgments. Corpus changed (3 sources recovered), so prior labels/metrics are historical and NOT carried forward. Recall@5/MRR for rag-corpus/2.0 remain pending until owner re-judges.",
+ "provenance": {
+  "recovered_sources": [
    "FDA-spotlight-bsAb",
-   "NCI-zenocutuzumab-2025"
-  ],
-  "hits": [
-   [
-    "doi:10.1007/s00432-024-05740-3",
-    0.5517
-   ],
-   [
-    "NCT05984277",
-    0.4815
-   ],
-   [
-    "NCI-zenocutuzumab-2025",
-    0.446
-   ],
-   [
-    "NCT05149326",
-    0.4291
-   ],
-   [
-    "AZ-PR-evolve-lung02-2026",
-    0.3362
-   ]
-  ],
-  "recall_at_5": 0.5,
-  "top1_hit": false,
-  "judgment": "pending-manual"
- },
- {
-  "query": "volrustomig HNSCC head and neck trial status",
-  "expected": [
-   "NCT06129864"
-  ],
-  "hits": [
-   [
-    "NCT06129864",
-    0.507
-   ],
-   [
-    "NCT05984277",
-    0.4605
-   ],
-   [
-    "NCI-zenocutuzumab-2025",
-    0.4312
-   ],
-   [
-    "doi:10.1007/s00432-024-05740-3",
-    0.4156
-   ],
-   [
-    "NCT05149326",
-    0.4007
-   ]
-  ],
-  "recall_at_5": 1.0,
-  "top1_hit": true,
-  "judgment": "pending-manual"
- },
- {
-  "query": "bispecific antibody NSCLC trial discontinued futility",
-  "expected": [
-   "AZ-PR-evolve-lung02-2026",
+   "PMID:39920148",
    "Merck-INTRPID-037-2021"
   ],
-  "hits": [
-   [
-    "doi:10.1007/s00432-024-05740-3",
-    0.5337
-   ],
-   [
-    "NCT05984277",
-    0.499
-   ],
-   [
-    "NCT05149326",
-    0.4634
-   ],
-   [
-    "NCI-zenocutuzumab-2025",
-    0.4537
-   ],
-   [
-    "AZ-PR-evolve-lung02-2026",
-    0.3612
-   ]
-  ],
-  "recall_at_5": 0.5,
-  "top1_hit": false,
-  "judgment": "pending-manual"
+  "recovery_methods": "Wayback snapshot (FDA), NCBI E-utilities abstract (PMID), Wayback snapshot of emdgroup redirect (Merck)",
+  "ai_proposed_on": "2026-10-17",
+  "owner_approved_on": null,
+  "approval_scope": "pending re-review after corpus change"
  },
- {
-  "query": "KN046 pancreatic cancer phase 3",
-  "expected": [
-   "NCT05149326"
-  ],
-  "hits": [
-   [
-    "NCT05149326",
-    0.5513
+ "historical_reference": {
+  "file": "docs/rag_judgment_sheet_corpus6.json",
+  "corpus_version": "rag-corpus/1.0 (6 documents)",
+  "metrics": {
+   "mean_recall_at_5_Q2_Q5": 1.0,
+   "mrr_Q2_Q5": 0.875,
+   "first_relevant_ranks_Q2_Q5": [
+    1,
+    1,
+    2,
+    1
    ],
-   [
-    "NCT05984277",
-    0.4623
+   "n_estimable_queries": 4,
+   "Q1": "NOT ESTIMABLE (no relevant source retrievable)"
+  }
+ },
+ "missing_corpus_gaps": [],
+ "judgment_status": "pending-manual (corpus changed)",
+ "queries": [
+  {
+   "query": "CD274 CTLA4 bispecific antibody HCC hepatocellular carcinoma trial",
+   "expected_evalset": [
+    "PMID:39920148",
+    "NCT05984277"
    ],
-   [
-    "doi:10.1007/s00432-024-05740-3",
-    0.4534
+   "hits": [
+    [
+     "FDA-spotlight-bsAb",
+     0.5088
+    ],
+    [
+     "PMID:39920148",
+     0.4713
+    ],
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.4609
+    ],
+    [
+     "NCT05149326",
+     0.3651
+    ],
+    [
+     "NCT05984277",
+     0.3517
+    ]
    ],
-   [
-    "NCI-zenocutuzumab-2025",
-    0.441
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 2,
+     "source_id": "PMID:39920148",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 3,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCT05149326",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 5,
+     "source_id": "NCT05984277",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    }
    ],
-   [
+   "metrics": "pending-manual"
+  },
+  {
+   "query": "EGFR MET bispecific antibody NSCLC approval",
+   "expected_evalset": [
+    "FDA-spotlight-bsAb",
+    "NCI-zenocutuzumab-2025"
+   ],
+   "hits": [
+    [
+     "FDA-spotlight-bsAb",
+     0.6131
+    ],
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.5517
+    ],
+    [
+     "NCT05984277",
+     0.4815
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.446
+    ],
+    [
+     "Merck-INTRPID-037-2021",
+     0.4303
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 2,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCT05984277",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 5,
+     "source_id": "Merck-INTRPID-037-2021",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    }
+   ],
+   "metrics": "pending-manual"
+  },
+  {
+   "query": "volrustomig HNSCC head and neck trial status",
+   "expected_evalset": [
+    "NCT06129864"
+   ],
+   "hits": [
+    [
+     "FDA-spotlight-bsAb",
+     0.5099
+    ],
+    [
+     "NCT06129864",
+     0.507
+    ],
+    [
+     "NCT05984277",
+     0.4605
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.4312
+    ],
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.4156
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 2,
+     "source_id": "NCT06129864",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCT05984277",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 5,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    }
+   ],
+   "metrics": "pending-manual"
+  },
+  {
+   "query": "bispecific antibody NSCLC trial discontinued futility",
+   "expected_evalset": [
     "AZ-PR-evolve-lung02-2026",
-    0.3373
-   ]
-  ],
-  "recall_at_5": 1.0,
-  "top1_hit": true,
-  "judgment": "pending-manual"
- }
-]
+    "Merck-INTRPID-037-2021"
+   ],
+   "hits": [
+    [
+     "FDA-spotlight-bsAb",
+     0.5925
+    ],
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.5337
+    ],
+    [
+     "NCT05984277",
+     0.499
+    ],
+    [
+     "NCT05149326",
+     0.4634
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.4537
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 2,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCT05984277",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCT05149326",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 5,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    }
+   ],
+   "metrics": "pending-manual"
+  },
+  {
+   "query": "KN046 pancreatic cancer phase 3",
+   "expected_evalset": [
+    "NCT05149326"
+   ],
+   "hits": [
+    [
+     "NCT05149326",
+     0.5513
+    ],
+    [
+     "FDA-spotlight-bsAb",
+     0.5005
+    ],
+    [
+     "NCT05984277",
+     0.4623
+    ],
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.4534
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.441
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "NCT05149326",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 2,
+     "source_id": "FDA-spotlight-bsAb",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCT05984277",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 4,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    },
+    {
+     "rank": 5,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "ai_proposed_label": "pending",
+     "final_label": null,
+     "label_status": "pending-manual"
+    }
+   ],
+   "metrics": "pending-manual"
+  }
+ ]
+}

@@ -1,0 +1,491 @@
+{
+ "version": "rag-judgment-sheet/2.0",
+ "review_date": "2026-10-17",
+ "protocol": "Manual relevance judgments; Recall@5/MRR computed corpus-conditional (missing-corpus sources excluded from denominators). AI-proposed labels are NOT human-confirmed until owner-approved.",
+ "provenance": {
+  "corpus_ingested": "6/9 sources",
+  "embedding_fingerprint": "2b4d832b80c991fa",
+  "retrieval_config": "sentence-transformers NeuML/pubmedbert-base-embeddings (dim 768)",
+  "ai_proposed_on": "2026-10-17",
+  "owner_approved_on": "2026-10-17",
+  "approval_scope": [
+   "Q1: remove NCT05984277 from relevant ground truth; retain PMID:39920148 as missing-corpus gap; mark Q1 NOT ESTIMABLE",
+   "Q2: mark Zhang 2024 rank1 relevant; retain missing FDA source as coverage gap"
+  ],
+  "q3_q5_note": "Q3-Q5 labels owner-stated and finalized by this instruction."
+ },
+ "missing_corpus_gaps": [
+  {
+   "query": 1,
+   "source_id": "PMID:39920148",
+   "reason": "cookie wall (fetch-blocked)"
+  },
+  {
+   "query": 2,
+   "source_id": "FDA-spotlight-bsAb",
+   "reason": "HTTP 404 at listed URL"
+  },
+  {
+   "query": 4,
+   "source_id": "Merck-INTRPID-037-2021",
+   "reason": "HTTP 403"
+  }
+ ],
+ "metrics_corpus_conditional": {
+  "mean_recall_at_5_Q2_Q5": 1.0,
+  "mrr_Q2_Q5": 0.875,
+  "first_relevant_ranks_Q2_Q5": [
+   1,
+   1,
+   2,
+   1
+  ],
+  "n_estimable_queries": 4,
+  "Q1": "NOT ESTIMABLE (no relevant source retrievable)"
+ },
+ "queries": [
+  {
+   "query": "CD274 CTLA4 bispecific antibody HCC hepatocellular carcinoma trial",
+   "expected_evalset": [
+    "PMID:39920148",
+    "NCT05984277"
+   ],
+   "expected_ground_truth_corrected": [],
+   "missing_corpus_gaps": [
+    "PMID:39920148"
+   ],
+   "hits": [
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.4609
+    ],
+    [
+     "NCT05149326",
+     0.3651
+    ],
+    [
+     "NCT05984277",
+     0.3517
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.3069
+    ],
+    [
+     "NCT06129864",
+     0.2644
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "score": 0.4609,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "general bispecific ML methods; no HCC, no CD274xCTLA4"
+    },
+    {
+     "rank": 2,
+     "source_id": "NCT05149326",
+     "score": 0.3651,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "exact target pair (PD-L1/CD274 x CTLA4) but PDAC, not HCC"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCT05984277",
+     "score": 0.3517,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "volrustomig PD-1xCTLA4, NSCLC; wrong target and indication; evalset expected label corrected"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "score": 0.3069,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "HER2/HER3-NRG1, NSCLC/PDAC"
+    },
+    {
+     "rank": 5,
+     "source_id": "NCT06129864",
+     "score": 0.2644,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "volrustomig PD-1xCTLA4, HNSCC"
+    }
+   ],
+   "estimable": false,
+   "first_relevant_rank": null,
+   "mrr": null,
+   "recall_at_5_provisional": 0.5,
+   "recall_at_5": null,
+   "top1_hit_provisional": false,
+   "top1_hit": null,
+   "judgment": "not-estimable"
+  },
+  {
+   "query": "EGFR MET bispecific antibody NSCLC approval",
+   "expected_evalset": [
+    "FDA-spotlight-bsAb",
+    "NCI-zenocutuzumab-2025"
+   ],
+   "expected_ground_truth_corrected": [
+    "doi:10.1007/s00432-024-05740-3"
+   ],
+   "missing_corpus_gaps": [
+    "FDA-spotlight-bsAb"
+   ],
+   "hits": [
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.5517
+    ],
+    [
+     "NCT05984277",
+     0.4815
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.446
+    ],
+    [
+     "NCT05149326",
+     0.4291
+    ],
+    [
+     "AZ-PR-evolve-lung02-2026",
+     0.3362
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "score": 0.5517,
+     "ai_proposed_label": "relevant",
+     "final_label": "relevant",
+     "label_status": "owner-approved",
+     "rationale": "directly states amivantamab EGFRxMET approved 2021 for NSCLC"
+    },
+    {
+     "rank": 2,
+     "source_id": "NCT05984277",
+     "score": 0.4815,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "PD-1xCTLA4; discontinuation not approval"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "score": 0.446,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "approved bispecific in NSCLC but targets HER2/HER3 (NRG1), not EGFRxMET"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCT05149326",
+     "score": 0.4291,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "PDAC"
+    },
+    {
+     "rank": 5,
+     "source_id": "AZ-PR-evolve-lung02-2026",
+     "score": 0.3362,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "discontinuation, not approval"
+    }
+   ],
+   "estimable": true,
+   "first_relevant_rank": 1,
+   "mrr": 1.0,
+   "recall_at_5_provisional": 0.5,
+   "recall_at_5": 1.0,
+   "top1_hit_provisional": false,
+   "top1_hit": true,
+   "judgment": "owner-approved"
+  },
+  {
+   "query": "volrustomig HNSCC head and neck trial status",
+   "expected_evalset": [
+    "NCT06129864"
+   ],
+   "expected_ground_truth_corrected": [
+    "NCT06129864"
+   ],
+   "missing_corpus_gaps": [],
+   "hits": [
+    [
+     "NCT06129864",
+     0.507
+    ],
+    [
+     "NCT05984277",
+     0.4605
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.4312
+    ],
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.4156
+    ],
+    [
+     "NCT05149326",
+     0.4007
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "NCT06129864",
+     "score": 0.507,
+     "ai_proposed_label": "relevant",
+     "final_label": "relevant",
+     "label_status": "owner-approved",
+     "rationale": "exact: volrustomig HNSCC Ph3, status RECRUITING"
+    },
+    {
+     "rank": 2,
+     "source_id": "NCT05984277",
+     "score": 0.4605,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "volrustomig but NSCLC"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "score": 0.4312,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "unrelated"
+    },
+    {
+     "rank": 4,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "score": 0.4156,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "unrelated"
+    },
+    {
+     "rank": 5,
+     "source_id": "NCT05149326",
+     "score": 0.4007,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "unrelated"
+    }
+   ],
+   "estimable": true,
+   "first_relevant_rank": 1,
+   "mrr": 1.0,
+   "recall_at_5_provisional": 1.0,
+   "recall_at_5": 1.0,
+   "top1_hit_provisional": true,
+   "top1_hit": true,
+   "judgment": "owner-approved"
+  },
+  {
+   "query": "bispecific antibody NSCLC trial discontinued futility",
+   "expected_evalset": [
+    "AZ-PR-evolve-lung02-2026",
+    "Merck-INTRPID-037-2021"
+   ],
+   "expected_ground_truth_corrected": [
+    "NCT05984277",
+    "AZ-PR-evolve-lung02-2026"
+   ],
+   "missing_corpus_gaps": [
+    "Merck-INTRPID-037-2021"
+   ],
+   "hits": [
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.5337
+    ],
+    [
+     "NCT05984277",
+     0.499
+    ],
+    [
+     "NCT05149326",
+     0.4634
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.4537
+    ],
+    [
+     "AZ-PR-evolve-lung02-2026",
+     0.3612
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "score": 0.5337,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "methods; no discontinuation"
+    },
+    {
+     "rank": 2,
+     "source_id": "NCT05984277",
+     "score": 0.499,
+     "ai_proposed_label": "relevant",
+     "final_label": "relevant",
+     "label_status": "owner-approved",
+     "rationale": "volrustomig bispecific NSCLC trial discontinued 2026-08 for futility"
+    },
+    {
+     "rank": 3,
+     "source_id": "NCT05149326",
+     "score": 0.4634,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "PDAC, not discontinued"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "score": 0.4537,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "not discontinued"
+    },
+    {
+     "rank": 5,
+     "source_id": "AZ-PR-evolve-lung02-2026",
+     "score": 0.3612,
+     "ai_proposed_label": "relevant",
+     "final_label": "relevant",
+     "label_status": "owner-approved",
+     "rationale": "primary discontinuation-for-futility notice"
+    }
+   ],
+   "estimable": true,
+   "first_relevant_rank": 2,
+   "mrr": 0.5,
+   "recall_at_5_provisional": 0.5,
+   "recall_at_5": 1.0,
+   "top1_hit_provisional": false,
+   "top1_hit": false,
+   "judgment": "owner-approved"
+  },
+  {
+   "query": "KN046 pancreatic cancer phase 3",
+   "expected_evalset": [
+    "NCT05149326"
+   ],
+   "expected_ground_truth_corrected": [
+    "NCT05149326"
+   ],
+   "missing_corpus_gaps": [],
+   "hits": [
+    [
+     "NCT05149326",
+     0.5513
+    ],
+    [
+     "NCT05984277",
+     0.4623
+    ],
+    [
+     "doi:10.1007/s00432-024-05740-3",
+     0.4534
+    ],
+    [
+     "NCI-zenocutuzumab-2025",
+     0.441
+    ],
+    [
+     "AZ-PR-evolve-lung02-2026",
+     0.3373
+    ]
+   ],
+   "per_hit_labels": [
+    {
+     "rank": 1,
+     "source_id": "NCT05149326",
+     "score": 0.5513,
+     "ai_proposed_label": "relevant",
+     "final_label": "relevant",
+     "label_status": "owner-approved",
+     "rationale": "exact KN046 PDAC Ph3"
+    },
+    {
+     "rank": 2,
+     "source_id": "NCT05984277",
+     "score": 0.4623,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "NSCLC"
+    },
+    {
+     "rank": 3,
+     "source_id": "doi:10.1007/s00432-024-05740-3",
+     "score": 0.4534,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "methods"
+    },
+    {
+     "rank": 4,
+     "source_id": "NCI-zenocutuzumab-2025",
+     "score": 0.441,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "unrelated"
+    },
+    {
+     "rank": 5,
+     "source_id": "AZ-PR-evolve-lung02-2026",
+     "score": 0.3373,
+     "ai_proposed_label": "not relevant",
+     "final_label": "not relevant",
+     "label_status": "owner-approved",
+     "rationale": "unrelated"
+    }
+   ],
+   "estimable": true,
+   "first_relevant_rank": 1,
+   "mrr": 1.0,
+   "recall_at_5_provisional": 1.0,
+   "recall_at_5": 1.0,
+   "top1_hit_provisional": true,
+   "top1_hit": true,
+   "judgment": "owner-approved"
+  }
+ ]
+}

@@ -22,8 +22,7 @@ def train_pairwise_df(df, feature_cols: list[str],
                       max_pairs: int | None = None,
                       seed: int = RANDOM_SEED) -> dict:
     seed_everything(seed)
-    built = build_pairwise_df(df, feature_cols, max_pairs=max_pairs,
-                              seed=seed)
+    built = build_pairwise_df(df, feature_cols, max_pairs=max_pairs,seed=seed)
     Xd = np.nan_to_num(built["X_diff"], nan=0.0)
     model = make_model({**(params or {}), "random_state": seed})
     model.fit(Xd, built["y"])
@@ -40,16 +39,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", required=True)
     ap.add_argument("--features", nargs="+", required=True)
-    ap.add_argument("--out", default=os.getenv("MODEL_PATH",
-                                               "models/xgb_pairwise_v1.pkl"))
+    ap.add_argument("--out", default=os.getenv("MODEL_PATH","models/xgb_pairwise_v1.pkl"))
     ap.add_argument("--max-pairs", type=int, default=None)
     ap.add_argument("--seed", type=int, default=RANDOM_SEED)
     args = ap.parse_args()
     import pandas as pd
 
     df = pd.read_csv(args.csv)
-    bundle = train_pairwise_df(df, args.features, max_pairs=args.max_pairs,
-                               seed=args.seed)
+    bundle = train_pairwise_df(df, args.features, max_pairs=args.max_pairs,seed=args.seed)
     save_artifact(bundle, args.out)
     print(f"saved -> {args.out} (pairs={bundle['n_pairs']})")
 

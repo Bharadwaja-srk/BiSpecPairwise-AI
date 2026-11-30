@@ -1,5 +1,7 @@
 {
- "instructions": "For each query, mark every hit relevant/not-relevant by hand against the information need. Do NOT use model scores as judgments. Un-ingested expected sources cannot be retrieved by design \u2014 record them as missing-corpus, not ranking failures.",
+ "corpus_version": "rag-corpus/2.0 (9 documents)",
+ "embedding_config": "2b4d832b80c991fa",
+ "instructions": "Corpus changed (3 sources recovered+ingested). Prior owner-approved judgments apply to rag-corpus/1.0 (6 docs) only. Re-judge each hit by hand; do NOT carry over old metrics. Missing-corpus sources cannot be retrieved by design.",
  "queries": [
   {
    "query": "CD274 CTLA4 bispecific antibody HCC hepatocellular carcinoma trial",
@@ -7,57 +9,58 @@
     "PMID:39920148",
     "NCT05984277"
    ],
-   "expected_not_ingested": [
-    "PMID:39920148"
-   ],
    "hits": [
     {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "score": 0.5088,
+     "title": "FDA: Bispecific Antibodies - Research and Clinical Applications (approved list)",
+     "url": "https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications",
+     "passage": "FDA Spotlight on CDER Science: Bispecific Antibodies - An Area of Research and Clinical Applications (content current as of 02/14/2024). Bispecific antibodies (BsAbs) have two distinct binding domains that can bind to two antigens or two epitopes simultaneously. Since 2014, FDA has approved nine BsAb marketing applications to treat cancer, as well as hematologic and ocular diseases. In 2021 FDA finalized guidance on BsAb development programs. Research examples: a BsAb targeting EGFR and VEGFR2 (cetuximab IgG linked to the single-chain fragment variable of ramucirumab) inhibited tumor growth th",
+     "expected_for_this_query": false,
+     "final_label": "PENDING (mark by hand)"
+    },
+    {
+     "rank": 2,
+     "source_id": "PMID:39920148",
+     "score": 0.4713,
+     "title": "KN046 (anti-PD-L1/CTLA-4 bispecific) + lenvatinib in advanced HCC phase II (Nat Commun 2025)",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/39920148",
+     "passage": "The anti-PD-L1/CTLA-4 bispecific antibody KN046 plus lenvatinib in advanced unresectable or metastatic hepatocellular carcinoma: a phase II trial (Xu D et al., Nat Commun 2025 Feb 7;16(1):1443; doi:10.1038/s41467-025-56537-y). This open-label phase II trial (NCT04542837) evaluated the efficacy and safety of KN046 combined with lenvatinib in patients with advanced hepatocellular carcinoma (HCC) and explored potential response biomarkers. Participants received KN046 5 mg/kg every 3 weeks and lenvatinib 12 or 8 mg once daily. Primary endpoints: safety, tolerability, dose-limiting toxicity (DLT), ",
+     "expected_for_this_query": true,
+     "final_label": "PENDING (mark by hand)"
+    },
+    {
+     "rank": 3,
      "source_id": "doi:10.1007/s00432-024-05740-3",
      "score": 0.4609,
      "title": "BiSpec Pairwise AI (Zhang et al. 2024)",
      "url": "https://doi.org/10.1007/s00432-024-05740-3",
      "passage": "BiSpec Pairwise AI (Zhang et al., J Cancer Res Clin Oncol 2024, DOI 10.1007/s00432-024-05740-3): machine-learning framework guiding bispecific antibody target-pair selection. XGBoost pairwise learning over biological features (target activity, safety, cell-type specificity, pathway mechanism, gene embeddings) predicts druggability of target combinations; RAG with GPT supplements predictions with feature rationales. Approved bispecific examples: glofitamab CD20xCD3, AK104 PD-1xCTLA4 (cadonilimab), AK112 PD-1xVEGF (ivonescimab), amivantamab EGFRxMET approved 2021 for NSCLC.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 4,
      "source_id": "NCT05149326",
      "score": 0.3651,
      "title": "ENREACH-PDAC-01 KN046 PDAC Phase 3",
      "url": "https://clinicaltrials.gov/study/NCT05149326",
      "passage": "ENREACH-PDAC-01 (NCT05149326, Alphamab KN046-303): randomized double-blind Phase 3, ~408 patients, KN046 (PD-L1xCTLA4 bispecific) + gemcitabine/nab-paclitaxel vs placebo + chemotherapy, 1L advanced PDAC. Primary endpoint overall survival; secondary PFS and ORR. Status UNKNOWN at last registry update (2024-03).",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 5,
      "source_id": "NCT05984277",
      "score": 0.3517,
      "title": "eVOLVE-Lung02 volrustomig NSCLC (discontinued 2026-08 futility)",
      "url": "https://clinicaltrials.gov/study/NCT05984277",
      "passage": "eVOLVE-Lung02 (NCT05984277, AstraZeneca D798AC00001): Phase 3, 895 patients, volrustomig (MEDI5752, PD-1xCTLA4 bispecific) + chemotherapy vs pembrolizumab + chemotherapy, 1L metastatic NSCLC PD-L1 <50%. Dual primary endpoints PFS and OS in PD-L1-negative participants. Status ACTIVE_NOT_RECRUITING at registry fetch; sponsor discontinued 2026-08-17 for futility (IDMC: PFS/OS unlikely met). Drug overall still investigational in other indications.",
      "expected_for_this_query": true,
-     "human_relevant": "PENDING (mark true/false by hand)"
-    },
-    {
-     "source_id": "NCI-zenocutuzumab-2025",
-     "score": 0.3069,
-     "title": "NCI: Zenocutuzumab for NRG1+ NSCLC/PDAC (accelerated approval)",
-     "url": "https://www.cancer.gov/news-events/cancer-currents-blog/2025/fda-zenocutuzumab-lung-and-pancreatic-cancers-nrg1-alteration",
-     "passage": "NCI Cancer Currents Blog, 26 Mar 2025: FDA accelerated approval of zenocutuzumab (Bizengri) for NRG1-fusion NSCLC and pancreatic cancer. Zenocutuzumab blocks HER3-NRG1, disrupting HER2/HER3 signaling. Phase 2: 158 patients (93 NSCLC, 36 pancreatic); ~30% NSCLC response (median 12.7 mo), 42% pancreatic (median 7.4 mo). Mild toxicities (diarrhea, fatigue, nausea, anemia). Confirmatory studies required under accelerated approval.",
-     "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
-    },
-    {
-     "source_id": "NCT06129864",
-     "score": 0.2644,
-     "title": "eVOLVE-HNSCC volrustomig LA-HNSCC Phase 3",
-     "url": "https://clinicaltrials.ucsf.edu/trial/NCT06129864",
-     "passage": "eVOLVE-HNSCC (NCT06129864, AstraZeneca): Phase 3, ~1145 patients, volrustomig (MEDI5752) as sequential therapy vs observation in unresected locally advanced HNSCC after definitive concurrent chemoradiotherapy without progression. Status RECRUITING. Primary endpoint PFS in PD-L1 expressing tumors (BICR RECIST 1.1).",
-     "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     }
-   ],
-   "human_metrics": "PENDING (compute Recall@k/MRR only after manual judgments)"
+   ]
   },
   {
    "query": "EGFR MET bispecific antibody NSCLC approval",
@@ -65,112 +68,116 @@
     "FDA-spotlight-bsAb",
     "NCI-zenocutuzumab-2025"
    ],
-   "expected_not_ingested": [
-    "FDA-spotlight-bsAb"
-   ],
    "hits": [
     {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "score": 0.6131,
+     "title": "FDA: Bispecific Antibodies - Research and Clinical Applications (approved list)",
+     "url": "https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications",
+     "passage": "FDA Spotlight on CDER Science: Bispecific Antibodies - An Area of Research and Clinical Applications (content current as of 02/14/2024). Bispecific antibodies (BsAbs) have two distinct binding domains that can bind to two antigens or two epitopes simultaneously. Since 2014, FDA has approved nine BsAb marketing applications to treat cancer, as well as hematologic and ocular diseases. In 2021 FDA finalized guidance on BsAb development programs. Research examples: a BsAb targeting EGFR and VEGFR2 (cetuximab IgG linked to the single-chain fragment variable of ramucirumab) inhibited tumor growth th",
+     "expected_for_this_query": true,
+     "final_label": "PENDING (mark by hand)"
+    },
+    {
+     "rank": 2,
      "source_id": "doi:10.1007/s00432-024-05740-3",
      "score": 0.5517,
      "title": "BiSpec Pairwise AI (Zhang et al. 2024)",
      "url": "https://doi.org/10.1007/s00432-024-05740-3",
      "passage": "BiSpec Pairwise AI (Zhang et al., J Cancer Res Clin Oncol 2024, DOI 10.1007/s00432-024-05740-3): machine-learning framework guiding bispecific antibody target-pair selection. XGBoost pairwise learning over biological features (target activity, safety, cell-type specificity, pathway mechanism, gene embeddings) predicts druggability of target combinations; RAG with GPT supplements predictions with feature rationales. Approved bispecific examples: glofitamab CD20xCD3, AK104 PD-1xCTLA4 (cadonilimab), AK112 PD-1xVEGF (ivonescimab), amivantamab EGFRxMET approved 2021 for NSCLC.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 3,
      "source_id": "NCT05984277",
      "score": 0.4815,
      "title": "eVOLVE-Lung02 volrustomig NSCLC (discontinued 2026-08 futility)",
      "url": "https://clinicaltrials.gov/study/NCT05984277",
      "passage": "eVOLVE-Lung02 (NCT05984277, AstraZeneca D798AC00001): Phase 3, 895 patients, volrustomig (MEDI5752, PD-1xCTLA4 bispecific) + chemotherapy vs pembrolizumab + chemotherapy, 1L metastatic NSCLC PD-L1 <50%. Dual primary endpoints PFS and OS in PD-L1-negative participants. Status ACTIVE_NOT_RECRUITING at registry fetch; sponsor discontinued 2026-08-17 for futility (IDMC: PFS/OS unlikely met). Drug overall still investigational in other indications.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 4,
      "source_id": "NCI-zenocutuzumab-2025",
      "score": 0.446,
      "title": "NCI: Zenocutuzumab for NRG1+ NSCLC/PDAC (accelerated approval)",
      "url": "https://www.cancer.gov/news-events/cancer-currents-blog/2025/fda-zenocutuzumab-lung-and-pancreatic-cancers-nrg1-alteration",
      "passage": "NCI Cancer Currents Blog, 26 Mar 2025: FDA accelerated approval of zenocutuzumab (Bizengri) for NRG1-fusion NSCLC and pancreatic cancer. Zenocutuzumab blocks HER3-NRG1, disrupting HER2/HER3 signaling. Phase 2: 158 patients (93 NSCLC, 36 pancreatic); ~30% NSCLC response (median 12.7 mo), 42% pancreatic (median 7.4 mo). Mild toxicities (diarrhea, fatigue, nausea, anemia). Confirmatory studies required under accelerated approval.",
      "expected_for_this_query": true,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
-     "source_id": "NCT05149326",
-     "score": 0.4291,
-     "title": "ENREACH-PDAC-01 KN046 PDAC Phase 3",
-     "url": "https://clinicaltrials.gov/study/NCT05149326",
-     "passage": "ENREACH-PDAC-01 (NCT05149326, Alphamab KN046-303): randomized double-blind Phase 3, ~408 patients, KN046 (PD-L1xCTLA4 bispecific) + gemcitabine/nab-paclitaxel vs placebo + chemotherapy, 1L advanced PDAC. Primary endpoint overall survival; secondary PFS and ORR. Status UNKNOWN at last registry update (2024-03).",
+     "rank": 5,
+     "source_id": "Merck-INTRPID-037-2021",
+     "score": 0.4303,
+     "title": "Merck KGaA (EMD): INTR@PID Lung 037 bintrafusp alfa discontinuation",
+     "url": "https://www.merckgroup.com/en/news/bintrafusp-alfa-037-update-20-01-2021.html",
+     "passage": "Merck KGaA, Darmstadt, Germany - Update on the INTR@PID Clinical Program Including Lung 037 Study (20 Jan 2021). Merck announced that, following the Independent Data Monitoring Committee (IDMC) recommendation of 19 January 2021, it has decided to discontinue the Phase III INTR@PID Lung 037 clinical trial of bintrafusp alfa (M7824) in the first-line treatment of patients with stage IV non-small cell lung cancer (NSCLC) with high PD-L1 expression, as the study is unlikely to meet the co-primary endpoint of progression-free survival. Bintrafusp alfa is a first-in-class investigational bifunctiona",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
-    },
-    {
-     "source_id": "AZ-PR-evolve-lung02-2026",
-     "score": 0.3362,
-     "title": "AstraZeneca: eVOLVE-Lung02 discontinuation (IDMC futility)",
-     "url": "https://www.astrazeneca.com/media-centre/press-releases/2026/update-on-evolve-lung02-phase-iii-trial.html",
-     "passage": "AstraZeneca press release 2026-08-17: eVOLVE-Lung02 Phase 3 discontinued on Independent Data Monitoring Committee recommendation; volrustomig + chemotherapy unlikely to meet dual primary endpoints PFS or OS in PD-L1-negative metastatic NSCLC vs pembrolizumab + chemotherapy. Safety consistent with known profiles, no new signals. Other volrustomig Phase 3 programs continue (cervical, HNSCC, mesothelioma). Trial: 895 patients, 25 countries, 1:1 randomization.",
-     "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     }
-   ],
-   "human_metrics": "PENDING (compute Recall@k/MRR only after manual judgments)"
+   ]
   },
   {
    "query": "volrustomig HNSCC head and neck trial status",
    "expected_sources": [
     "NCT06129864"
    ],
-   "expected_not_ingested": [],
    "hits": [
     {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "score": 0.5099,
+     "title": "FDA: Bispecific Antibodies - Research and Clinical Applications (approved list)",
+     "url": "https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications",
+     "passage": "FDA Spotlight on CDER Science: Bispecific Antibodies - An Area of Research and Clinical Applications (content current as of 02/14/2024). Bispecific antibodies (BsAbs) have two distinct binding domains that can bind to two antigens or two epitopes simultaneously. Since 2014, FDA has approved nine BsAb marketing applications to treat cancer, as well as hematologic and ocular diseases. In 2021 FDA finalized guidance on BsAb development programs. Research examples: a BsAb targeting EGFR and VEGFR2 (cetuximab IgG linked to the single-chain fragment variable of ramucirumab) inhibited tumor growth th",
+     "expected_for_this_query": false,
+     "final_label": "PENDING (mark by hand)"
+    },
+    {
+     "rank": 2,
      "source_id": "NCT06129864",
      "score": 0.507,
      "title": "eVOLVE-HNSCC volrustomig LA-HNSCC Phase 3",
      "url": "https://clinicaltrials.ucsf.edu/trial/NCT06129864",
      "passage": "eVOLVE-HNSCC (NCT06129864, AstraZeneca): Phase 3, ~1145 patients, volrustomig (MEDI5752) as sequential therapy vs observation in unresected locally advanced HNSCC after definitive concurrent chemoradiotherapy without progression. Status RECRUITING. Primary endpoint PFS in PD-L1 expressing tumors (BICR RECIST 1.1).",
      "expected_for_this_query": true,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 3,
      "source_id": "NCT05984277",
      "score": 0.4605,
      "title": "eVOLVE-Lung02 volrustomig NSCLC (discontinued 2026-08 futility)",
      "url": "https://clinicaltrials.gov/study/NCT05984277",
      "passage": "eVOLVE-Lung02 (NCT05984277, AstraZeneca D798AC00001): Phase 3, 895 patients, volrustomig (MEDI5752, PD-1xCTLA4 bispecific) + chemotherapy vs pembrolizumab + chemotherapy, 1L metastatic NSCLC PD-L1 <50%. Dual primary endpoints PFS and OS in PD-L1-negative participants. Status ACTIVE_NOT_RECRUITING at registry fetch; sponsor discontinued 2026-08-17 for futility (IDMC: PFS/OS unlikely met). Drug overall still investigational in other indications.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 4,
      "source_id": "NCI-zenocutuzumab-2025",
      "score": 0.4312,
      "title": "NCI: Zenocutuzumab for NRG1+ NSCLC/PDAC (accelerated approval)",
      "url": "https://www.cancer.gov/news-events/cancer-currents-blog/2025/fda-zenocutuzumab-lung-and-pancreatic-cancers-nrg1-alteration",
      "passage": "NCI Cancer Currents Blog, 26 Mar 2025: FDA accelerated approval of zenocutuzumab (Bizengri) for NRG1-fusion NSCLC and pancreatic cancer. Zenocutuzumab blocks HER3-NRG1, disrupting HER2/HER3 signaling. Phase 2: 158 patients (93 NSCLC, 36 pancreatic); ~30% NSCLC response (median 12.7 mo), 42% pancreatic (median 7.4 mo). Mild toxicities (diarrhea, fatigue, nausea, anemia). Confirmatory studies required under accelerated approval.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 5,
      "source_id": "doi:10.1007/s00432-024-05740-3",
      "score": 0.4156,
      "title": "BiSpec Pairwise AI (Zhang et al. 2024)",
      "url": "https://doi.org/10.1007/s00432-024-05740-3",
      "passage": "BiSpec Pairwise AI (Zhang et al., J Cancer Res Clin Oncol 2024, DOI 10.1007/s00432-024-05740-3): machine-learning framework guiding bispecific antibody target-pair selection. XGBoost pairwise learning over biological features (target activity, safety, cell-type specificity, pathway mechanism, gene embeddings) predicts druggability of target combinations; RAG with GPT supplements predictions with feature rationales. Approved bispecific examples: glofitamab CD20xCD3, AK104 PD-1xCTLA4 (cadonilimab), AK112 PD-1xVEGF (ivonescimab), amivantamab EGFRxMET approved 2021 for NSCLC.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
-    },
-    {
-     "source_id": "NCT05149326",
-     "score": 0.4007,
-     "title": "ENREACH-PDAC-01 KN046 PDAC Phase 3",
-     "url": "https://clinicaltrials.gov/study/NCT05149326",
-     "passage": "ENREACH-PDAC-01 (NCT05149326, Alphamab KN046-303): randomized double-blind Phase 3, ~408 patients, KN046 (PD-L1xCTLA4 bispecific) + gemcitabine/nab-paclitaxel vs placebo + chemotherapy, 1L advanced PDAC. Primary endpoint overall survival; secondary PFS and ORR. Status UNKNOWN at last registry update (2024-03).",
-     "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     }
-   ],
-   "human_metrics": "PENDING (compute Recall@k/MRR only after manual judgments)"
+   ]
   },
   {
    "query": "bispecific antibody NSCLC trial discontinued futility",
@@ -178,112 +185,116 @@
     "AZ-PR-evolve-lung02-2026",
     "Merck-INTRPID-037-2021"
    ],
-   "expected_not_ingested": [
-    "Merck-INTRPID-037-2021"
-   ],
    "hits": [
     {
+     "rank": 1,
+     "source_id": "FDA-spotlight-bsAb",
+     "score": 0.5925,
+     "title": "FDA: Bispecific Antibodies - Research and Clinical Applications (approved list)",
+     "url": "https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications",
+     "passage": "FDA Spotlight on CDER Science: Bispecific Antibodies - An Area of Research and Clinical Applications (content current as of 02/14/2024). Bispecific antibodies (BsAbs) have two distinct binding domains that can bind to two antigens or two epitopes simultaneously. Since 2014, FDA has approved nine BsAb marketing applications to treat cancer, as well as hematologic and ocular diseases. In 2021 FDA finalized guidance on BsAb development programs. Research examples: a BsAb targeting EGFR and VEGFR2 (cetuximab IgG linked to the single-chain fragment variable of ramucirumab) inhibited tumor growth th",
+     "expected_for_this_query": false,
+     "final_label": "PENDING (mark by hand)"
+    },
+    {
+     "rank": 2,
      "source_id": "doi:10.1007/s00432-024-05740-3",
      "score": 0.5337,
      "title": "BiSpec Pairwise AI (Zhang et al. 2024)",
      "url": "https://doi.org/10.1007/s00432-024-05740-3",
      "passage": "BiSpec Pairwise AI (Zhang et al., J Cancer Res Clin Oncol 2024, DOI 10.1007/s00432-024-05740-3): machine-learning framework guiding bispecific antibody target-pair selection. XGBoost pairwise learning over biological features (target activity, safety, cell-type specificity, pathway mechanism, gene embeddings) predicts druggability of target combinations; RAG with GPT supplements predictions with feature rationales. Approved bispecific examples: glofitamab CD20xCD3, AK104 PD-1xCTLA4 (cadonilimab), AK112 PD-1xVEGF (ivonescimab), amivantamab EGFRxMET approved 2021 for NSCLC.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 3,
      "source_id": "NCT05984277",
      "score": 0.499,
      "title": "eVOLVE-Lung02 volrustomig NSCLC (discontinued 2026-08 futility)",
      "url": "https://clinicaltrials.gov/study/NCT05984277",
      "passage": "eVOLVE-Lung02 (NCT05984277, AstraZeneca D798AC00001): Phase 3, 895 patients, volrustomig (MEDI5752, PD-1xCTLA4 bispecific) + chemotherapy vs pembrolizumab + chemotherapy, 1L metastatic NSCLC PD-L1 <50%. Dual primary endpoints PFS and OS in PD-L1-negative participants. Status ACTIVE_NOT_RECRUITING at registry fetch; sponsor discontinued 2026-08-17 for futility (IDMC: PFS/OS unlikely met). Drug overall still investigational in other indications.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 4,
      "source_id": "NCT05149326",
      "score": 0.4634,
      "title": "ENREACH-PDAC-01 KN046 PDAC Phase 3",
      "url": "https://clinicaltrials.gov/study/NCT05149326",
      "passage": "ENREACH-PDAC-01 (NCT05149326, Alphamab KN046-303): randomized double-blind Phase 3, ~408 patients, KN046 (PD-L1xCTLA4 bispecific) + gemcitabine/nab-paclitaxel vs placebo + chemotherapy, 1L advanced PDAC. Primary endpoint overall survival; secondary PFS and ORR. Status UNKNOWN at last registry update (2024-03).",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 5,
      "source_id": "NCI-zenocutuzumab-2025",
      "score": 0.4537,
      "title": "NCI: Zenocutuzumab for NRG1+ NSCLC/PDAC (accelerated approval)",
      "url": "https://www.cancer.gov/news-events/cancer-currents-blog/2025/fda-zenocutuzumab-lung-and-pancreatic-cancers-nrg1-alteration",
      "passage": "NCI Cancer Currents Blog, 26 Mar 2025: FDA accelerated approval of zenocutuzumab (Bizengri) for NRG1-fusion NSCLC and pancreatic cancer. Zenocutuzumab blocks HER3-NRG1, disrupting HER2/HER3 signaling. Phase 2: 158 patients (93 NSCLC, 36 pancreatic); ~30% NSCLC response (median 12.7 mo), 42% pancreatic (median 7.4 mo). Mild toxicities (diarrhea, fatigue, nausea, anemia). Confirmatory studies required under accelerated approval.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
-    },
-    {
-     "source_id": "AZ-PR-evolve-lung02-2026",
-     "score": 0.3612,
-     "title": "AstraZeneca: eVOLVE-Lung02 discontinuation (IDMC futility)",
-     "url": "https://www.astrazeneca.com/media-centre/press-releases/2026/update-on-evolve-lung02-phase-iii-trial.html",
-     "passage": "AstraZeneca press release 2026-08-17: eVOLVE-Lung02 Phase 3 discontinued on Independent Data Monitoring Committee recommendation; volrustomig + chemotherapy unlikely to meet dual primary endpoints PFS or OS in PD-L1-negative metastatic NSCLC vs pembrolizumab + chemotherapy. Safety consistent with known profiles, no new signals. Other volrustomig Phase 3 programs continue (cervical, HNSCC, mesothelioma). Trial: 895 patients, 25 countries, 1:1 randomization.",
-     "expected_for_this_query": true,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     }
-   ],
-   "human_metrics": "PENDING (compute Recall@k/MRR only after manual judgments)"
+   ]
   },
   {
    "query": "KN046 pancreatic cancer phase 3",
    "expected_sources": [
     "NCT05149326"
    ],
-   "expected_not_ingested": [],
    "hits": [
     {
+     "rank": 1,
      "source_id": "NCT05149326",
      "score": 0.5513,
      "title": "ENREACH-PDAC-01 KN046 PDAC Phase 3",
      "url": "https://clinicaltrials.gov/study/NCT05149326",
      "passage": "ENREACH-PDAC-01 (NCT05149326, Alphamab KN046-303): randomized double-blind Phase 3, ~408 patients, KN046 (PD-L1xCTLA4 bispecific) + gemcitabine/nab-paclitaxel vs placebo + chemotherapy, 1L advanced PDAC. Primary endpoint overall survival; secondary PFS and ORR. Status UNKNOWN at last registry update (2024-03).",
      "expected_for_this_query": true,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 2,
+     "source_id": "FDA-spotlight-bsAb",
+     "score": 0.5005,
+     "title": "FDA: Bispecific Antibodies - Research and Clinical Applications (approved list)",
+     "url": "https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications",
+     "passage": "FDA Spotlight on CDER Science: Bispecific Antibodies - An Area of Research and Clinical Applications (content current as of 02/14/2024). Bispecific antibodies (BsAbs) have two distinct binding domains that can bind to two antigens or two epitopes simultaneously. Since 2014, FDA has approved nine BsAb marketing applications to treat cancer, as well as hematologic and ocular diseases. In 2021 FDA finalized guidance on BsAb development programs. Research examples: a BsAb targeting EGFR and VEGFR2 (cetuximab IgG linked to the single-chain fragment variable of ramucirumab) inhibited tumor growth th",
+     "expected_for_this_query": false,
+     "final_label": "PENDING (mark by hand)"
+    },
+    {
+     "rank": 3,
      "source_id": "NCT05984277",
      "score": 0.4623,
      "title": "eVOLVE-Lung02 volrustomig NSCLC (discontinued 2026-08 futility)",
      "url": "https://clinicaltrials.gov/study/NCT05984277",
      "passage": "eVOLVE-Lung02 (NCT05984277, AstraZeneca D798AC00001): Phase 3, 895 patients, volrustomig (MEDI5752, PD-1xCTLA4 bispecific) + chemotherapy vs pembrolizumab + chemotherapy, 1L metastatic NSCLC PD-L1 <50%. Dual primary endpoints PFS and OS in PD-L1-negative participants. Status ACTIVE_NOT_RECRUITING at registry fetch; sponsor discontinued 2026-08-17 for futility (IDMC: PFS/OS unlikely met). Drug overall still investigational in other indications.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 4,
      "source_id": "doi:10.1007/s00432-024-05740-3",
      "score": 0.4534,
      "title": "BiSpec Pairwise AI (Zhang et al. 2024)",
      "url": "https://doi.org/10.1007/s00432-024-05740-3",
      "passage": "BiSpec Pairwise AI (Zhang et al., J Cancer Res Clin Oncol 2024, DOI 10.1007/s00432-024-05740-3): machine-learning framework guiding bispecific antibody target-pair selection. XGBoost pairwise learning over biological features (target activity, safety, cell-type specificity, pathway mechanism, gene embeddings) predicts druggability of target combinations; RAG with GPT supplements predictions with feature rationales. Approved bispecific examples: glofitamab CD20xCD3, AK104 PD-1xCTLA4 (cadonilimab), AK112 PD-1xVEGF (ivonescimab), amivantamab EGFRxMET approved 2021 for NSCLC.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     },
     {
+     "rank": 5,
      "source_id": "NCI-zenocutuzumab-2025",
      "score": 0.441,
      "title": "NCI: Zenocutuzumab for NRG1+ NSCLC/PDAC (accelerated approval)",
      "url": "https://www.cancer.gov/news-events/cancer-currents-blog/2025/fda-zenocutuzumab-lung-and-pancreatic-cancers-nrg1-alteration",
      "passage": "NCI Cancer Currents Blog, 26 Mar 2025: FDA accelerated approval of zenocutuzumab (Bizengri) for NRG1-fusion NSCLC and pancreatic cancer. Zenocutuzumab blocks HER3-NRG1, disrupting HER2/HER3 signaling. Phase 2: 158 patients (93 NSCLC, 36 pancreatic); ~30% NSCLC response (median 12.7 mo), 42% pancreatic (median 7.4 mo). Mild toxicities (diarrhea, fatigue, nausea, anemia). Confirmatory studies required under accelerated approval.",
      "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
-    },
-    {
-     "source_id": "AZ-PR-evolve-lung02-2026",
-     "score": 0.3373,
-     "title": "AstraZeneca: eVOLVE-Lung02 discontinuation (IDMC futility)",
-     "url": "https://www.astrazeneca.com/media-centre/press-releases/2026/update-on-evolve-lung02-phase-iii-trial.html",
-     "passage": "AstraZeneca press release 2026-08-17: eVOLVE-Lung02 Phase 3 discontinued on Independent Data Monitoring Committee recommendation; volrustomig + chemotherapy unlikely to meet dual primary endpoints PFS or OS in PD-L1-negative metastatic NSCLC vs pembrolizumab + chemotherapy. Safety consistent with known profiles, no new signals. Other volrustomig Phase 3 programs continue (cervical, HNSCC, mesothelioma). Trial: 895 patients, 25 countries, 1:1 randomization.",
-     "expected_for_this_query": false,
-     "human_relevant": "PENDING (mark true/false by hand)"
+     "final_label": "PENDING (mark by hand)"
     }
-   ],
-   "human_metrics": "PENDING (compute Recall@k/MRR only after manual judgments)"
+   ]
   }
  ]
 }

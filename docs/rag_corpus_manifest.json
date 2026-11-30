@@ -12,7 +12,7 @@
   {
    "source_id": "FDA-spotlight-bsAb",
    "source_type": "regulatory",
-   "status": "not-ingested: fetch-failed 2026-10-17 (HTTP 404 at listed URL)",
+   "status": "ingested 2026-10-17 (PubMedBERT fingerprint 2b4d832b80c991fa) via Wayback snapshot 20241227112605 (original URL HTTP 404)",
    "title": "FDA Bispecific Antibodies spotlight (approved list to 2023)",
    "url": "https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications"
   },
@@ -47,7 +47,7 @@
   {
    "source_id": "PMID:39920148",
    "source_type": "paper",
-   "status": "not-ingested: fetch-blocked 2026-10-17 (cookie wall); evidence preserved in clinical CSV, not in RAG corpus",
+   "status": "ingested 2026-10-17 (PubMedBERT fingerprint 2b4d832b80c991fa) via NCBI E-utilities efetch (abstract)",
    "title": "KN046 + lenvatinib HCC Phase 2 (Nat Commun 2025)",
    "url": "https://pubmed.ncbi.nlm.nih.gov/39920148"
   },
@@ -61,11 +61,15 @@
   {
    "source_id": "Merck-INTRPID-037-2021",
    "source_type": "sponsor-statement",
-   "status": "not-ingested: fetch-failed 2026-10-17 (HTTP 403)",
+   "status": "ingested 2026-10-17 (PubMedBERT fingerprint 2b4d832b80c991fa) via Wayback snapshot 20211015042931 of emdgroup.com (merckgroup.com 301-redirect; 403 bot-block)",
    "title": "Merck KGaA: INTR@PID Lung 037 bintrafusp alfa discontinuation",
    "url": "https://www.merckgroup.com/en/news/bintrafusp-alfa-037-update-20-01-2021.html"
   }
  ],
- "status": "manifest-only; vector store EMPTY as of 2026-10-11",
- "version": "rag-corpus-manifest/1.0"
+ "status": "9/9 sources ingested 2026-10-17; vector store populated",
+ "version": "rag-corpus-manifest/2.0",
+ "corpus_version": "rag-corpus/2.0 (9 documents)",
+ "embedding_config": "2b4d832b80c991fa",
+ "documents": 9,
+ "updated": "2026-10-17"
 }
