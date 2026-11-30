@@ -1,0 +1,245 @@
+{
+  "experiment": "pdac_200k_cell_downsample",
+  "created_utc": "2026-11-30T07:47:48.387562+00:00",
+  "source_checkpoint": "data\\processed\\pancreatic_f32.stage_hvg.h5ad",
+  "output_checkpoint": "data\\processed\\experiments\\pdac_200k.h5ad",
+  "report_path": "data\\processed\\experiments\\pdac_200k_report.json",
+  "original_cell_count": 282767,
+  "selected_cell_count": 200000,
+  "target_cell_count": 200000,
+  "random_seed": 42,
+  "selection_method": "proportional per-sample downsampling; without replacement; sorted global indices",
+  "sample_identifier": {
+    "derived_from": "obs_names",
+    "pattern": "<GSM accession>_<Pxx>_<barcode>",
+    "note": "obs['sample'] is the 3 processing batches (0/1/2), not the 27 biological samples; obs['sample_id'] was added to the experimental output."
+  },
+  "n_samples_original": 27,
+  "n_samples_selected": 27,
+  "hvgs_preserved": 2000,
+  "x_format": "csr_matrix",
+  "x_dtype": "float32",
+  "source_sha256_before": "a6086fea168d64d936f4d3208ab180c1203c295dd66937d09199ed011d25ac8b",
+  "source_sha256_after": "a6086fea168d64d936f4d3208ab180c1203c295dd66937d09199ed011d25ac8b",
+  "source_unchanged": true,
+  "sample_counts": {
+    "GSM6204109_P01": {
+      "original_cells": 6984,
+      "selected_cells": 4940,
+      "allocation_quota": 4939.756054,
+      "fraction_of_original": 0.70733104,
+      "fraction_of_target": 0.0247
+    },
+    "GSM6204110_P02": {
+      "original_cells": 5002,
+      "selected_cells": 3538,
+      "allocation_quota": 3537.895157,
+      "fraction_of_original": 0.70731707,
+      "fraction_of_target": 0.01769
+    },
+    "GSM6204111_P03": {
+      "original_cells": 30530,
+      "selected_cells": 21594,
+      "allocation_quota": 21593.750332,
+      "fraction_of_original": 0.70730429,
+      "fraction_of_target": 0.10797
+    },
+    "GSM6204112_P04": {
+      "original_cells": 3451,
+      "selected_cells": 2441,
+      "allocation_quota": 2440.878886,
+      "fraction_of_original": 0.70733121,
+      "fraction_of_target": 0.012205
+    },
+    "GSM6204113_P05": {
+      "original_cells": 19217,
+      "selected_cells": 13592,
+      "allocation_quota": 13592.109405,
+      "fraction_of_original": 0.70729042,
+      "fraction_of_target": 0.06796
+    },
+    "GSM6204114_P06": {
+      "original_cells": 4836,
+      "selected_cells": 3420,
+      "allocation_quota": 3420.484003,
+      "fraction_of_original": 0.70719603,
+      "fraction_of_target": 0.0171
+    },
+    "GSM6204115_P07": {
+      "original_cells": 6276,
+      "selected_cells": 4439,
+      "allocation_quota": 4438.990406,
+      "fraction_of_original": 0.70729764,
+      "fraction_of_target": 0.022195
+    },
+    "GSM6204116_P08": {
+      "original_cells": 10579,
+      "selected_cells": 7482,
+      "allocation_quota": 7482.48558,
+      "fraction_of_original": 0.70725021,
+      "fraction_of_target": 0.03741
+    },
+    "GSM6204117_P09": {
+      "original_cells": 2559,
+      "selected_cells": 1810,
+      "allocation_quota": 1809.970753,
+      "fraction_of_original": 0.70730754,
+      "fraction_of_target": 0.00905
+    },
+    "GSM6204118_P10": {
+      "original_cells": 9618,
+      "selected_cells": 6803,
+      "allocation_quota": 6802.774015,
+      "fraction_of_original": 0.70731961,
+      "fraction_of_target": 0.034015
+    },
+    "GSM6204119_P11": {
+      "original_cells": 11613,
+      "selected_cells": 8214,
+      "allocation_quota": 8213.829761,
+      "fraction_of_original": 0.70731077,
+      "fraction_of_target": 0.04107
+    },
+    "GSM6204120_P12": {
+      "original_cells": 6186,
+      "selected_cells": 4375,
+      "allocation_quota": 4375.333755,
+      "fraction_of_original": 0.70724216,
+      "fraction_of_target": 0.021875
+    },
+    "GSM6204121_P13": {
+      "original_cells": 3056,
+      "selected_cells": 2162,
+      "allocation_quota": 2161.496921,
+      "fraction_of_original": 0.70746073,
+      "fraction_of_target": 0.01081
+    },
+    "GSM6204122_P14": {
+      "original_cells": 20653,
+      "selected_cells": 14608,
+      "allocation_quota": 14607.786623,
+      "fraction_of_original": 0.70730644,
+      "fraction_of_target": 0.07304
+    },
+    "GSM6204123_P15": {
+      "original_cells": 10765,
+      "selected_cells": 7614,
+      "allocation_quota": 7614.042657,
+      "fraction_of_original": 0.70729215,
+      "fraction_of_target": 0.03807
+    },
+    "GSM6204124_P16": {
+      "original_cells": 4209,
+      "selected_cells": 2977,
+      "allocation_quota": 2977.00934,
+      "fraction_of_original": 0.70729389,
+      "fraction_of_target": 0.014885
+    },
+    "GSM6204125_P17": {
+      "original_cells": 6704,
+      "selected_cells": 4742,
+      "allocation_quota": 4741.713142,
+      "fraction_of_original": 0.7073389,
+      "fraction_of_target": 0.02371
+    },
+    "GSM6204126_P18": {
+      "original_cells": 21712,
+      "selected_cells": 15357,
+      "allocation_quota": 15356.813207,
+      "fraction_of_original": 0.70730472,
+      "fraction_of_target": 0.076785
+    },
+    "GSM6204127_P19": {
+      "original_cells": 18752,
+      "selected_cells": 13263,
+      "allocation_quota": 13263.216712,
+      "fraction_of_original": 0.70728456,
+      "fraction_of_target": 0.066315
+    },
+    "GSM6204128_P20": {
+      "original_cells": 12396,
+      "selected_cells": 8768,
+      "allocation_quota": 8767.642617,
+      "fraction_of_original": 0.70732494,
+      "fraction_of_target": 0.04384
+    },
+    "GSM6204129_P21": {
+      "original_cells": 3590,
+      "selected_cells": 2539,
+      "allocation_quota": 2539.193046,
+      "fraction_of_original": 0.70724234,
+      "fraction_of_target": 0.012695
+    },
+    "GSM6204130_P22": {
+      "original_cells": 7009,
+      "selected_cells": 4957,
+      "allocation_quota": 4957.438456,
+      "fraction_of_original": 0.70723356,
+      "fraction_of_target": 0.024785
+    },
+    "GSM6204131_P23": {
+      "original_cells": 12511,
+      "selected_cells": 8849,
+      "allocation_quota": 8848.98167,
+      "fraction_of_original": 0.70729758,
+      "fraction_of_target": 0.044245
+    },
+    "GSM6204132_P24": {
+      "original_cells": 4034,
+      "selected_cells": 2853,
+      "allocation_quota": 2853.23252,
+      "fraction_of_original": 0.70723847,
+      "fraction_of_target": 0.014265
+    },
+    "GSM6204133_P25": {
+      "original_cells": 11235,
+      "selected_cells": 7946,
+      "allocation_quota": 7946.47183,
+      "fraction_of_original": 0.70725412,
+      "fraction_of_target": 0.03973
+    },
+    "GSM6204134_P26": {
+      "original_cells": 15218,
+      "selected_cells": 10764,
+      "allocation_quota": 10763.632248,
+      "fraction_of_original": 0.70732028,
+      "fraction_of_target": 0.05382
+    },
+    "GSM6204135_P27": {
+      "original_cells": 14072,
+      "selected_cells": 9953,
+      "allocation_quota": 9953.070903,
+      "fraction_of_original": 0.70729107,
+      "fraction_of_target": 0.049765
+    }
+  },
+  "totals": {
+    "original": 282767,
+    "selected": 200000,
+    "overall_fraction": 0.70729611
+  },
+  "verification": {
+    "exactly_target_cells": true,
+    "all_27_samples_present": true,
+    "no_duplicate_cells": true,
+    "hvgs_unchanged": true,
+    "csr_float32_preserved": true,
+    "x_matches_source_subset": true,
+    "source_hash_unchanged": true
+  },
+  "warnings": [
+    "var-level aggregate statistics (n_cells, mean_counts, etc.) are inherited unchanged from the source checkpoint; they were NOT recomputed for this 200k subset.",
+    "obs['sample'] remains the original 3 processing batches; use obs['sample_id'] for the 27 biological samples.",
+    "This is an experimental checkpoint only. No PCA, normalization, scaling, clustering, neighbors, feature extraction, model training, or feature-store generation was run."
+  ],
+  "excluded_operations": [
+    "PCA",
+    "normalization",
+    "scaling",
+    "Leiden clustering",
+    "neighbor graph construction",
+    "feature extraction",
+    "ML model training/modification",
+    "feature-store generation/modification"
+  ]
+}
