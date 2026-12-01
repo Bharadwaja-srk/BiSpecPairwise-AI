@@ -51,3 +51,10 @@ venv/
 
 # Local experiment outputs
 outputs/
+# Explicitly include PDAC 200K PCA experiment outputs
+!data/processed/
+data/processed/*
+!data/processed/experiments/
+data/processed/experiments/*
+!data/processed/experiments/pdac_200k_pca_test.h5ad
+!data/processed/experiments/pdac_200k_pca_report.json
