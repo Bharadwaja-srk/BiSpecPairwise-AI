@@ -1,0 +1,42 @@
+{
+    "status": "success",
+    "experiment": "PDAC_200K_PCA",
+    "timestamp_utc": "2026-12-01T17:52:23.998663+00:00",
+    "input_path": "/content/drive/MyDrive/pdac_200k.h5ad",
+    "output_path": "/content/drive/MyDrive/BSPAI/output/pdac_200k_pca_test.h5ad",
+    "input_sha256": "0754ff5c2b68fd344740494f31d1d1e4e10b35d5d498c5323e01027fcb137edf",
+    "output_sha256": "a7ef4c1539207e958fce87d094d800142f43a89162b67a1c77bf76bfb9310e59",
+    "input_dimensions": [
+        200000,
+        2000
+    ],
+    "output_dimensions": [
+        200000,
+        50
+    ],
+    "biological_samples": 27,
+    "hvg_count": 2000,
+    "scanpy_version": "1.11.5",
+    "anndata_version": "0.13.4",
+    "numpy_version": "2.4.6",
+    "scipy_version": "1.16.3",
+    "scaling": {
+        "max_value": 10,
+        "zero_center": true
+    },
+    "pca": {
+        "n_components": 50,
+        "variance_ratio_sum": 0.34773669252391665,
+        "svd_solver": "Scanpy default",
+        "random_state": "Scanpy default"
+    },
+    "validation": {
+        "pca_shape": true,
+        "pca_finite": true,
+        "variance_finite": true,
+        "variance_sum_valid": true,
+        "hvg_count": true,
+        "biological_samples": true,
+        "readback_success": true
+    }
+}
