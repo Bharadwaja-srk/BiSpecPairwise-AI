@@ -4,7 +4,7 @@ import {
   Activity, BrainCircuit, ChartNoAxesCombined, ChevronDown,
   ChevronLeft, CircleHelp, Database, Dna, FlaskConical,
   GitBranch, LayoutDashboard, Menu, Microscope, Network,
-  Search, Settings, ShieldCheck, Sparkles, Target, Workflow,
+  Settings, ShieldCheck, Sparkles, Target, Workflow,
   ArrowUpRight, Clock3, CheckCircle2, CircleDashed,
   FileText, Bell, Layers3
 } from 'lucide-react'
@@ -327,7 +327,6 @@ function DatasetExplorer() {
 function App() {
   const [activePage, setActivePage] = useState('Overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [search, setSearch] = useState('')
 
   const pageDescriptions: Record<string, string> = {
     Overview: 'A unified view of your research workflow and experiments.',
@@ -484,7 +483,7 @@ function App() {
                     <button className="text-button" onClick={() => selectPage('Preprocessing')}>View pipeline <ArrowUpRight size={14} /></button>
                   </div>
                   <div className="pipeline-list">
-                    {pipeline.map((step, index) => (
+                    {pipeline.map((step) => (
                       <div className="pipeline-step" key={step.name}>
                         <div className={`pipeline-marker ${step.status}`}>
                           {step.status === 'complete' ? <CheckCircle2 size={17} /> : step.status === 'progress' ? <Clock3 size={16} /> : <CircleDashed size={16} />}
