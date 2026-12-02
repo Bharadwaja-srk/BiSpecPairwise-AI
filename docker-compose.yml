@@ -31,11 +31,32 @@ services:
     build:
       context: .
       dockerfile: rag/Dockerfile
+      args:
+        INSTALL_EMBEDDINGS: ${INSTALL_EMBEDDINGS:-true}
     environment:
       RAG_PORT: 8002
-      LLM_PROVIDER: mock
-      LLM_MODEL: mock-llm
-      EMBEDDING_PROVIDER: hashing
+      RAG_ENV: ${RAG_ENV:-development}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:8b}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-600}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1200}
+      LLM_STRUCTURED_OUTPUT: ${LLM_STRUCTURED_OUTPUT:-auto}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence-transformers}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-NeuML/pubmedbert-base-embeddings}
+      EMBEDDING_REVISION: ${EMBEDDING_REVISION:-b79526d6ef3645e0df4530322e266f24c829f5ef}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-768}
+      ALLOW_DEV_EMBEDDINGS: ${ALLOW_DEV_EMBEDDINGS:-false}
+      VECTOR_STORE_PATH: /app/data/vector_store/rag_store.json
+      RAG_INGEST_TOKEN: ${RAG_INGEST_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data/vector_store:/app/data/vector_store
+      - ./data/hf_cache:/home/appuser/.cache/huggingface
     ports:
       - "8002:8002"
 
@@ -47,8 +68,10 @@ services:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/bspai
       ML_SERVICE_URL: http://ml:8001
       RAG_SERVICE_URL: http://rag:8002
-      ENABLE_MOCK_ML: "false"
-      ENABLE_MOCK_RAG: "true"
+      RAG_RESEARCH_TIMEOUT: ${RAG_RESEARCH_TIMEOUT:-600}
+      ENABLE_MOCK_ML: ${ENABLE_MOCK_ML:-false}
+      ENABLE_MOCK_RAG: "false"
+      ENABLE_MOCK_LLM: "false"
       PORT: 8000
     ports:
       - "8000:8000"
@@ -58,7 +81,7 @@ services:
       ml:
         condition: service_started
       rag:
-        condition: service_started
+        condition: service_healthy
 
 volumes:
   pgdata:

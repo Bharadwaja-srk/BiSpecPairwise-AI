@@ -114,6 +114,11 @@ class SentenceTransformerEmbedder(EmbeddingModel):
                 "revision": self.revision, "dim": self.dim}
 
 
+def _config_fingerprint(provenance: dict) -> str:
+    raw = json.dumps(provenance, sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
 def get_embedder() -> EmbeddingModel:
     provider = os.getenv("EMBEDDING_PROVIDER", "hashing").lower()
     if provider in ("hashing", "local", "mock"):
@@ -128,3 +133,27 @@ def get_embedder() -> EmbeddingModel:
         f"Unknown EMBEDDING_PROVIDER={provider!r}. Valid: hashing (dev only), "
         "sentence-transformers. Refusing to guess a backend."
     )
+
+
+def expected_provenance() -> dict:
+    """Provenance the configured backend *will* report, without loading a model.
+
+    Used by `/health` and retrieval guards so a config/index mismatch is
+    detected cheaply (loading PubMedBERT just to read its fingerprint would
+    make health checks slow).
+    """
+    provider = os.getenv("EMBEDDING_PROVIDER", "hashing").lower()
+    if provider in ("hashing", "local", "mock"):
+        return {"provider": "hashing", "dim": int(os.getenv("EMBEDDING_DIM", "128"))}
+    if provider in ("sentence-transformers", "st", "hf", "pubmedbert"):
+        return {
+            "provider": "sentence-transformers",
+            "model_id": os.getenv("EMBEDDING_MODEL", DEFAULT_ST_MODEL),
+            "revision": os.getenv("EMBEDDING_REVISION", DEFAULT_ST_REVISION),
+            "dim": int(os.getenv("EMBEDDING_DIM", str(DEFAULT_ST_DIM))),
+        }
+    raise EmbeddingConfigError(f"Unknown EMBEDDING_PROVIDER={provider!r}")
+
+
+def expected_fingerprint() -> str:
+    return _config_fingerprint(expected_provenance())

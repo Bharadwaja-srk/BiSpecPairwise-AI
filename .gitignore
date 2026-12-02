@@ -8,6 +8,9 @@ models/*.bin
 data/raw/
 data/processed/
 data/embeddings/
+data/rag_corpus/
+data/vector_store/
+data/hf_cache/
 *.h5ad
 *.h5
 *.rds
@@ -43,5 +46,5 @@ venv/
 # Notebooks
 .ipynb_checkpoints/
 
-# Docker
-.dockerignore
+# Docker build logs are local artifacts (.dockerignore itself IS tracked)
+docker-build-*.log

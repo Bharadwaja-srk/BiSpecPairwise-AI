@@ -39,6 +39,18 @@ async def get_report(analysis_id: UUID):
                         "retrieved_evidence": r.retrieved_evidence,
                         "limitations": r.limitations,
                         "confidence": r.confidence,
+                        "query": r.query,
+                        "cancer_type": r.cancer_type,
+                        "evidence_summary": r.evidence_summary,
+                        "biological_rationale": r.biological_rationale,
+                        "cancer_relevance": r.cancer_relevance,
+                        "mechanism": r.mechanism,
+                        "ml_prediction_interpretation": r.ml_prediction_interpretation,
+                        "claims_and_citations": r.claims_and_citations,
+                        "prediction_information": r.prediction_information,
+                        "generation_metadata": r.generation_metadata,
+                        "is_test_fixture": r.is_test_fixture,
+                        "model_name": r.model_name,
                     }
                     if r
                     else None
