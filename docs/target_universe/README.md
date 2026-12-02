@@ -8,7 +8,9 @@ pair records with evidence levels), `coverage_report.md` (verification results
 (15 rows with in-scope/out-of-scope + eligible_training flags; scope section 6
 in coverage report: eligible in-scope set yields ZERO valid comparisons),
 `clinical_four_indication_draft.csv` (26 in-scope rows, 14 eligible, 7 pairs,
-ranks 0/1/2 across all 4 indications; 57 cross-rank combos) +
+ranks 0/1/2 across all 4 indications; 57 cross-rank combos),
+`clinical_four_indication_draft_v2.csv` (current training file: 28 rows, 16
+eligible, 8 pairs, ranks 0:3 / 1:7 / 2:5 / 4:1 — no rank-3 row) +
 `clinical_quality_report.md` (v2: sufficiency verdict — exploratory pilot
 defensible, generalization claim NOT; same-pair policy; LGR5 assessment). No feature generation, no training performed.
 
