@@ -1,15 +1,17 @@
-# Model artifacts (large binaries) — do not commit unless explicitly requested
+# Model artifacts (large binaries) - do not commit unless explicitly requested
 models/*.pkl
 models/*.json
 models/*.bin
 *.pkl
 
-# Data archives and generated artifacts (scoped: keep manifests/scripts/docs tracked)
+# Data archives and generated artifacts
 data/raw/
 data/processed/
 data/embeddings/
 data/hf_cache/
 data/rag_store/
+data/rag_corpus/
+data/vector_store/
 *.h5ad
 *.h5
 *.rds
@@ -18,14 +20,14 @@ data/rag_store/
 *.csv.gz
 *.txt.gz
 
-# Model binaries (keep manifests + docs tracked)
+# Model binaries
 models/*.pkl
 models/*.json
 models/*.bin
 *.pkl
 *.bin
 
-# Env / secrets (keep .env.example tracked)
+# Env / secrets
 .env
 .env.*
 !.env.example
@@ -46,11 +48,9 @@ venv/
 # Notebooks
 .ipynb_checkpoints/
 
-# Docker
-.dockerignore
-
 # Local experiment outputs
 outputs/
+
 # Explicitly include PDAC 200K PCA experiment outputs
 !data/processed/
 data/processed/*
@@ -58,3 +58,6 @@ data/processed/*
 data/processed/experiments/*
 !data/processed/experiments/pdac_200k_pca_test.h5ad
 !data/processed/experiments/pdac_200k_pca_report.json
+
+# Docker build logs are local artifacts
+docker-build-*.log

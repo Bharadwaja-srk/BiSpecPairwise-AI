@@ -1,13 +1,21 @@
-# BSPAI RAG service requirements (Python 3.11+; local dev needs nothing beyond fastapi)
+﻿# BSPAI RAG service requirements (Python 3.11+)
+# Base runtime + test tooling.
+# Production biomedical embeddings are installed separately where appropriate.
+
 fastapi>=0.109
 uvicorn[standard]>=0.25
 httpx>=0.25
 pydantic>=2.0
 pydantic-settings>=2.0
+
+# Test tooling
 pytest>=7.0
 pytest-asyncio>=0.23
+respx>=0.20
+
 # Optional providers (uncomment as needed):
 # openai>=1.0
-# Production biomedical embeddings (RAG container only; cp311 manylinux wheels):
+
+# Production biomedical embeddings (RAG container only; cp311 manylinux wheels)
 torch==2.4.1
 sentence-transformers==3.1.1

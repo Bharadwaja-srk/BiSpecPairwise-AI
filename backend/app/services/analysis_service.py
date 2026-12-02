@@ -45,6 +45,11 @@ async def run_analysis(
     target2: str,
     supplied_features: Optional[dict[str, float]] = None,
     session=None,
+    *,
+    query: Optional[str] = None,
+    cancer_type: Optional[str] = None,
+    top_k: int = 5,
+    is_test_fixture: bool = False,
 ) -> dict[str, Any]:
     from app.api.dependencies import normalize_pair
     from app.services.ml_service import get_ml_service
@@ -67,6 +72,27 @@ async def run_analysis(
     discretized = _discretize_local(ml_resp.features)
     importance = ml_resp.sorted_importance()
 
+    # The ML snapshot is forwarded verbatim (NaN -> null); the LLM may only
+    # interpret it. Mock-model output is always labelled a test fixture.
+    model_name = str(ml_resp.model or "")
+    fixture = bool(is_test_fixture or model_name.startswith("mock"))
+    prediction_information = _json_safe(
+        {
+            "available": True,
+            "is_test_fixture": fixture,
+            "prediction_score": ml_resp.prediction_score,
+            "rank": ml_resp.rank,
+            "model": model_name or None,
+            "model_version": model_name or None,
+            "features": ml_resp.features,
+            "feature_importance": ml_resp.feature_importance,
+        }
+    )
+    research_query = (query or "").strip() or (
+        f"Assess bispecific antibody target pair {t1} + {t2}"
+        + (f" in {cancer_type}" if cancer_type else "")
+    )
+
     # RAG (degrade gracefully)
     report: Optional[dict[str, Any]] = None
     evidence: list[dict[str, Any]] = []
@@ -78,16 +104,32 @@ async def run_analysis(
         payload = {
             "target1": t1,
             "target2": t2,
-            "prediction": {"prediction_score": ml_resp.prediction_score, "rank": ml_resp.rank, "model": ml_resp.model},
-            "features": ml_resp.features,
-            "feature_importance": ml_resp.feature_importance,
+            "prediction": {
+                "prediction_score": ml_resp.prediction_score,
+                "rank": ml_resp.rank,
+                "model": ml_resp.model,
+            },
+            "prediction_information": prediction_information,
+            "features": _json_safe(dict(ml_resp.features)),
+            "feature_importance": _json_safe(dict(ml_resp.feature_importance)),
             "discretized_features": discretized,
+            "query": research_query,
+            "cancer_type": cancer_type,
+            "top_k": top_k,
+            "is_test_fixture": fixture,
         }
         report = await rag.generate_report(payload)
         evidence = report.get("retrieved_evidence", []) if isinstance(report, dict) else []
+        if isinstance(report, dict):
+            # Never let a provider change the authoritative ML snapshot.
+            report["prediction_information"] = prediction_information
+            report["is_test_fixture"] = fixture
+            report.setdefault("query", research_query)
+            report.setdefault("cancer_type", cancer_type)
     except Exception as e:
         logger.warning("RAG report failed for %s-%s: %s", t1, t2, e)
-        rag_error = f"RAG unavailable: {type(e).__name__}"
+        code = getattr(e, "code", None)
+        rag_error = f"{code}: {e}" if code else f"RAG unavailable: {type(e).__name__}: {e}"
 
     now = datetime.now(timezone.utc)
     response: dict[str, Any] = {
@@ -107,6 +149,8 @@ async def run_analysis(
         },
         "retrieved_evidence": evidence,
         "report": report,
+        "prediction_information": prediction_information,
+        "is_test_fixture": fixture,
         "rag_error": rag_error,
         "persistence": "skipped",
         "created_at": now.isoformat(),

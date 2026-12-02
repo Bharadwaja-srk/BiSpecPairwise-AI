@@ -43,7 +43,16 @@ async def analyze(req: AnalysisRequest):
         session = None
 
     try:
-        result = await run_analysis(t1, t2, req.features, session=session)
+        result = await run_analysis(
+            t1,
+            t2,
+            req.features,
+            session=session,
+            query=req.query,
+            cancer_type=req.cancer_type,
+            top_k=req.top_k,
+            is_test_fixture=req.is_test_fixture,
+        )
         if session is not None:
             try:
                 await session.commit()

@@ -110,14 +110,30 @@ docker compose up -d postgres ml rag backend
 docker compose exec backend python -m pytest tests -q  # container-side suite
 curl http://localhost:8000/api/health; curl http://localhost:8001/health; curl http://localhost:8002/health
 ```
-Env needed: `OPENAI_API_KEY` for real LLM (else mock explicit);
-`EMBEDDING_*` per model_manifest.json; model weights download (~876 MB) inside
-RAG build. Postgres init via `backend/app/database/migrations/001_init.sql`.
+Env needed: `LLM_PROVIDER=ollama` + host Ollama (verified) **or** `OPENAI_API_KEY` /
+`OPENROUTER_API_KEY` for a hosted provider (not live-verified: no keys present); mock must be
+explicit and is rejected when `RAG_ENV=production`.
+`EMBEDDING_*` per `rag/embeddings/model_manifest.json`; model weights download inside the RAG
+build (`INSTALL_EMBEDDINGS=true`). Postgres init via `001_init.sql`, then
+`backend/app/database/migrations/002_research_reports.sql` (additive; safe to re-run).
 
 ## 5. RAG model verification (inside RAG container)
 
+The corpus/ingest/eval scripts are now implemented (see `docs/rag_llm.md`):
+
 ```powershell
+python scripts/fetch_corpus.py
+python scripts/ingest_corpus.py --rag-url http://localhost:8002 --reset
+python scripts/evaluate_rag.py --rag-url http://localhost:8002 --top-k 5
 # assert get_embedder() with EMBEDDING_PROVIDER=sentence-transformers loads
-# NeuML/pubmedbert-base-embeddings@b79526d6, dim 768, fingerprint stable;
-# ingest docs/rag_corpus_manifest.json sources; run docs/rag_retrieval_evalset.json queries manually.
+# NeuML/pubmedbert-base-embeddings@b79526d6, dim 768, fingerprint stable.
 ```
+
+Executed in this workspace: PubMedBERT loaded inside the container (dim 768,
+fingerprint `2b4d832b80c991fa`, 181.9 s including first download); 6 documents /
+7 chunks ingested; retrieval eval with PubMedBERT gave Recall@5 0.70 / MRR 0.70
+on the pending-manual labels.
+
+The checked-in eval labels are `pending-manual`; metrics are a smoke signal, not proof of
+retrieval quality. Fetch failures are recorded in `data/rag_corpus/fetch_report.json` and are
+never replaced with invented sources.

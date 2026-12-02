@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Enum,
     Float,
@@ -105,7 +106,18 @@ class Analysis(Base):
         PG_UUID(as_uuid=True), ForeignKey("target_pairs.id"), nullable=False, index=True
     )
     status: Mapped[AnalysisStatus] = mapped_column(
-        Enum(AnalysisStatus), default=AnalysisStatus.PENDING, nullable=False, index=True
+        # The SQL migrations define status as VARCHAR(20); keep the ORM on a
+        # plain VARCHAR (no native PG enum type) and persist enum *values*
+        # ("pending") so DB defaults and ORM reads agree.
+        Enum(
+            AnalysisStatus,
+            native_enum=False,
+            length=20,
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        ),
+        default=AnalysisStatus.PENDING,
+        nullable=False,
+        index=True,
     )
     request_data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -164,6 +176,26 @@ class Report(Base):
     prompt_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     completion_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     model_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+
+    # --- v2 structured research fields (migration 002; all additive) -------
+    query: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    cancer_type: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    evidence_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    biological_rationale: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    cancer_relevance: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    mechanism: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    ml_prediction_interpretation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    claims_and_citations: Mapped[list[dict]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    prediction_information: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    generation_metadata: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default=dict, server_default="{}"
+    )
+    is_test_fixture: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
     # Relationships

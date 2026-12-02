@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.routes import analysis, features, targets, ranking, reports
+from app.api.routes import analysis, features, targets, ranking, reports, research
 from app.core.config import get_settings
 from app.core.security import setup_security_middleware, SecurityHeadersMiddleware
 from app.database.connection import init_db, close_db, db_manager
@@ -57,6 +57,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Shutdown
     logger.info("Shutting down application...")
+    try:
+        from app.services.ml_service import close_ml_service
+        from app.services.rag_service import close_rag_service
+
+        await close_ml_service()
+        await close_rag_service()
+    except Exception as exc:  # pragma: no cover - shutdown must not raise
+        logger.warning("Service shutdown warning: %s", exc)
     await close_db()
     logger.info("Database connections closed")
     logger.info("Application shutdown complete")
@@ -81,18 +89,38 @@ def create_app() -> FastAPI:
     # Exception handlers
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+        detail = exc.detail
+        if isinstance(detail, dict) and "code" in detail:
+            error: object = {
+                "code": detail.get("code"),
+                "message": detail.get("message", ""),
+            }
+        else:
+            error = detail
         return JSONResponse(
             status_code=exc.status_code,
-            content={"error": exc.detail, "status_code": exc.status_code},
+            content={"error": error, "status_code": exc.status_code},
         )
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
+        # `ctx` may contain ValueError objects; keep the payload JSON-safe.
+        details = [
+            {
+                "type": err.get("type"),
+                "loc": list(err.get("loc", [])),
+                "msg": err.get("msg"),
+                "input": err.get("input")
+                if isinstance(err.get("input"), (str, int, float, bool, type(None), list, dict))
+                else str(err.get("input")),
+            }
+            for err in exc.errors()
+        ]
         return JSONResponse(
             status_code=422,
             content={
                 "error": "Validation error",
-                "details": exc.errors(),
+                "details": details,
                 "status_code": 422,
             },
         )
@@ -130,6 +158,7 @@ def create_app() -> FastAPI:
 
     # Include API routes
     app.include_router(analysis.router, prefix="/api", tags=["Analysis"])
+    app.include_router(research.router, prefix="/api", tags=["Research"])
     app.include_router(targets.router, prefix="/api", tags=["Targets"])
     app.include_router(ranking.router, prefix="/api", tags=["Ranking"])
     app.include_router(reports.router, prefix="/api", tags=["Reports"])
