@@ -22,6 +22,19 @@ class AnalysisRequest(BaseModel):
         default=None,
         description="Optional caller-supplied 11-key feature dict. When omitted, the backend resolves via target_store (precomputed or NaN-fill with missing_features reported).",
     )
+    query: Optional[str] = Field(
+        default=None,
+        max_length=2000,
+        description="Optional free-text research question used for evidence retrieval",
+    )
+    cancer_type: Optional[str] = Field(
+        default=None, max_length=100, description="Optional indication used for retrieval"
+    )
+    top_k: int = Field(default=5, ge=1, le=20, description="Evidence chunks to retrieve")
+    is_test_fixture: bool = Field(
+        default=False,
+        description="Mark this analysis as a test fixture (mock ML/RAG output is always flagged)",
+    )
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -84,6 +97,13 @@ class AnalysisResultResponse(BaseModel):
     prediction: Optional[PredictionResponse] = None
     retrieved_evidence: List[Dict[str, Any]] = Field(default_factory=list)
     report: Optional[Dict[str, Any]] = None
+    prediction_information: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Exact ML snapshot forwarded to the report (LLM may not alter it)",
+    )
+    is_test_fixture: bool = Field(
+        default=False, description="True when ML/RAG output is a dev/test fixture"
+    )
     rag_error: Optional[str] = None
     persistence: str = Field(default="skipped", description="persisted | skipped")
     created_at: Optional[datetime] = None

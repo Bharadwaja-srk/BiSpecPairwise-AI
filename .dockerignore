@@ -1,0 +1,19 @@
+# Keep build contexts small and reproducible.
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ipynb_checkpoints
+
+# Local corpora / vector stores are runtime volumes, never image content.
+data/rag_corpus
+data/vector_store
+data/hf_cache
+
+# Local artifacts
+docker-build-rag.log
+BiSpec_Pairwise.pdf
+notebooks

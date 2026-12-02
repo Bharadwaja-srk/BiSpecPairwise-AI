@@ -187,10 +187,10 @@ def test_llm_malformed_and_empty_rejected(monkeypatch):
     assert e.value.code == "empty_response"
 
 
-def test_mock_output_labelled_not_real():
+def test_mock_output_labelled_not_real(monkeypatch):
     from rag.llm.llm_client import get_llm_client
 
-    os.environ.pop("LLM_PROVIDER", None)
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
     out = get_llm_client().generate("TARGETS: A + B")
     assert out["model"] == "mock-llm"
     assert "mock" in out["text"].lower()

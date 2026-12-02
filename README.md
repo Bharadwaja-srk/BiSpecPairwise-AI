@@ -28,12 +28,14 @@ BiSpecPairwise AI is an end-to-end computational and artificial intelligence pla
 
 4. **Clinical Evidence RAG Service (`rag/`)**
    - Discretizes quantitative ML pair scores into biological semantics.
-   - Vector-indexed literature and clinical trial evidence retrieval.
-   - LLM-powered clinical report generation (supporting OpenAI, OpenRouter, and offline fallback).
+   - Vector-indexed literature and clinical trial evidence retrieval (PubMedBERT in production; hashing is dev-only).
+   - Evidence-grounded LLM reports with **deterministic citation validation**: every cited source must exist in the retrieved set, quotes must match verbatim, and claim/chunk support is checked separately.
+   - Providers: OpenAI, OpenRouter, and local **Ollama**; mock mode must be requested explicitly and is rejected in production. No silent provider fallback.
+   - Retrieved papers are treated as untrusted data (prompt-injection fencing + flagging); ML scores/ranks are never altered by the LLM.
 
 5. **Production Microservices Backend (`backend/`)**
-   - **FastAPI** REST API exposing endpoints for analysis orchestration, target querying, pairwise ranking, and report generation.
-   - **PostgreSQL** relational schema with SQLAlchemy ORM and Alembic migrations.
+   - **FastAPI** REST API exposing analysis, research, target querying, pairwise ranking, and report retrieval.
+   - **PostgreSQL** relational schema with SQLAlchemy ORM and versioned SQL migrations (`001`, `002`).
    - **Docker Compose** containerization connecting API, ML, RAG, and Postgres services.
 
 ---
@@ -46,6 +48,14 @@ The project sits at a **pre-fitting feasibility gate**: implementation and test 
 - **Feature availability** (policy: *indication-matched only*): the 2 HNSCC rows can reach 8/11 real features once the Leiden label mapping is built; the other 14 rows have only 2/11 (Gene2Vec). `safety_score` is missing for every row and `pathway_*` is `0.0` by policy.
 - **Blockers, in order:** (1) process the NSCLC/PDAC/HCC expression matrices and join HNSCC Leiden labels — Docker-gated, see `docs/docker_data_runbook.md`; (2) apply the approved indication-matched sourcing policy; (3) acquire KEGG/GO GMT files or formally accept `0.0` pathway features; (4) accept that 8 pairs and a rank gap keep the pilot exploratory (leave-one-pair-out, no generalization or AUC target).
 - **Per-row evidence:** `docs/feature_availability_matrix.csv` — 16 rows × 11 features, every row marked `INCOMPLETE` (2/11–8/11).
+
+### RAG + real-LLM subsystem (implemented; separate from training)
+
+- `POST /api/research` answers free-text questions without a trained model; `POST /api/analyze` adds an evidence-grounded report to the existing ML response.
+- Citation checks are deterministic: source existence, verbatim quote match, and claim/chunk embedding cosine are reported separately. Unknown PMIDs/DOIs/NCTs are rejected, never invented.
+- Real provider verified in this workspace: **Ollama `qwen3:8b`** produced a 2-claim report (both `verified`) over `PMID:39920148` in 304 s. OpenAI/OpenRouter are implemented but **credential-blocked** (no live call claimed). Details: `docs/rag_llm.md`.
+- Corpus scripts fetched **6/9** public sources (3 blocked by 404/403) and indexed **7 chunks**. Retrieval evaluation with `pending-manual` labels: hashing **Recall@5 0.70 / MRR 0.5333**; PubMedBERT in the RAG container **Recall@5 0.70 / MRR 0.70**. Both are smoke signals, not proof of quality.
+- Default tests: `119 passed, 2 skipped`; live-provider test is opt-in (`RUN_REAL_LLM=1`).
 
 ---
 
@@ -60,7 +70,7 @@ The project sits at a **pre-fitting feasibility gate**: implementation and test 
 | **Day 4 (Phase 2)** | **2026-10-11 21:52** | **10x MTX Streaming Adapter & Checkpoints** | `mtx10x.py` (memory-controlled 10x MTX parser), atomic checkpoints, `run_10x_dataset.py`, `docs/dataset_inventory.md`, and test suite. |
 | **Day 4 (Phase 3)** | **2026-10-11 22:37–22:50** | **Feature Manifest, Pinned Embeddings & Contract Tests** | `docs/feature_manifest.md` (11-feature schema), offline feature-store builder, pinned PubMedBERT provider with fingerprints (`rag/embeddings/model_manifest.json`), backend–RAG payload contract tests, pairwise ranking/evaluation metric tests. |
 | **Day 4 (Phase 4)** | **2026-10-11 22:52** | **RAG Corpus, Retrieval Eval Set & Data Runbook** | `docs/rag_corpus_manifest.json`, `docs/rag_retrieval_evalset.json`, `docs/docker_data_runbook.md`, and the accompanying documentation pass. |
-| **Day 4 (Phase 5)** | **2026-10-11 23:02** | **Pilot Readiness & Feasibility Gate (review only)** | `docs/pilot_readiness.md` and `docs/feature_availability_matrix.csv` (16 rows); verdict **NOT READY FOR FITTING**. No training performed. |
+| **Day 4 (Phase 5)** | **2026-12-02** | **Pilot Readiness & Feasibility Gate (review only)** | `docs/pilot_readiness.md` and `docs/feature_availability_matrix.csv` (16 rows); verdict **NOT READY FOR FITTING**. No model has been fitted. Training labels exist (16 eligible rows / 8 unique pairs across NSCLC, PDAC, HNSCC, HCC) but feature coverage is insufficient: best case 8/11 real features for 2 HNSCC rows; all other rows have only 2/11 = Gene2Vec. Safety scores missing everywhere; pathways 0.0 by policy. Blockers: (1) processed matrices for NSCLC/PDAC/HCC (+HNSCC leiden mapping) — Docker-gated; (2) apply indication-matched sourcing policy; (3) acquire KEGG/GO GMT files or formally accept 0.0 pathway features; (4) 8 pairs and rank gap keep pilot exploratory (leave-one-pair-out, no generalization or AUC target). |
 
 ---
 
@@ -77,10 +87,13 @@ BiSpecPairwise AI/
 │   └── database/migrations/  # SQL schema migrations
 ├── rag/                      # Clinical Evidence RAG microservice
 │   ├── ingestion/            # Target pair document loader & chunking
-│   ├── embeddings/           # Vector embeddings generator
+│   ├── embeddings/           # PubMedBERT (production) / hashing (dev) embeddings
 │   ├── retrieval/            # Vector store and semantic retriever
-│   ├── llm/                  # OpenAI & OpenRouter LLM clients
+│   ├── llm/                  # OpenAI, OpenRouter, Ollama, explicit mock clients
+│   ├── prompts/              # Scientific prompt v2 + JSON schema
+│   ├── validation/           # Citation/support validation + injection screening
 │   └── reports/              # Automated clinical report synthesis
+├── scripts/                  # Corpus fetch, ingestion, retrieval evaluation
 ├── ml/                       # Machine learning model pipeline
 │   ├── training/             # XGBoost pairwise ranker, baselines, trainer
 │   ├── prediction/           # Inference and scoring engine
@@ -92,6 +105,7 @@ BiSpecPairwise AI/
 ├── docs/                     # Documentation, data inventory & feasibility gate
 │   ├── target_universe/      # 63-gene draft universe + 28-row clinical training file
 │   ├── api/                  # REST API & ML interface specifications
+│   ├── rag_llm.md            # RAG/LLM contract, providers, validation, measured results
 │   ├── dataset_inventory.md  # GEO single-cell scRNA-seq inventory
 │   ├── feature_manifest.md   # 11-feature schema & missing-value policy
 │   ├── feature_availability_matrix.csv  # per-row feature completeness (16 rows)
@@ -126,20 +140,41 @@ The broader **63-gene draft universe** (`target_universe_draft_v2.csv`, HGNC/Uni
 
 ### Running with Docker Compose
 ```bash
+# Optional: local LLM on the host (the RAG container reaches it via host.docker.internal)
+ollama pull qwen3:8b
+
+cp .env.example .env          # set LLM_PROVIDER / keys / RAG_ENV as needed
 docker compose build ml rag backend
 docker compose up -d postgres ml rag backend
 ```
 Services will be available at:
-- **Backend API:** `http://localhost:8000/docs` (Swagger UI)
+- **Backend API:** `http://localhost:8000/docs` (Swagger UI; set `DEBUG=true` locally)
 - **ML Service:** `http://localhost:8001`
 - **RAG Service:** `http://localhost:8002`
+
+The RAG image installs CPU PyTorch + PubMedBERT by default. For a small dev-only
+image, set `INSTALL_EMBEDDINGS=false EMBEDDING_PROVIDER=hashing
+ALLOW_DEV_EMBEDDINGS=true` (never in production). See `docs/rag_llm.md`.
+
+### Corpus ingestion and retrieval evaluation
+```bash
+python scripts/fetch_corpus.py          # public sources -> data/rag_corpus/
+python scripts/ingest_corpus.py --reset # local JSON vector store
+python scripts/evaluate_rag.py --top-k 5
+```
+The checked-in retrieval labels are `pending-manual`; reported metrics are a
+smoke signal, not proof of retrieval quality.
 
 ### Running Tests
 ```bash
 pytest tests/                    # ML suite (MTX adapter, pipeline, pairwise metrics)
-pytest backend/tests/ rag/tests/ # backend routes/clients + RAG contracts
+pytest backend/tests/ rag/tests/ # backend routes/clients + RAG contracts (mocked, no network)
+
+# Live real-provider test (Ollama):
+set RUN_REAL_LLM=1
+pytest rag/tests/real -m real_llm -q
 ```
-The documented environment is Python 3.11 inside the service container (`docker compose exec backend python -m pytest tests -q`). No test requires the processed matrices; the end-to-end pipeline does.
+The documented environment is Python 3.11 inside the service container (`docker compose exec backend python -m pytest tests -q`). No test requires the processed matrices; the end-to-end pipeline does. Mocked tests never call a real LLM; real-provider tests are opt-in and separated under `rag/tests/real/`.
 
 ---
 

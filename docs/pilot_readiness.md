@@ -1,8 +1,8 @@
 # Pilot Readiness Package (review only — NO fitting performed)
 
-Date: 2026-10-11. Dataset: `docs/target_universe/clinical_four_indication_draft_v2.csv`
-(28 rows; labels approved with 3-cell fix). No model fitted, no features generated
-beyond previously reported HNSCC validation probes.
+Date: 2026-12-02. Dataset: `docs/target_universe/clinical_four_indication_draft_v2.csv`
+(28 rows; labels approved). No model fitted, no features generated beyond
+previously reported HNSCC validation probes. Feasibility gate: NOT READY FOR FITTING.
 
 ## 1. Dataset version for training
 

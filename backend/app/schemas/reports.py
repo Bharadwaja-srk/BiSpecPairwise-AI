@@ -40,6 +40,19 @@ class ReportResponse(BaseModel):
     model_name: Optional[str] = None
     created_at: datetime
 
+    # v2 structured fields (all optional for backward compatibility)
+    query: Optional[str] = None
+    cancer_type: Optional[str] = None
+    evidence_summary: Optional[str] = None
+    biological_rationale: Optional[str] = None
+    cancer_relevance: Optional[str] = None
+    mechanism: Optional[str] = None
+    ml_prediction_interpretation: Optional[str] = None
+    claims_and_citations: List[dict] = Field(default_factory=list)
+    prediction_information: Optional[dict] = None
+    generation_metadata: dict = Field(default_factory=dict)
+    is_test_fixture: bool = False
+
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={

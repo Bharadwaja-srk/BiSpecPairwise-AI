@@ -9,8 +9,57 @@ Never use `localhost` for inter-container calls.
 ### GET /api/health
 `200 {"status":"healthy"|"degraded","service","version","environment","database":"connected"|"disconnected"}`
 
+### POST /api/research
+First-class, ML-independent research query. The backend proxies the RAG
+service; it never needs a trained model.
+
+Request:
+```json
+{
+  "query": "CD274 + CTLA4 bispecific antibody evidence in HCC",
+  "cancer_type": "HCC",
+  "target1": "CD274",
+  "target2": "CTLA4",
+  "top_k": 5,
+  "prediction_information": {
+    "prediction_score": 0.93, "rank": 0, "model": "xgboost_pairwise",
+    "is_test_fixture": false
+  },
+  "is_test_fixture": false
+}
+```
+`query` is required (3–2000 chars). `target1`/`target2` are optional but must
+be supplied together and differ. `prediction_information` is forwarded verbatim
+and echoed unchanged; the LLM may not alter score/rank.
+
+Response `200` (report fields are additive; legacy aliases included):
+```json
+{
+  "report_id": "...", "query": "...", "cancer_type": "HCC",
+  "target_pair": {"target1": "CD274", "target2": "CTLA4"},
+  "prediction_information": {"prediction_score": 0.93, "rank": 0},
+  "evidence_summary": "...", "biological_rationale": "...",
+  "cancer_relevance": "...", "mechanism": "...",
+  "ml_prediction_interpretation": "...",
+  "supporting_sources": [{"source_id": "PMID:...", "chunk_id": "...", "source_title": "...", "relevance_score": 0.81}],
+  "claims_and_citations": [{"claim_id": "C1", "nature": "evidence", "source_ids": ["PMID:..."], "quotes": [{"source_id": "PMID:...", "quote": "verbatim span"}], "support_status": "verified|unsupported|unknown_source|quote_missing|quote_mismatch", "support_score": 0.61}],
+  "limitations": ["..."], "final_summary": "...",
+  "provider": "ollama", "model": "qwen3:8b",
+  "generation_metadata": {"retrieval": {"retrieved_count": 3}, "retrieved_source_ids": ["..."], "validation": {"status": "passed|warnings", "claim_support": {"verified": 2, "total": 2}}, "is_test_fixture": false},
+  "summary": "...", "biological_interpretation": "...", "mechanistic_rationale": "...",
+  "safety_considerations": "...", "clinical_evidence": "...",
+  "retrieved_evidence": [], "limitations_text": "...", "confidence": "low|medium|high",
+  "is_test_fixture": false
+}
+```
+Errors: `422` validation · `502` provider/invalid response · `503` config/RAG
+unavailable · `504` timeout · `429` upstream rate limit. Error bodies use
+`{"error":{"code","message"},"status_code":N}`. A failed research call returns
+no report; it is never replaced by a mock.
+
 ### POST /api/analyze
 Request: `{"target1":"CD274","target2":"CTLA4","features":{...optional 11-key dict...}}`
+Optional: `query`, `cancer_type`, `top_k`, `is_test_fixture`.
 Symbols are uppercased; same-gene or empty → `422`. Optional `features` keys are the 11
 `FEATURE_ORDER` names (see `GET /api/features`); omitted keys resolve via precomputed store
 (`FEATURE_STORE_PATH`) or NaN-fill.
@@ -29,11 +78,18 @@ Response `200`:
     "feature_importance": [{"feature": "safety_score", "importance": 0.6, "rank": 1}],
     "model": "xgboost_pairwise"
   },
+  "prediction_information": {
+    "available": true, "is_test_fixture": false,
+    "prediction_score": 0.93, "rank": 0, "model": "xgboost_pairwise",
+    "features": {"safety_score": 0.0012}, "feature_importance": {"safety_score": 0.6}
+  },
+  "is_test_fixture": false,
   "retrieved_evidence": [],
-  "report": {"summary": "...", "prediction": {"score": 0.93, "rank": 0},
+  "report": {"summary": "...", "prediction_information": {"prediction_score": 0.93},
     "biological_interpretation": "...", "mechanistic_rationale": "...",
     "safety_considerations": "...", "clinical_evidence": "...",
-    "retrieved_evidence": [], "limitations": ["..."], "confidence": "low|medium|high"},
+    "retrieved_evidence": [], "claims_and_citations": [],
+    "limitations": ["..."], "confidence": "low|medium|high"},
   "rag_error": null,
   "persistence": "persisted|skipped"
 }
@@ -41,9 +97,9 @@ Response `200`:
 Notes: `rank: 0` = single-pair score (real ranks come from `/api/ranking`). `features` values are
 `null` when unknown — never fabricated. `feature_status:"incomplete"` means the score is **not
 biologically valid** on its own. `report:null + rag_error` set when RAG is down (ML result kept).
-`model:"mock-*"` marks mock-ML output (dev/test only, never real biology). When DB persistence
-succeeds the response additionally carries `analysis_id`; `created_at`/`completed_at` are always present.
-Errors: `422` validation · `502/503/504` ML unreachable/model-missing/timeout.
+`model:"mock-*"` (or mock RAG) marks test fixtures; `is_test_fixture` is always set. When DB
+persistence succeeds the response additionally carries `analysis_id`; `created_at`/`completed_at`
+are always present. Errors: `422` validation · `502/503/504` ML unreachable/model-missing/timeout.
 
 ### GET /api/ranking?top_k=10&candidate=T1:T2 (repeatable)
 `200 {"items":[{"rank":1,"target1":"...","target2":"...","prediction_score":0.9,"model":"..."}],"total":N,"source":"caller-supplied"|"dev-candidates (NOT real biology)"}`.
@@ -52,13 +108,22 @@ No `candidate` params → small clearly-marked dev set (flagged via `source`). M
 ### GET /api/targets → `{"items":[{"gene_symbol","gene_name"}],"total":N,"source":"database"|"dev-catalogue (NOT real biology)"}`
 ### GET /api/targets/{symbol} → one target or `404`
 ### GET /api/features → 11-name feature schema (`name/description/source/range/missing`)
-### GET /api/reports/{analysis_id} → persisted analysis+prediction+report or `404` (`503` when DB down)
+### GET /api/reports/{analysis_id} → persisted analysis+prediction+report or `404` (`503` when DB down).
+The report now also includes `query`, `cancer_type`, `evidence_summary`,
+`biological_rationale`, `cancer_relevance`, `mechanism`,
+`ml_prediction_interpretation`, `claims_and_citations`,
+`prediction_information`, `generation_metadata`, and `is_test_fixture`.
 
 ## RAG service (backend-internal, not for frontend)
 
-`POST /generate-report {target1,target2,prediction,features,feature_importance,discretized_features}`
-→ validated report JSON · `POST /retrieve {target1,target2,context,top_k}` → `{"results":[...]}` (or `[]`)
-· `POST /ingest {documents:[{text,title,source,url,source_id,metadata}],chunk_size}` · `GET /health`.
+`POST /research {query,cancer_type?,target1?,target2?,top_k?,prediction_information?,is_test_fixture?}`
+→ evidence-grounded report · `POST /generate-report {target1,target2,prediction,prediction_information?,features,feature_importance,discretized_features,query?,cancer_type?,top_k?,is_test_fixture?}`
+→ validated report JSON · `POST /retrieve {target1,target2?,query?,context,top_k}` → `{"results":[...]}` (or `[]`)
+· `POST /ingest {documents:[{text,title,source,url,source_id,metadata}],chunk_size}` · `GET /documents`
+· `DELETE /documents` · `GET /health`. Ingestion can require `Authorization: Bearer <RAG_INGEST_TOKEN>`.
+`GET /health` → `{status, documents, fingerprints, store_error, embedding:{provider,dim,fingerprint_active,index_matches_config,error}, llm:{provider,model,configured,api_key_present,base_url,structured_output,errors}}`;
+`status=degraded` on config error or a stale embedding index (retrieval then refuses with `vector_store_unavailable`).
+Full contract and security notes: `docs/rag_llm.md`.
 
 ## ML integration (existing service, unchanged)
 
@@ -71,7 +136,10 @@ No `candidate` params → small clearly-marked dev set (flagged via `source`). M
 ## Environment variables
 
 `DATABASE_URL` · `ML_SERVICE_URL` (default `http://ml:8001`) · `ML_SERVICE_TIMEOUT=30` ·
-`RAG_SERVICE_URL` (`http://rag:8002`) · `RAG_SERVICE_TIMEOUT=60` · `FEATURE_STORE_PATH` ·
-`ENABLE_MOCK_ML/RAG/LLM` (dev/test) · `LLM_PROVIDER=mock|openai|openrouter` · `LLM_MODEL` ·
+`RAG_SERVICE_URL` (`http://rag:8002`) · `RAG_SERVICE_TIMEOUT=60` · `RAG_RESEARCH_TIMEOUT=600` ·
+`FEATURE_STORE_PATH` · `ENABLE_MOCK_ML/RAG/LLM` (dev/test only) ·
+`LLM_PROVIDER=mock|openai|openrouter|ollama` · `LLM_MODEL` · `LLM_TIMEOUT` ·
 `OPENAI_API_KEY` / `OPENROUTER_API_KEY` (never committed, never sent to frontend) ·
-`EMBEDDING_PROVIDER=hashing` · `EMBEDDING_DIM=128` · `PORT/HOST/SECRET_KEY`. See `.env.example`.
+`EMBEDDING_PROVIDER=hashing|sentence-transformers` · `EMBEDDING_DIM` ·
+`VECTOR_STORE_PATH` · `RAG_ENV=development|production` · `PORT/HOST/SECRET_KEY`.
+See `.env.example` and `docs/rag_llm.md`.

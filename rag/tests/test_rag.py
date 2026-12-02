@@ -33,9 +33,11 @@ def test_vector_store_and_retriever():
     emb = HashingEmbedder()
     docs = [
         {"text": "CD274 PD-L1 bispecific antibody clinical trial", "title": "P1", "source": "paper",
-         "metadata": {}, "vector": emb.embed("CD274 PD-L1 bispecific antibody clinical trial")},
+         "metadata": {}, "embedding_config": emb.config_fingerprint(),
+         "vector": emb.embed("CD274 PD-L1 bispecific antibody clinical trial")},
         {"text": "unrelated cooking recipe soup", "title": "P2", "source": "blog",
-         "metadata": {}, "vector": emb.embed("unrelated cooking recipe soup")},
+         "metadata": {}, "embedding_config": emb.config_fingerprint(),
+         "vector": emb.embed("unrelated cooking recipe soup")},
     ]
     store.add_documents(docs)
     assert store.count() == 2
@@ -53,11 +55,12 @@ def test_prompt_separates_concerns():
         assert token in p or token.lower() in p.lower()
 
 
-def test_report_validation_and_mock_llm():
+def test_report_validation_and_mock_llm(monkeypatch):
     from rag.llm.llm_client import get_llm_client
     from rag.reports.report_generator import build_report, validate_report
 
-    llm = get_llm_client()  # mock by default (LLM_PROVIDER unset)
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    llm = get_llm_client()  # explicit mock (never an implicit fallback)
     out = llm.generate("TARGETS: CD274 + CTLA4\n## summary\nx")
     assert "summary" in out["text"].lower()
     rep = build_report("CD274", "CTLA4", {"prediction_score": 0.9, "rank": 4},

@@ -53,6 +53,10 @@ class Settings(BaseSettings):
         description="RAG service base URL (use service name in Docker)",
     )
     RAG_SERVICE_TIMEOUT: float = Field(default=60.0, description="RAG service request timeout (seconds)")
+    RAG_RESEARCH_TIMEOUT: float = Field(
+        default=600.0,
+        description="Timeout for LLM-backed /research and /generate-report calls (seconds; local models can be slow)",
+    )
 
     # Security
     SECRET_KEY: str = Field(
