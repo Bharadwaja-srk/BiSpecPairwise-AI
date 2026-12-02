@@ -1,0 +1,468 @@
+{
+  "status": "success",
+  "created_utc": "2026-12-01T19:38:21.257682+00:00",
+  "input": {
+    "path": "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\experiments\\hcc_raw_reconstruction\\hcc_raw_counts_73589x33694.h5ad",
+    "sha256": "f3c34033738ff94b967323dfa41d00a3cf63d076c6a81265a65902dcbfc38e50",
+    "sha256_expected": "f3c34033738ff94b967323dfa41d00a3cf63d076c6a81265a65902dcbfc38e50",
+    "shape_cells_by_genes": [
+      73589,
+      33694
+    ],
+    "dtype": "int32",
+    "format": "csr_matrix",
+    "nnz": 49790525,
+    "reconstruction_report": "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\experiments\\hcc_raw_reconstruction\\hcc_raw_counts_reconstruction_report.json",
+    "reconstruction_report_sha256": "b26d9a18826553b5ce9b86a8ba778ff3641839ba87f69f5ecdf83a094954c018"
+  },
+  "output": {
+    "path": "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\experiments\\hcc_canonical\\hcc_bspai_2000hvg_pca50.h5ad",
+    "sha256": "8bdc4a67af1fa6eb9875fc33c82345bfbd472fab2d941a0aff1196ea4215e56a",
+    "size_bytes": 1206307251,
+    "size_gib": 1.123461,
+    "shape_cells_by_genes": [
+      73589,
+      2000
+    ],
+    "X_dtype": "float64",
+    "X_format": "dense ndarray",
+    "X_min": -2.2377233953734925,
+    "X_max": 10.0,
+    "obsm_keys": [
+      "X_pca"
+    ],
+    "varm_keys": [
+      "PCs"
+    ],
+    "obsp_keys": [],
+    "layers_keys": [],
+    "uns_keys": [
+      "bspai_canonical_run",
+      "bspai_filtered",
+      "bspai_hvg",
+      "bspai_normalized",
+      "bspai_pca",
+      "bspai_qc",
+      "hcc_raw_reconstruction",
+      "hvg",
+      "log1p",
+      "pca"
+    ],
+    "has_raw": false,
+    "obs_columns": [
+      "NormalvsTumor",
+      "PIC",
+      "PNC",
+      "ViralvsNonViral",
+      "author_n_counts",
+      "author_n_genes",
+      "author_percent_mito",
+      "bspai_n_genes_by_counts",
+      "bspai_pct_counts_mt",
+      "bspai_total_counts",
+      "bspai_total_counts_mt",
+      "index",
+      "log1p_n_genes_by_counts",
+      "log1p_total_counts",
+      "log1p_total_counts_mt",
+      "n_counts",
+      "n_genes",
+      "n_genes_by_counts",
+      "patient_id",
+      "patient_tumorsection",
+      "patientno",
+      "pct_counts_mt",
+      "percent_mito",
+      "total_counts",
+      "total_counts_mt"
+    ],
+    "var_columns": [
+      "dispersions",
+      "dispersions_norm",
+      "gene_id",
+      "gene_symbol",
+      "highly_variable",
+      "log1p_mean_counts",
+      "log1p_total_counts",
+      "mean",
+      "mean_counts",
+      "means",
+      "mt",
+      "n_cells",
+      "n_cells_by_counts",
+      "pct_dropout_by_counts",
+      "std",
+      "total_counts"
+    ]
+  },
+  "canonical_config": {
+    "min_genes": 200,
+    "min_cells": 3,
+    "mt_pct_max": 20.0,
+    "n_top_genes": 2000,
+    "n_pcs": 50,
+    "target_sum": 10000.0,
+    "log1p": true,
+    "hvg_flavor": "seurat",
+    "subset": true,
+    "scale_max_value": 10,
+    "pca_svd_solver": null,
+    "pca_random_state": 0,
+    "pca_zero_center": true
+  },
+  "counts": {
+    "cells_before_filtering": 73589,
+    "cells_after_filtering": 73589,
+    "cells_removed": 0,
+    "genes_before_filtering": 33694,
+    "genes_after_filtering": 23749,
+    "genes_removed": 9945,
+    "hvg_count": 2000,
+    "retained_cells_for_pca": 73589,
+    "pca_components": 50,
+    "pca_shape": [
+      73589,
+      50
+    ]
+  },
+  "qc": {
+    "mt_gene_count": 13,
+    "before_filtering": {
+      "median_n_genes_by_counts": 539.0,
+      "median_total_counts": 1185.0,
+      "median_pct_counts_mt": 2.226179875333927,
+      "median_total_counts_mt": 25.0,
+      "cells_pct_counts_mt_ge_20": 0
+    },
+    "after_filtering": {
+      "median_n_genes_by_counts": 539.0,
+      "median_total_counts": 1185.0,
+      "median_pct_counts_mt": 2.226179875333927,
+      "median_total_counts_mt": 25.0,
+      "cells_pct_counts_mt_ge_20": 0
+    },
+    "author_before_filtering": {
+      "median_n_genes": 539.0,
+      "median_n_counts": 1185.0,
+      "median_percent_mito": 0.022271715104579926
+    },
+    "author_after_filtering": {
+      "median_n_genes": 539.0,
+      "median_n_counts": 1185.0,
+      "median_percent_mito": 0.022271715104579926
+    },
+    "canonical_qc_obs_columns_added": [
+      "n_genes_by_counts",
+      "log1p_n_genes_by_counts",
+      "total_counts",
+      "log1p_total_counts",
+      "total_counts_mt",
+      "log1p_total_counts_mt",
+      "pct_counts_mt"
+    ],
+    "canonical_qc_var_columns_added": [
+      "mt",
+      "n_cells_by_counts",
+      "mean_counts",
+      "log1p_mean_counts",
+      "pct_dropout_by_counts",
+      "total_counts",
+      "log1p_total_counts"
+    ],
+    "author_qc_overlap_handling": {
+      "n_genes": {
+        "bspai_column": null,
+        "changed_values": false
+      },
+      "n_counts": {
+        "bspai_column": null,
+        "changed_values": false
+      },
+      "percent_mito": {
+        "bspai_column": null,
+        "changed_values": false
+      }
+    }
+  },
+  "pca": {
+    "n_comps": 50,
+    "shape": [
+      73589,
+      50
+    ],
+    "explained_variance": [
+      43.94556911783475,
+      21.212399296011856,
+      13.527528027159542,
+      11.248762628248317,
+      9.768023236722428,
+      9.167791169338477,
+      5.847262528373373,
+      4.63984705158115,
+      4.2605446796372,
+      3.6784132560944003,
+      3.1908888613749595,
+      2.9753319901927924,
+      2.8641441860596193,
+      2.77683755138253,
+      2.562417517764799,
+      2.239011098065083,
+      2.192767834837956,
+      2.1185014066498535,
+      1.957040433892377,
+      1.9061913720940244,
+      1.7903379887872353,
+      1.7885006987305525,
+      1.6416361242561663,
+      1.6366093993287478,
+      1.5429926771831346,
+      1.5176039703145932,
+      1.5018627216381233,
+      1.4607323106334211,
+      1.3859316030588418,
+      1.378471672856158,
+      1.3564148985806568,
+      1.2875931445632118,
+      1.2724616692525443,
+      1.2516522196900934,
+      1.2270763582168425,
+      1.2081748100094667,
+      1.1984135955423312,
+      1.1781461775256612,
+      1.1600552167122946,
+      1.1489912891012168,
+      1.1300704767207537,
+      1.1173176673371061,
+      1.0965861980613325,
+      1.0884120065951715,
+      1.081649352445726,
+      1.065410467937353,
+      1.0562038315942566,
+      1.0537783051056635,
+      1.0466556239564613,
+      1.037390196522329
+    ],
+    "explained_variance_ratio": [
+      0.07351667967242338,
+      0.035486288957754186,
+      0.02263024383791204,
+      0.018818090093102077,
+      0.016340956545616202,
+      0.015336826447570116,
+      0.009781903725181975,
+      0.007762014607331501,
+      0.007127478486012345,
+      0.0061536290115159625,
+      0.0053380479306798624,
+      0.004977442168415246,
+      0.004791435744012808,
+      0.004645380202494561,
+      0.004286676259338036,
+      0.003745648650904578,
+      0.0036682881515886973,
+      0.0035440476121868774,
+      0.0032739390471576905,
+      0.003188873493043485,
+      0.002995062006686488,
+      0.002991988398418944,
+      0.0027462981936133275,
+      0.0027378889698005805,
+      0.0025812772632709184,
+      0.0025388044163464235,
+      0.002512470832328226,
+      0.0024436636394455963,
+      0.002318529302391369,
+      0.00230604956188286,
+      0.0022691507153877557,
+      0.002154018588391556,
+      0.0021287050961392947,
+      0.0020938929030478804,
+      0.0020527798677209674,
+      0.0020211594087584605,
+      0.002004829842624727,
+      0.0019709244157972033,
+      0.0019406599910148908,
+      0.0019221511119986354,
+      0.0018904984259408729,
+      0.0018691642113385502,
+      0.0018344824717119901,
+      0.0018208078413075581,
+      0.0018094945760837747,
+      0.0017823284955299327,
+      0.001766926684869999,
+      0.0017628690140404158,
+      0.001750953458525578,
+      0.0017354532960660422
+    ],
+    "explained_variance_ratio_sum": 0.3191671736447224,
+    "params": {
+      "zero_center": true,
+      "use_highly_variable": true,
+      "mask_var": "highly_variable"
+    }
+  },
+  "metadata": {
+    "clinical_columns": [
+      "patientno",
+      "patient_id",
+      "patient_tumorsection",
+      "NormalvsTumor",
+      "PNC",
+      "PIC",
+      "ViralvsNonViral"
+    ],
+    "clinical_columns_preserved": {
+      "patientno": true,
+      "patient_id": true,
+      "patient_tumorsection": true,
+      "NormalvsTumor": true,
+      "PNC": true,
+      "PIC": true,
+      "ViralvsNonViral": true
+    },
+    "author_qc_columns": [
+      "n_genes",
+      "n_counts",
+      "percent_mito"
+    ],
+    "author_qc_aliases": [
+      "author_n_genes",
+      "author_n_counts",
+      "author_percent_mito"
+    ],
+    "author_qc_preserved": {
+      "n_genes": true,
+      "n_counts": true,
+      "percent_mito": true
+    },
+    "patientno_unique_labels_before": 15,
+    "patientno_unique_labels_after": 15,
+    "patient_id_unique_labels_before": 58,
+    "patient_id_unique_labels_after": 58,
+    "cell_order_preserved": true,
+    "no_duplicate_cell_ids": true
+  },
+  "markers": {
+    "bspai_qc": true,
+    "bspai_filtered": true,
+    "bspai_normalized": true,
+    "bspai_hvg": true,
+    "bspai_pca": true,
+    "bspai_canonical_run": true
+  },
+  "validation": {
+    "pca_shape_is_retained_cells_by_50": true,
+    "exactly_2000_hvgs": true,
+    "x_pca_finite": true,
+    "pca_variance_finite": true,
+    "pca_variance_ratio_sum_valid": true,
+    "patient_and_clinical_metadata_preserved": true,
+    "author_qc_provenance_preserved": true,
+    "ensembl_identifiers_unique": true,
+    "bspai_markers_present": true,
+    "normalization_and_hvg_settings_match_canonical_config": true,
+    "h5ad_reopens_successfully": true,
+    "author_pca_umap_louvain_not_reused": true,
+    "input_sha256_unchanged": true,
+    "protected_artifacts_unchanged": true,
+    "no_clustering_or_neighbors": true
+  },
+  "memory": {
+    "ram_total_gb": 16.791,
+    "ram_available_before_gb": 3.987,
+    "ram_used_percent_before": 76.3,
+    "dense_hvg_matrix_gb": 1.177,
+    "required_available_before_scale_gb": 3.935,
+    "available_before_scale_gb": 3.94,
+    "process_rss_before_scale_gb": 0.318,
+    "scale_pca_peak_rss_gb": 3.984,
+    "scale_pca_min_available_gb": 0.372,
+    "memory_gate_basis": "observed 3.985 GB peak on the same canonical HCC scale+PCA path"
+  },
+  "disk": {
+    "free_before_gb": 115.726
+  },
+  "versions": {
+    "python": "3.11.15",
+    "scanpy": "1.11.5",
+    "anndata": "0.12.19",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "scikit_learn": "1.9.1",
+    "pandas": "2.3.3",
+    "h5py": "3.16.0"
+  },
+  "timings": {
+    "preflight_seconds": 0.659,
+    "load_input_seconds": 3.499,
+    "qc_seconds": 2.687,
+    "filter_seconds": 3.589,
+    "normalize_seconds": 1.94,
+    "hvg_seconds": 2.08,
+    "scale_pca_seconds": 70.304,
+    "write_h5ad_seconds": 3.257,
+    "readback_validation_seconds": 0.423,
+    "total_seconds": 95.134
+  },
+  "protected_artifacts": {
+    "before": {
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\experiments\\hcc_raw_reconstruction\\hcc_raw_counts_73589x33694.h5ad": {
+        "sha256": "f3c34033738ff94b967323dfa41d00a3cf63d076c6a81265a65902dcbfc38e50",
+        "size_bytes": 121907574
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\experiments\\hcc_raw_reconstruction\\hcc_raw_counts_reconstruction_report.json": {
+        "sha256": "b26d9a18826553b5ce9b86a8ba778ff3641839ba87f69f5ecdf83a094954c018",
+        "size_bytes": 5687
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\hcc.h5ad": {
+        "sha256": "961ad91734fff2bfb92db317ddea7b48b41613a1b1063c9737fff415786a6d0b",
+        "size_bytes": 1232076715
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\hcc_logcounts.h5ad": {
+        "sha256": "45e3b0e85d8c77e77344a50678b8c373c24be271dd1fb0854daaecb9212b7062",
+        "size_bytes": 405610707
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\qc_hcc.json": {
+        "sha256": "e07738971705219d800e9eddb9caf3dd0a2644671f4fd520c9bd07de330f9008",
+        "size_bytes": 1522
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\precomputed_features_hcc.json": {
+        "sha256": "01c1c7659d9add9a36e40f3970a84b13747706b96632e634e19324e297e77878",
+        "size_bytes": 8882
+      }
+    },
+    "unchanged": true,
+    "after": {
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\experiments\\hcc_raw_reconstruction\\hcc_raw_counts_73589x33694.h5ad": {
+        "sha256": "f3c34033738ff94b967323dfa41d00a3cf63d076c6a81265a65902dcbfc38e50",
+        "size_bytes": 121907574
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\experiments\\hcc_raw_reconstruction\\hcc_raw_counts_reconstruction_report.json": {
+        "sha256": "b26d9a18826553b5ce9b86a8ba778ff3641839ba87f69f5ecdf83a094954c018",
+        "size_bytes": 5687
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\hcc.h5ad": {
+        "sha256": "961ad91734fff2bfb92db317ddea7b48b41613a1b1063c9737fff415786a6d0b",
+        "size_bytes": 1232076715
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\hcc_logcounts.h5ad": {
+        "sha256": "45e3b0e85d8c77e77344a50678b8c373c24be271dd1fb0854daaecb9212b7062",
+        "size_bytes": 405610707
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\processed\\qc_hcc.json": {
+        "sha256": "e07738971705219d800e9eddb9caf3dd0a2644671f4fd520c9bd07de330f9008",
+        "size_bytes": 1522
+      },
+      "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\data\\precomputed_features_hcc.json": {
+        "sha256": "01c1c7659d9add9a36e40f3970a84b13747706b96632e634e19324e297e77878",
+        "size_bytes": 8882
+      }
+    }
+  },
+  "warnings": [
+    "Canonical scale() densifies the sparse 2,000-HVG matrix to float64; this is expected.",
+    "Canonical filter_cells recomputes n_genes/n_counts; author values were restored and BSPAI values were kept in bspai_* columns.",
+    "MT genes were detected by temporarily exposing gene_symbol as var_names for canonical quality_control, then restoring unique Ensembl IDs.",
+    "No neighbors, clustering, UMAP, feature extraction, feature-store rebuild, or ML training was run."
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "status": "success",
+  "created_utc": "2026-12-01T19:06:31.848591+00:00",
+  "source": {
+    "accession": "GSE156625",
+    "matrix_path": "C:\\Users\\Bharadwaja\\AppData\\Local\\Temp\\opencode\\gse156625_audit\\GSE156625_HCCmatrix.mtx.gz",
+    "matrix_sha256": "a7ee36ff1bc4053bfa4e2289f149b8d44d6be77558acf9d238d2b8de17de4ea7",
+    "matrix_sha256_expected": "a7ee36ff1bc4053bfa4e2289f149b8d44d6be77558acf9d238d2b8de17de4ea7",
+    "matrix_sha256_match": true,
+    "genes_path": "C:\\Users\\Bharadwaja\\AppData\\Local\\Temp\\opencode\\gse156625_audit\\GSE156625_HCCgenes.tsv.gz",
+    "genes_sha256": "71de95da6c780ed3fdc851c2aa5885921101d7927e8f981ed73300afbc9455ba",
+    "barcodes_path": "C:\\Users\\Bharadwaja\\AppData\\Local\\Temp\\opencode\\gse156625_audit\\GSE156625_HCCbarcodes.tsv.gz",
+    "barcodes_sha256": "7e747ffc57b63ddb9dbf59e05ad398a83950d97282e8ccac894843493f34a241",
+    "matrix_header": "%%MatrixMarket matrix coordinate integer general",
+    "matrix_dimensions_genes_by_barcodes": [
+      33694,
+      42762240
+    ],
+    "matrix_nnz_header": 163314580,
+    "matrix_nnz_observed": 163314580,
+    "matrix_min": 1,
+    "matrix_max": 24917,
+    "matrix_negative_values": 0,
+    "matrix_explicit_zeros": 0
+  },
+  "selection": {
+    "selected_cells": 73589,
+    "selected_genes": 33694,
+    "every_existing_barcode_matched_exactly_once": true,
+    "existing_cell_order_preserved": true,
+    "selected_matrix_columns_in_existing_cell_order": true,
+    "additional_genes_retained_beyond_author_panel": 13842
+  },
+  "output": {
+    "path": "data\\processed\\experiments\\hcc_raw_reconstruction\\hcc_raw_counts_73589x33694.h5ad",
+    "sha256": "f3c34033738ff94b967323dfa41d00a3cf63d076c6a81265a65902dcbfc38e50",
+    "size_bytes": 121907574,
+    "size_mb": 116.26,
+    "shape_cells_by_genes": [
+      73589,
+      33694
+    ],
+    "nnz": 49790525,
+    "dtype": "int32",
+    "format": "csr",
+    "obs_columns": [
+      "n_genes",
+      "percent_mito",
+      "n_counts",
+      "patient_id",
+      "patient_tumorsection",
+      "NormalvsTumor",
+      "patientno",
+      "PNC",
+      "PIC",
+      "ViralvsNonViral"
+    ],
+    "var_columns": [
+      "gene_symbol"
+    ],
+    "uns_keys": [
+      "hcc_raw_reconstruction"
+    ],
+    "obsm_keys": [],
+    "varm_keys": [],
+    "obsp_keys": [],
+    "layers_keys": [],
+    "has_raw": false
+  },
+  "metadata": {
+    "source_obs_columns": [
+      "n_genes",
+      "percent_mito",
+      "n_counts",
+      "louvain",
+      "patient_id",
+      "patient_tumorsection",
+      "NormalvsTumor",
+      "patientno",
+      "PNC",
+      "PIC",
+      "ViralvsNonViral"
+    ],
+    "preserved_obs_columns": [
+      "n_genes",
+      "percent_mito",
+      "n_counts",
+      "patient_id",
+      "patient_tumorsection",
+      "NormalvsTumor",
+      "patientno",
+      "PNC",
+      "PIC",
+      "ViralvsNonViral"
+    ],
+    "intentionally_dropped_obs_columns": [
+      "louvain"
+    ],
+    "drop_reason": "author Louvain clustering result must not be copied",
+    "all_preserved_columns_equal_before_save": true,
+    "all_preserved_columns_equal_after_readback": true,
+    "obs_names_preserved_exactly": true,
+    "patientno_unique_labels": 15,
+    "patient_id_unique_library_labels": 58,
+    "NormalvsTumor_counts": {
+      "T": 57254,
+      "N": 16335
+    },
+    "PNC_counts": {
+      "P": 35149,
+      "C": 22105,
+      "N": 16335
+    },
+    "PIC_counts": {
+      "P": 35149,
+      "N": 16335,
+      "I": 14089,
+      "C": 8016
+    }
+  },
+  "cross_check": {
+    "existing_raw_shape": [
+      73589,
+      19852
+    ],
+    "existing_raw_nnz": 49756428,
+    "old_to_new_mapped_genes": 19852,
+    "shared_gene_matrix_nnz": 49756428,
+    "all_cells_checked": 73589,
+    "mismatch_entries": 0,
+    "max_abs_count_difference": 0,
+    "sum_abs_count_difference": 0,
+    "per_cell_total_mismatches": 0,
+    "per_cell_nnz_mismatches": 0,
+    "expm1_rounding_max_deviation": 0.008927512375521474,
+    "additional_non_author_gene_entries": 34097,
+    "all_mapped_count_entries_exact": true,
+    "all_per_cell_totals_exact": true,
+    "all_per_cell_nnz_exact": true
+  },
+  "counts": {
+    "new_total_counts": 143415620,
+    "new_per_cell_total_min": 233,
+    "new_per_cell_total_max": 58382,
+    "new_per_cell_nnz_min": 200,
+    "new_per_cell_nnz_max": 5924,
+    "data_dtype": "int32",
+    "data_min": 1,
+    "data_max": 19450,
+    "negative_values": 0,
+    "fractional_values": 0,
+    "non_finite_values": 0
+  },
+  "validation": {
+    "cells_73589": true,
+    "genes_33694": true,
+    "matrix_csr": true,
+    "matrix_integer_dtype": true,
+    "no_negative_counts": true,
+    "no_fractional_counts": true,
+    "no_nan_or_inf": true,
+    "cell_ids_unique": true,
+    "var_ids_unique": true,
+    "all_metadata_preserved_except_louvain": true,
+    "author_embeddings_absent": true,
+    "author_clustering_absent": true,
+    "output_readback_valid": true
+  },
+  "timings": {
+    "barcode_mapping_seconds": 17.241,
+    "matrix_pass1_seconds": 62.855,
+    "matrix_pass2_seconds": 103.561,
+    "cross_check_seconds": 10.04,
+    "write_seconds": 19.591,
+    "total_seconds": 216.404
+  },
+  "warnings": [
+    "The GEO metadata contains a conflicting 'log normalized expression' description; the source matrix is integer counts and reconstructs existing raw.X exactly.",
+    "The author Louvain column was intentionally not copied because this artifact must contain raw counts only.",
+    "patient_id contains 58 library-level identifiers; the 15 patient labels are preserved in patientno."
+  ]
+}
