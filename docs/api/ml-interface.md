@@ -4,11 +4,17 @@ Backend calls the ML container as `http://ml:8001` (never `localhost` from
 inside compose). Alternatively import `ml.prediction` directly (same schema).
 
 ## POST /predict
-Request: `{"target1": "CD274", "target2": "CTLA4", "features": {...}}`
+Request: `{"target1": "CD274", "target2": "CTLA4", "indication": "HCC", "features": {...}}`
 `features` keys follow `feature_engineering/feature_schema.py`
 (`target_activity_1/2, single_ratio_max/min, double_positive, safety_score,
 pathway_similarity, pathway_shared_count, gene_embedding_similarity,
-gene_embedding_distance, pearson_correlation`). Missing → NaN (pathways → 0.0).
+gene_embedding_distance, pearson_correlation`) in that exact order. All eleven
+values must be numeric and finite. `indication` is required and must be one of
+`HCC`, `HNSCC`, `NSCLC`, or `PDAC`.
+
+The current API blocks real HNSCC predictions (`503 features_incomplete`,
+missing safety feature) and PDAC predictions (`503 feature_store_unavailable`,
+no store). HCC and NSCLC may proceed only with all eleven finite features.
 
 Response:
 ```json
@@ -18,19 +24,22 @@ Response:
 ```
 
 ## POST /rank
-Request: `{"candidates":[{"target1":..,"target2":..,"features":{...}}],"top_k":10}`
+Request: `{"candidates":[{"target1":..,"target2":..,"indication":"HCC","features":{...}}],"top_k":10}`
 Response: `{"results":[{...predict payload + rank 1..N...}]}` sorted desc.
 
 ## GET /health
-`{"status":"ok","model_loaded":true}`; 503-style `model_loaded:false` when
-`MODEL_PATH` missing (train via `ml/training/train_pairwise.py` first).
+`{"status":"ok","model_loaded":true,"model_status":"ready"}`;
+`model_status` is `unavailable` when `MODEL_PATH` is missing.
 
 ## Model loading
 `MODEL_PATH` env (default `models/xgb_pairwise_v1.pkl`), joblib bundle
 `{model, features, kind, reference?}`. Pairwise scoring: `P(x − reference)`.
 
 ## Errors
-- `503 model not found` — train first; `400 <msg>` — bad shapes/unknown stage.
+- `422` — malformed, missing, non-finite, unknown, or incorrectly ordered features.
+- `503 model_unavailable` — artifact missing/unloadable; `503 model_incompatible` — artifact feature order/count mismatch.
+- `503 features_incomplete` / `feature_store_unavailable` — HNSCC / PDAC are blocked until their indication-specific data are ready.
+- `503 <message>` — incomplete backend feature data or unsupported indication.
 - Pairwise ties skipped; missing genes → NaN similarity; `dx+dy==0` → safety 0.0.
 
 ## RAG handoff

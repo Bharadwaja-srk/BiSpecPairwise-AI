@@ -7,8 +7,33 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.api.dependencies import normalize_pair  # noqa: F401 (re-export for tests)
 from app.schemas.analysis import AnalysisRequest
 from app.services.ml_service import MLServiceError
+from app.services.target_store import FeatureStoreError, resolve_feature_record
 
 router = APIRouter()
+
+
+def _json_safe_features(record: dict) -> dict:
+    import math
+
+    features = {}
+    for name, value in record.get("features", {}).items():
+        features[name] = value if math.isfinite(float(value)) else None
+    return features
+
+
+def _feature_detail(record: dict, code: str, message: str) -> dict:
+    return {
+        "code": code,
+        "message": message,
+        "indication": record.get("indication"),
+        "target_pair": {"target1": record["target1"], "target2": record["target2"]},
+        "feature_status": record.get("feature_status"),
+        "feature_source": record.get("feature_source"),
+        "features": _json_safe_features(record),
+        "missing_features": record.get("missing_features", []),
+        "store_metadata": record.get("store_metadata"),
+        "provenance": record.get("provenance"),
+    }
 
 
 def _get_session_optional():
@@ -31,6 +56,28 @@ async def analyze(req: AnalysisRequest):
         t1, t2 = req.normalized_pair()
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
+    try:
+        feature_record = resolve_feature_record(
+            t1, t2, req.features, indication=req.cancer_type
+        )
+    except FeatureStoreError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": str(exc),
+                    "indication": req.cancer_type, "target_pair": {"target1": t1, "target2": t2}},
+        ) from exc
+
+    # Indication-matched incomplete records are not sent to ML or RAG.
+    if feature_record.get("indication") and feature_record["feature_status"] != "complete":
+        code = "features_incomplete"
+        raise HTTPException(
+            status_code=503,
+            detail=_feature_detail(
+                feature_record,
+                code,
+                f"{feature_record['indication']} feature data are incomplete; no prediction was requested.",
+            ),
+        )
     from app.services.analysis_service import run_analysis
     from app.database.connection import db_manager
 
@@ -52,6 +99,7 @@ async def analyze(req: AnalysisRequest):
             cancer_type=req.cancer_type,
             top_k=req.top_k,
             is_test_fixture=req.is_test_fixture,
+            feature_record=feature_record,
         )
         if session is not None:
             try:
@@ -60,7 +108,11 @@ async def analyze(req: AnalysisRequest):
                 pass
         return result
     except MLServiceError as e:
-        raise HTTPException(e.status_code, str(e)) from e
+        code = getattr(e, "code", None) or "ml_service_error"
+        raise HTTPException(
+            status_code=e.status_code,
+            detail=_feature_detail(feature_record, code, str(e)),
+        ) from e
     finally:
         if session is not None:
             try:

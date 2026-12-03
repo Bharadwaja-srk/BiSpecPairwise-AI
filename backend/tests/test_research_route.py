@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import sys
+from contextlib import asynccontextmanager
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,8 +17,51 @@ os.environ.setdefault("ENABLE_MOCK_RAG", "true")
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
     from app.core.config import get_settings
+    import app.main as main
+    from app.database.connection import db_manager
+
+    class EmptyResult:
+        def scalar_one_or_none(self):
+            return None
+
+    class TestSession:
+        def __init__(self):
+            self.pending = []
+
+        async def execute(self, statement):
+            return EmptyResult()
+
+        def add(self, obj):
+            self.pending.append(obj)
+
+        async def flush(self):
+            for obj in self.pending:
+                if hasattr(obj, "id") and obj.id is None:
+                    obj.id = uuid4()
+
+        async def commit(self):
+            return None
+
+        async def close(self):
+            return None
+
+    session = TestSession()
+
+    @asynccontextmanager
+    async def fake_session():
+        yield session
+
+    async def no_db_startup():
+        return None
+
+    async def no_db_shutdown():
+        return None
+
+    monkeypatch.setattr(main, "init_db", no_db_startup)
+    monkeypatch.setattr(main, "close_db", no_db_shutdown)
+    monkeypatch.setattr(db_manager, "session", fake_session)
 
     get_settings.cache_clear()
     import app.services.ml_service as mls

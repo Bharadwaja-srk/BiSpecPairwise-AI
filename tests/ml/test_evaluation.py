@@ -45,20 +45,33 @@ def test_group_split_keeps_pairs_together():
         assert set(ids[i] for i in tr).isdisjoint({ids[i] for i in te})
 
 
-def test_cross_validate_grouped_runs_and_bounds():
-    from sklearn.dummy import DummyClassifier
+def test_group_split_rejects_infeasible_folds_without_fallback():
+    from ml.data.pairwise import group_split
 
+    with pytest.raises(ValueError, match="cannot make"):
+        group_split(["A__B", "A__B", "C__D"], n_splits=3)
+
+
+def test_cross_validate_rejects_nonfinite_features_before_fit():
     from ml.evaluation.cross_validation import cross_validate
 
-    rng = np.random.default_rng(1)
-    X = rng.normal(size=(20, 3))
-    y = (X[:, 0] > 0).astype(int)
-    groups = [f"G{i // 4}" for i in range(20)]
-    out = cross_validate(X, y, lambda: DummyClassifier(strategy="prior"),
-                         groups=groups, n_splits=5, seed=0)
-    assert len(out["auc_per_fold"]) == 5
-    assert 0.0 <= out["auc_mean"] <= 1.0 or np.isnan(out["auc_mean"])
-    assert out["auc_std"] >= 0.0
+    called = []
+    def should_not_fit():
+        called.append(True)
+        raise AssertionError("test must not fit")
+
+    X = np.array([[1.0], [np.nan], [3.0], [4.0]])
+    with pytest.raises(ValueError, match="non-finite"):
+        cross_validate(X, np.array([0, 1, 0, 1]), should_not_fit,
+                       groups=["A", "B", "C", "D"], n_splits=2)
+    assert called == []
+
+
+def test_cross_validate_requires_canonical_groups():
+    from ml.evaluation.cross_validation import cross_validate
+
+    with pytest.raises(ValueError, match="requires canonical target-pair groups"):
+        cross_validate(np.ones((4, 2)), np.array([0, 1, 0, 1]), lambda: None, n_splits=2)
 
 
 def test_evaluate_proba_perfect_and_report_keys():
@@ -126,49 +139,94 @@ def test_pilot_assemble_counts_cross_rank_within_space():
     assert len(out["comparisons"]) == 1
 
 
-def _attached_row(pair, space, rank, val=0.5):
-    return {"pair": pair, "space": space, "stage_rank": rank,
-            "features": [val] * 11}
+def test_pairwise_indication_scope_orientation_and_metadata():
+    from ml.data.pairwise import build_pairwise
+
+    X = np.array([[2.0] * 11, [1.0] * 11, [7.0] * 11])
+    built = build_pairwise(
+        X, [0, 2, 1], ["B__C", "D__E", "F__G"],
+        indications=["NSCLC", "NSCLC", "HCC"],
+        feature_names=[
+            "target_activity_1", "target_activity_2", "single_ratio_max",
+            "single_ratio_min", "double_positive", "safety_score",
+            "pathway_similarity", "pathway_shared_count",
+            "gene_embedding_similarity", "gene_embedding_distance",
+            "pearson_correlation",
+        ],
+        source_ids=["src1", "src2", "src3"],
+        target_pairs=[("B", "C"), ("D", "E"), ("F", "G")],
+    )
+    assert built["n_pairs"] == 1
+    assert len(built["X_diff"]) == 2
+    assert built["y"].tolist() == [1, 0]
+    assert built["metadata"][0]["indication"] == "NSCLC"
+    assert built["metadata"][0]["pair1_id"] == "B__C"
+    assert built["metadata"][0]["source_record_id_1"] == "src1"
+    assert built["metadata"][0]["orientation"] == "pair1_minus_pair2"
+    assert built["metadata"][1]["orientation"] == "pair2_minus_pair1"
 
 
-def test_pilot_lopo_holds_out_pair_across_indications():
-    """Same pair in two spaces: neither may train while the other is held out."""
-    from ml.evaluation.pilot import run_lopo
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf, "bad", None])
+def test_pairwise_rejects_invalid_feature_values_with_context(bad):
+    from ml.data.pairwise import build_pairwise
 
-    attached = [_attached_row("A__B", "HNSCC", 0, 0.1),
-                _attached_row("A__B", "HCC", 2, 0.9),
-                _attached_row("C__D", "HNSCC", 2, 0.8),
-                _attached_row("E__F", "HNSCC", 0, 0.2)]
-    out = run_lopo(attached, comparisons=[("x", "y", "z")], seed=0)
-    by_pair = {f["held_out_pair"]: f for f in out["folds"]}
-    # HNSCC A__B vs HNSCC C__D only; HCC A__B has no same-space partner (excluded)
-    assert by_pair["A__B"]["n_heldout_comparisons"] == 1
-    assert by_pair["A__B"]["n_train_rows"] == 2  # no A__B row in train
+    X = np.ones((2, 2), dtype=object)
+    X[0, 1] = bad
+    with pytest.raises(ValueError, match="indication=NSCLC.*pair_id=A__B"):
+        build_pairwise(X, [0, 1], ["A__B", "C__D"], indications=["NSCLC", "NSCLC"])
 
 
-def test_pilot_dummy_scores_half_and_marks_non_estimable():
-    from ml.evaluation.pilot import _concordant, run_lopo
+def test_pairwise_rejects_same_pair_repetition_and_cross_indication_only():
+    from ml.data.pairwise import build_pairwise
 
-    assert _concordant(None, True) == 0.5
-    assert _concordant(True, True) == 1.0
-    assert _concordant(False, True) == 0.0
-    # single rank everywhere -> no comparisons anywhere
-    attached = [_attached_row("A__B", "HNSCC", 1),
-                _attached_row("C__D", "HNSCC", 1)]
-    out = run_lopo(attached, comparisons=[], seed=0)
-    assert all("NOT ESTIMABLE" in f["status"] for f in out["folds"])
-    assert out["summary"]["pairwise_xgb"]["mean_concordance"] is None
+    with pytest.raises(ValueError, match="duplicate canonical pair"):
+        build_pairwise(np.ones((2, 2)), [0, 1], ["A__B", "B__A"], indications=["HCC", "HCC"])
+    built = build_pairwise(np.ones((2, 2)), [0, 1], ["A__B", "C__D"], indications=["HCC", "NSCLC"])
+    assert built["n_pairs"] == 0
 
 
-def test_pilot_pointwise_runs_on_two_ranks():
-    from ml.evaluation.pilot import run_lopo
+def test_pairwise_rejects_incorrect_canonical_feature_order():
+    from ml.data.pairwise import build_pairwise
+    from feature_engineering.feature_schema import FEATURE_ORDER
 
-    attached = [_attached_row("A__B", "HNSCC", 0, 0.1),
-                _attached_row("C__D", "HNSCC", 2, 0.9),
-                _attached_row("E__F", "HNSCC", 0, 0.15)]
-    out = run_lopo(attached, comparisons=[("x",)], seed=0)
-    for f in out["folds"]:
-        if f["status"] == "scored":
-            for arm, v in f["models"].items():
-                assert v is None or 0.0 <= v <= 1.0
-    assert out["summary"]["dummy_constant"]["mean_concordance"] == 0.5
+    with pytest.raises(ValueError, match="incorrect feature order"):
+        build_pairwise(np.ones((2, 11)), [0, 1], ["A__B", "C__D"],
+                       indications=["NSCLC", "NSCLC"], feature_names=FEATURE_ORDER[::-1])
+
+
+def test_pilot_excludes_incomplete_indications_and_pdac_store():
+    from ml.evaluation.pilot import SCOPE_STORES, assemble, grouped_evaluation_folds
+    from feature_engineering.feature_schema import FEATURE_ORDER
+
+    hnscc_path = SCOPE_STORES["in-scope:HNSCC"][1]
+    hcc_path = SCOPE_STORES["in-scope:liver-HCC"][1]
+    nsclc_path = SCOPE_STORES["in-scope:NSCLC"][1]
+    pdac_path = SCOPE_STORES["in-scope:pancreatic"][1]
+    hcc = _mkstore("H__I", "J__K")["dummy"]
+    hnscc = _mkstore("A__B")["dummy"]
+    hnscc["A__B"]["features"]["safety_score"] = float("nan")
+    nsclc_pairs = [f"N{i}__T{i}" for i in range(8)]
+    nsclc = _mkstore(*nsclc_pairs)["dummy"]
+    rows = [_mkrow("A", "B", "in-scope:HNSCC", 1),
+            _mkrow("H", "I", "in-scope:liver-HCC", 2),
+            _mkrow("J", "K", "in-scope:liver-HCC", 2)]
+    rows += [_mkrow(f"N{i}", f"T{i}", "in-scope:NSCLC", rank)
+             for i, rank in enumerate([0, 0, 1, 1, 1, 1, 2, 2])]
+    rows += [_mkrow("P", "Q", "in-scope:pancreatic", 0)]
+    out = assemble(rows, {hnscc_path: hnscc, hcc_path: hcc,
+                          nsclc_path: nsclc, pdac_path: {}})
+    assert len(out["attached"]) == 10  # HCC 2 + NSCLC 8; HNSCC and PDAC excluded
+    assert len(out["incomplete"]) == 2
+    hnscc_bad = next(r for r in out["incomplete"] if r["indication_scope"] == "in-scope:HNSCC")
+    assert hnscc_bad["reason"] == "features_incomplete"
+    assert "safety_score" in hnscc_bad["missing_features"]
+    assert next(r for r in out["incomplete"] if r["indication_scope"] == "in-scope:pancreatic")["reason"] == "feature_store_unavailable"
+    assert len(out["comparisons"]) == 20  # NSCLC only; HCC representatives are tied at rank 2
+    folds = grouped_evaluation_folds(out["attached"], n_splits=4)
+    assert {f["indication"] for f in folds} == {"HCC", "NSCLC"}
+    assert not [c for c in out["comparisons"] if c["indication"] == "HCC"]
+    assert next(f for f in folds if f["indication"] == "HCC")["status"] == "not_estimable"
+    ids = [c["comparison_id"] for f in folds for c in f["test_comparisons"]]
+    assert len(ids) == len(set(ids))
+    for fold in folds:
+        assert set(fold["train_pair_ids"]).isdisjoint(fold["test_pair_ids"])

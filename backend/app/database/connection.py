@@ -130,8 +130,9 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 async def init_db() -> None:
     """Initialize database on application startup."""
     db_manager.initialize()
-    # Tables are created via migrations in production
-    # await db_manager.create_tables()
+    from app.database.migration_runner import apply_migrations
+
+    await apply_migrations(db_manager.engine)
 
 
 async def close_db() -> None:

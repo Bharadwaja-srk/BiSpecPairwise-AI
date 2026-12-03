@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 
 from app.services.ml_service import MLServiceError
+from app.services.target_store import FeatureStoreError, resolve_feature_record
 
 router = APIRouter()
 
@@ -19,13 +20,32 @@ _DEV_CANDIDATES = [
 ]
 
 
+def _candidate_feature_detail(record: dict) -> dict:
+    import math
+
+    return {
+        "target1": record["target1"],
+        "target2": record["target2"],
+        "indication": record.get("indication"),
+        "feature_status": record.get("feature_status"),
+        "feature_source": record.get("feature_source"),
+        "features": {
+            name: value if math.isfinite(float(value)) else None
+            for name, value in record.get("features", {}).items()
+        },
+        "missing_features": record.get("missing_features", []),
+        "store_metadata": record.get("store_metadata"),
+        "provenance": record.get("provenance"),
+    }
+
+
 @router.get("/ranking")
 async def get_ranking(
     top_k: int = Query(default=10, ge=1, le=100),
     candidate: Optional[list[str]] = Query(default=None, description="Repeatable 'T1:T2' pairs"),
+    indication: Optional[str] = Query(default=None, description="HCC, HNSCC, NSCLC, or PDAC"),
 ):
     from app.services.ml_service import get_ml_service
-    from app.services.target_store import resolve_features
 
     pairs: list[tuple[str, str]] = []
     for c in candidate or []:
@@ -42,15 +62,37 @@ async def get_ranking(
         source = "dev-candidates (NOT real biology)"
 
     candidates = []
+    records = []
     for a, b in pairs[:top_k]:
-        feats, _, _ = resolve_features(a, b, None)
-        candidates.append({"target1": a, "target2": b, "features": feats})
+        try:
+            record = resolve_feature_record(a, b, indication=indication)
+        except FeatureStoreError as exc:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail={"code": exc.code, "message": str(exc), "indication": indication,
+                        "target_pair": {"target1": a, "target2": b}},
+            ) from exc
+        if indication and record["feature_status"] != "complete":
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "features_incomplete",
+                        "message": f"{record['indication']} feature data are incomplete; no ranking was requested.",
+                        "candidate": _candidate_feature_detail(record)},
+            )
+        records.append(record)
+        candidates.append({"target1": a, "target2": b, "features": record["features"],
+                           "indication": record.get("indication")})
 
     ml = get_ml_service()
     try:
         ranked = await ml.rank_candidates(candidates, top_k=top_k)
     except MLServiceError as e:
-        raise HTTPException(e.status_code, str(e)) from e
+        raise HTTPException(
+            status_code=e.status_code,
+            detail={"code": getattr(e, "code", None) or "ml_service_error",
+                    "message": str(e),
+                    "feature_results": [_candidate_feature_detail(record) for record in records]},
+        ) from e
     return {
         "items": [
             {

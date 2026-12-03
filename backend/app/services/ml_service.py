@@ -76,9 +76,10 @@ class MLRankResponse(BaseModel):
 class MLServiceError(Exception):
     """Controlled ML-service error (no raw provider tracebacks)."""
 
-    def __init__(self, message: str, status_code: int = 502):
+    def __init__(self, message: str, status_code: int = 502, code: str = "ml_service_error"):
         super().__init__(message)
         self.status_code = status_code
+        self.code = code
 
 
 def _require_finite_features(features: dict, op: str) -> None:
@@ -96,6 +97,7 @@ def _require_finite_features(features: dict, op: str) -> None:
             f"{bad}. Ranking/analysis cannot proceed until finite 11-feature data are "
             f"available (feature store or caller-supplied finite features).",
             503,
+            "features_incomplete",
         )
 
 
@@ -122,15 +124,21 @@ class MLService:
             self._client = None
 
     def _handle_response(self, response: httpx.Response, op: str) -> dict:
-        if response.status_code == 503:
-            raise MLServiceError(f"ML model unavailable ({op}): train first / MODEL_PATH missing", 503)
         if response.status_code >= 400:
-            detail = response.text[:500]
+            message = response.text[:500]
+            code = "model_unavailable" if response.status_code == 503 else "ml_service_error"
             try:
-                detail = str(response.json())[:500]
+                body = response.json()
+                detail = body.get("detail", body.get("error", body))
+                if isinstance(detail, dict):
+                    code = str(detail.get("code") or code)
+                    message = str(detail.get("message") or message)
+                elif isinstance(detail, str):
+                    message = detail
             except Exception:
                 pass
-            raise MLServiceError(f"ML service error ({op}): {detail}", 502)
+            status_code = response.status_code if response.status_code in (422, 429, 503, 504) else 502
+            raise MLServiceError(f"ML service error ({op}): {message}", status_code, code)
         return response.json()
 
     async def predict(
@@ -138,14 +146,17 @@ class MLService:
         target1: str,
         target2: str,
         features: dict[str, float],
+        indication: Optional[str] = None,
     ) -> MLPredictionResponse:
-        """POST /predict — features must contain the 11 FEATURE_ORDER keys."""
+        """POST /predict — indication and all 11 finite features are required."""
         _require_finite_features(features, "predict")
+        _require_ready_indication(indication, "predict")
         client = await self._get_client()
         try:
             response = await client.post(
                 "/predict",
-                json={"target1": target1.upper(), "target2": target2.upper(), "features": features},
+                json={"target1": target1.upper(), "target2": target2.upper(),
+                      "indication": indication, "features": features},
             )
         except httpx.ConnectError as e:
             raise MLServiceError(f"ML service unreachable at {self.base_url}: {e}", 503) from e
@@ -159,9 +170,10 @@ class MLService:
         candidates: list[dict[str, Any]],
         top_k: Optional[int] = None,
     ) -> MLRankResponse:
-        """POST /rank — each candidate: {target1, target2, features}."""
+        """POST /rank — each candidate includes indication and finite features."""
         for c in candidates:
             _require_finite_features(c.get("features", {}), f"rank {c.get('target1')}-{c.get('target2')}")
+            _require_ready_indication(c.get("indication"), f"rank {c.get('target1')}-{c.get('target2')}")
         client = await self._get_client()
         payload: dict[str, Any] = {"candidates": candidates}
         if top_k is not None:
@@ -239,7 +251,8 @@ class MockMLService(MLService):
             "gene_embedding_distance": 0.02,
         }
 
-    async def predict(self, target1: str, target2: str, features: dict[str, float]) -> MLPredictionResponse:
+    async def predict(self, target1: str, target2: str, features: dict[str, float],
+                      indication: Optional[str] = None) -> MLPredictionResponse:
         score = self._KNOWN_SCORES.get(frozenset([target1.upper(), target2.upper()]), 0.45)
         echo = {k: float(features.get(k, float("nan"))) for k in FEATURE_ORDER}
         return MLPredictionResponse(
@@ -290,3 +303,15 @@ async def close_ml_service() -> None:
     if _ml_service:
         await _ml_service.close()
         _ml_service = None
+
+
+def _require_ready_indication(indication: Optional[str], op: str) -> None:
+    """Fail closed where no indication-specific complete store is available."""
+    if indication not in {"HCC", "HNSCC", "NSCLC", "PDAC"}:
+        raise MLServiceError(f"Valid indication (HCC, HNSCC, NSCLC, PDAC) is required for {op}", 503,
+                             "indication_required")
+    if indication == "HNSCC":
+        raise MLServiceError("HNSCC feature rows are incomplete (safety_score unavailable)", 503,
+                             "features_incomplete")
+    if indication == "PDAC":
+        raise MLServiceError("PDAC feature store is unavailable", 503, "feature_store_unavailable")

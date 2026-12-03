@@ -57,7 +57,7 @@ async def test_real_client_sends_features_and_parses_dict_importance():
     with respx.mock(base_url="http://ml:8001") as mock:
         route = mock.post("/predict").mock(return_value=Response(200, json=payload))
         ml = MLService("http://ml:8001", timeout=5.0)
-        r = await ml.predict("cd274", "ctla4", feats)
+        r = await ml.predict("cd274", "ctla4", feats, indication="HCC")
         assert route.called
         sent = route.calls[0].request
         import json as _json
@@ -111,8 +111,10 @@ async def test_real_rank_rejects_nan_candidate_without_network():
 
     ml = MLService("http://ml:8001", timeout=5.0)
     cands = [
-        {"target1": "CD274", "target2": "CTLA4", "features": {k: 0.5 for k in FEATURE_ORDER}},
-        {"target1": "EGFR", "target2": "ERBB2", "features": {k: float("nan") for k in FEATURE_ORDER}},
+        {"target1": "CD274", "target2": "CTLA4", "indication": "HCC",
+         "features": {k: 0.5 for k in FEATURE_ORDER}},
+        {"target1": "EGFR", "target2": "ERBB2", "indication": "HCC",
+         "features": {k: float("nan") for k in FEATURE_ORDER}},
     ]
     with respx.mock(base_url="http://ml:8001", assert_all_called=False) as mock:
         route = mock.post("/rank").mock(side_effect=AssertionError("must not call ML with NaN"))

@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from sqlalchemy.exc import IntegrityError
 
 from app.schemas.research import ResearchRequest
 from app.services.rag_service import MockRAGService, RAGServiceError
@@ -80,14 +82,91 @@ async def research(req: ResearchRequest) -> dict[str, Any]:
                 "message": f"RAG report missing required fields: {', '.join(missing)}",
             },
         )
+    invalid_fields = [
+        name
+        for name, valid in (
+            ("report_id", isinstance(report.get("report_id"), str)),
+            ("final_summary", isinstance(report.get("final_summary"), str)),
+            ("supporting_sources", isinstance(report.get("supporting_sources"), list)),
+            ("claims_and_citations", isinstance(report.get("claims_and_citations"), list)),
+            ("limitations", isinstance(report.get("limitations"), list)),
+            ("generation_metadata", isinstance(report.get("generation_metadata"), dict)),
+        )
+        if not valid
+    ]
+    if invalid_fields:
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code": "rag_invalid_response",
+                "message": f"RAG report has invalid field types: {', '.join(invalid_fields)}",
+            },
+        )
+
+    # Preserve the validated request context as the authoritative question and
+    # indication attached to the saved research response.
+    report["query"] = req.query
+    report["cancer_type"] = req.cancer_type
 
     # The ML snapshot is authoritative: re-assert it even if a provider echoed
     # something else. The LLM must never alter scores or ranks.
     if req.prediction_information is not None:
         report["prediction_information"] = req.prediction_information
-    if isinstance(rag, MockRAGService):
-        report["is_test_fixture"] = True
-    elif req.is_test_fixture or (req.prediction_information or {}).get("is_test_fixture"):
+    generation_metadata = report.get("generation_metadata")
+    generation_metadata = generation_metadata if isinstance(generation_metadata, dict) else {}
+    prediction_information = req.prediction_information or report.get("prediction_information")
+    prediction_fixture = (
+        isinstance(prediction_information, dict) and prediction_information.get("is_test_fixture")
+    )
+    provider = str(report.get("provider") or generation_metadata.get("provider") or "")
+    model = str(report.get("model") or generation_metadata.get("model") or "")
+    if (
+        isinstance(rag, MockRAGService)
+        or req.is_test_fixture
+        or prediction_fixture
+        or generation_metadata.get("is_test_fixture")
+        or generation_metadata.get("status") == "mock"
+        or provider.lower().startswith("mock")
+        or model.lower().startswith("mock")
+        or report.get("is_test_fixture")
+    ):
         report["is_test_fixture"] = True
 
-    return _json_safe(report)
+    report = _json_safe(report)
+    report_id = report.get("report_id")
+    if not isinstance(report_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,100}", report_id):
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "rag_invalid_response", "message": "RAG returned an invalid report_id"},
+        )
+
+    from app.database.connection import db_manager
+    from app.services.research_persistence import ResearchReportConflict, persist_research_report
+
+    try:
+        async with db_manager.session() as session:
+            saved = await persist_research_report(session, report)
+        report["persistence"] = "persisted"
+        report["created_at"] = saved.created_at.isoformat() if saved.created_at else None
+    except ResearchReportConflict as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "research_report_id_conflict", "message": str(exc)},
+        ) from exc
+    except IntegrityError as exc:
+        logger.exception("Research report persistence constraint failed")
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "research_report_id_conflict", "message": "Research report ID already exists."},
+        ) from exc
+    except Exception as exc:
+        logger.exception("Research report persistence failed")
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "research_report_persistence_unavailable",
+                "message": "The research report was generated but could not be saved. Retry after database connectivity is restored.",
+            },
+        ) from exc
+
+    return report

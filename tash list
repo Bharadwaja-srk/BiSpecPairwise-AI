@@ -1,0 +1,10 @@
+[33m961eaea[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;32mbackup/main-before-sync[m[33m)[m Track HCC log-normalized counts matrix (LFS)
+[33m6b53547[m Track HCC canonical QC + raw-count reconstruction (LFS)
+[33ma88a106[m Merge remote-tracking branch 'origin/main' into main
+[33m965d4c9[m Track PDAC PCA experiment outputs
+[33m911a4b3[m Build BiSpecAI research frontend
+[33me249243[m Add PDAC 200k PCA experiment output
+[33mcac433c[m Add PDAC sparse SVD smoke test
+[33ma137d37[m Add PDAC 200k H5AD checkpoint
+[33mce06ec9[m Update PDAC dataset
+[33mc47b84f[m update PDAC report json

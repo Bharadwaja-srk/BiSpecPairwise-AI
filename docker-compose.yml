@@ -2,18 +2,19 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: bspai
+      POSTGRES_USER: ${POSTGRES_USER:-bspai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-bspai}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
 
   ml:
     build:
@@ -26,6 +27,14 @@ services:
       - "8001:8001"
     volumes:
       - ./models:/app/models:ro
+    healthcheck:
+      # The ML API stays live when its model artifact is absent and reports
+      # model_loaded=false from /health. Do not make model presence a liveness check.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   rag:
     build:
@@ -50,14 +59,14 @@ services:
       EMBEDDING_REVISION: ${EMBEDDING_REVISION:-b79526d6ef3645e0df4530322e266f24c829f5ef}
       EMBEDDING_DIM: ${EMBEDDING_DIM:-768}
       ALLOW_DEV_EMBEDDINGS: ${ALLOW_DEV_EMBEDDINGS:-false}
-      VECTOR_STORE_PATH: /app/data/vector_store/rag_store.json
+      VECTOR_STORE_PATH: /app/data/vector_store/vector_store.json
       RAG_INGEST_TOKEN: ${RAG_INGEST_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
       - "8002:8002"
     volumes:
-      - ./data/vector_store:/app/data/vector_store
+      - ./data/rag_store:/app/data/vector_store
       - ./data/hf_cache:/home/appuser/.cache/huggingface
 
   backend:
@@ -65,9 +74,13 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/bspai
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       ML_SERVICE_URL: http://ml:8001
       RAG_SERVICE_URL: http://rag:8002
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      BSPAI_API_KEYS: ${BSPAI_API_KEYS:-}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-false}
       RAG_RESEARCH_TIMEOUT: ${RAG_RESEARCH_TIMEOUT:-600}
       ENABLE_MOCK_ML: ${ENABLE_MOCK_ML:-false}
       ENABLE_MOCK_RAG: "false"
@@ -79,9 +92,31 @@ services:
       postgres:
         condition: service_healthy
       ml:
-        condition: service_started
+        condition: service_healthy
       rag:
         condition: service_healthy
+    volumes:
+      - ./data/precomputed_features_hcc.json:/app/data/precomputed_features_hcc.json:ro
+      - ./data/precomputed_features_hnscc.json:/app/data/precomputed_features_hnscc.json:ro
+      - ./data/precomputed_features_nsclc.json:/app/data/precomputed_features_nsclc.json:ro
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   pgdata:
