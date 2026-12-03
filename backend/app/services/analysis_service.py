@@ -50,16 +50,22 @@ async def run_analysis(
     cancer_type: Optional[str] = None,
     top_k: int = 5,
     is_test_fixture: bool = False,
+    feature_record: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     from app.api.dependencies import normalize_pair
     from app.services.ml_service import get_ml_service
-    from app.services.target_store import feature_status, resolve_features
+    from app.services.target_store import feature_status, resolve_feature_record
 
     t1, t2 = normalize_pair(target1, target2)
-    features, missing, source = resolve_features(t1, t2, supplied_features)
+    resolved = feature_record or resolve_feature_record(
+        t1, t2, supplied_features, indication=cancer_type
+    )
+    features = resolved["features"]
+    missing = resolved["missing_features"]
+    source = resolved["feature_source"]
 
     ml = get_ml_service()
-    ml_resp = await ml.predict(t1, t2, features)
+    ml_resp = await ml.predict(t1, t2, features, indication=resolved.get("indication"))
 
     status = feature_status(missing)
     # If caller gave partial features but ML echoed NaNs, extend missing list
@@ -144,6 +150,9 @@ async def run_analysis(
             "missing_features": all_missing,
             "feature_status": status,
             "feature_source": source,
+            "indication": resolved.get("indication"),
+            "feature_provenance": resolved.get("provenance"),
+            "feature_store": resolved.get("store_metadata"),
             "feature_importance": importance,
             "model": ml_resp.model,
         },

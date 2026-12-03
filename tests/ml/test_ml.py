@@ -117,15 +117,19 @@ def test_preprocessing_markers():
 
 
 def _synth_df(n=40, p=6, seed=0):
+    from feature_engineering.feature_schema import FEATURE_ORDER
+
     r = np.random.default_rng(seed)
+    p = len(FEATURE_ORDER)
     X = r.normal(size=(n, p))
     logits = X[:, 0] * 2 + X[:, 1]
     y = (logits > np.median(logits)).astype(int)
-    cols = [f"f{i}" for i in range(p)]
+    cols = list(FEATURE_ORDER)
     df = pd.DataFrame(X, columns=cols)
     df["label"] = y
     df["stage_rank"] = np.where(y == 1, 0, 3)
-    df["pair_id"] = [f"P{i}" for i in range(n)]
+    df["pair_id"] = [f"T{i}__X{i}" for i in range(n)]
+    df["indication"] = "SYNTHETIC_TEST_FIXTURE"
     return df, cols
 
 

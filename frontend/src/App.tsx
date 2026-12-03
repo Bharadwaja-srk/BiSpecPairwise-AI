@@ -1,7 +1,7 @@
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, BrainCircuit, ChartNoAxesCombined, ChevronDown,
+  Activity, BrainCircuit, ChartNoAxesCombined,
   ChevronLeft, CircleHelp, Database, Dna, FlaskConical,
   GitBranch, LayoutDashboard, Menu, Microscope, Network,
   Settings, ShieldCheck, Sparkles, Target, Workflow,
@@ -12,6 +12,17 @@ import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer,
   Tooltip, XAxis, YAxis, BarChart, Bar
 } from 'recharts'
+import { ModelEvaluation } from './pages/ModelEvaluation.tsx'
+import { TargetAnalysis } from './pages/TargetAnalysis.tsx'
+import { RAGAssistant } from './pages/RAGAssistant.tsx'
+import { ResearchReports } from './pages/ResearchReports.tsx'
+import {
+  ApiError,
+  getFeatureStores,
+  INDICATIONS,
+  type FeatureStoresResponse,
+  type Indication,
+} from './services/api.ts'
 import './App.css'
 
 const navigation = [
@@ -327,6 +338,36 @@ function DatasetExplorer() {
 function App() {
   const [activePage, setActivePage] = useState('Overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [selectedIndication, setSelectedIndication] = useState<Indication>('PDAC')
+  const [featureStores, setFeatureStores] = useState<FeatureStoresResponse | null>(null)
+  const [storesLoading, setStoresLoading] = useState(true)
+  const [storesError, setStoresError] = useState<ApiError | null>(null)
+  const [storesReloadKey, setStoresReloadKey] = useState(0)
+
+  const refreshStores = useCallback(() => {
+    setStoresLoading(true)
+    setStoresError(null)
+    setStoresReloadKey((key) => key + 1)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    getFeatureStores()
+      .then((stores) => {
+        if (active) setFeatureStores(stores)
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setStoresError(cause instanceof ApiError
+            ? cause
+            : new ApiError('Could not load feature-store availability.', 'request_failed', 0))
+        }
+      })
+      .finally(() => {
+        if (active) setStoresLoading(false)
+      })
+    return () => { active = false }
+  }, [storesReloadKey])
 
   const pageDescriptions: Record<string, string> = {
     Overview: 'A unified view of your research workflow and experiments.',
@@ -334,7 +375,7 @@ function App() {
     Preprocessing: 'Quality control, normalization, HVG selection and PCA.',
     'Feature Engineering': 'Biological features used for target-pair evaluation.',
     'Pairwise Learning': 'Pairwise label generation and model training.',
-    'Model Evaluation': 'Evaluate predictive performance across models.',
+    'Model Evaluation': 'Rank target pairs using the selected indication and backend model.',
     'Target Analysis': 'Investigate candidate bispecific antibody target pairs.',
     'GPT + RAG Assistant': 'Evidence-grounded research interpretation.',
     'Research Reports': 'Review and export research findings.',
@@ -364,10 +405,17 @@ function App() {
         <div className="workspace-select">
           <div className="workspace-icon"><Microscope size={18} /></div>
           <div className="workspace-text">
-            <strong>PDAC Research</strong>
-            <span>Active workspace</span>
+            <strong>{selectedIndication} Research</strong>
+            <span>Selected indication</span>
           </div>
-          <ChevronDown size={15} className="muted-icon" />
+          <select
+            className="workspace-indication-select"
+            aria-label="Selected cancer indication"
+            value={selectedIndication}
+            onChange={(event) => setSelectedIndication(event.target.value as Indication)}
+          >
+            {INDICATIONS.map((indication) => <option key={indication} value={indication}>{indication}</option>)}
+          </select>
         </div>
 
         <nav className="side-nav">
@@ -413,7 +461,9 @@ function App() {
             <div className="breadcrumb">Workspace <span>/</span> <strong>{activePage}</strong></div>
           </div>
           <div className="topbar-right">
-            <div className="system-status"><span className="status-dot" /> Research workspace</div>
+            <div className={`system-status ${storesError ? 'backend-offline' : ''}`}>
+              <span className="status-dot" /> {storesLoading ? 'Checking backend' : storesError ? 'Backend unavailable' : 'Backend connected'}
+            </div>
             <button className="icon-button" aria-label="Notifications"><Bell size={18} /></button>
             <div className="top-avatar">BS</div>
           </div>
@@ -559,6 +609,28 @@ function App() {
             <FeatureEngineering />
           ) : activePage === 'Pairwise Learning' ? (
             <PairwiseLearning />
+          ) : activePage === 'Target Analysis' ? (
+            <TargetAnalysis
+              indication={selectedIndication}
+              onIndicationChange={setSelectedIndication}
+              stores={featureStores}
+              storesLoading={storesLoading}
+              storesError={storesError}
+              onRetry={() => void refreshStores()}
+            />
+          ) : activePage === 'Model Evaluation' ? (
+            <ModelEvaluation
+              indication={selectedIndication}
+              onIndicationChange={setSelectedIndication}
+              stores={featureStores}
+              storesLoading={storesLoading}
+              storesError={storesError}
+              onRetry={() => void refreshStores()}
+            />
+          ) : activePage === 'GPT + RAG Assistant' ? (
+            <RAGAssistant indication={selectedIndication} />
+          ) : activePage === 'Research Reports' ? (
+            <ResearchReports />
           ) : (
             <section className="panel placeholder-panel">
               <div className="placeholder-icon"><Microscope size={30} /></div>

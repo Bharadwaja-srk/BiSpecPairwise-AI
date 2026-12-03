@@ -61,3 +61,14 @@ data/processed/experiments/*
 
 # Docker build logs are local artifacts
 docker-build-*.log
+
+# Explicitly include HCC experiment artifacts (large matrices via LFS)
+!data/processed/experiments/hcc_canonical/
+data/processed/experiments/hcc_canonical/*
+!data/processed/experiments/hcc_canonical/qc_hcc_canonical.json
+!data/processed/experiments/hcc_canonical/hcc_canonical_preprocessing.log
+!data/processed/experiments/hcc_raw_reconstruction/
+data/processed/experiments/hcc_raw_reconstruction/*
+!data/processed/experiments/hcc_raw_reconstruction/hcc_raw_counts_73589x33694.h5ad
+!data/processed/experiments/hcc_raw_reconstruction/hcc_raw_counts_reconstruction_report.json
+!data/processed/hcc_logcounts.h5ad

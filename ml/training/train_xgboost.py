@@ -9,6 +9,7 @@ import os
 
 from ml.config import RANDOM_SEED, seed_everything
 from ml.data.datasets import load_artifact, save_artifact
+from ml.data.pairwise import validate_feature_matrix
 
 
 DEFAULT_PARAMS = {
@@ -33,12 +34,12 @@ def make_model(params: dict | None = None):
 
 def train(df, feature_cols: list[str], label_col: str = "label",
           params: dict | None = None, seed: int = RANDOM_SEED):
-    import numpy as np
-
     seed_everything(seed)
-    X = df[feature_cols].to_numpy(dtype=float)
+    missing = [name for name in feature_cols if name not in df.columns]
+    if missing:
+        raise ValueError(f"missing feature columns: {missing}")
+    X = validate_feature_matrix(df.loc[:, feature_cols].to_numpy(), feature_names=feature_cols)
     y = df[label_col].to_numpy()
-    X = np.nan_to_num(X, nan=0.0)
     model = make_model({**(params or {}), "random_state": seed})
     model.fit(X, y)
     return model

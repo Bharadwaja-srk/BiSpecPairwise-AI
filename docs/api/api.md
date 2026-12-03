@@ -9,6 +9,11 @@ Never use `localhost` for inter-container calls.
 ### GET /api/health
 `200 {"status":"healthy"|"degraded","service","version","environment","database":"connected"|"disconnected"}`
 
+### GET /api/features/stores
+Read-only availability summary for HCC, HNSCC, NSCLC, and PDAC, including
+canonical feature order, row completeness, and missing-feature counts. PDAC is
+reported unavailable until a genuine store exists.
+
 ### POST /api/research
 First-class, ML-independent research query. The backend proxies the RAG
 service; it never needs a trained model.
@@ -52,17 +57,43 @@ Response `200` (report fields are additive; legacy aliases included):
   "is_test_fixture": false
 }
 ```
+On success, the backend also returns `persistence: "persisted"` and a database
+`created_at` timestamp. The RAG-issued `report_id` is retained unchanged and
+stored in the standalone `research_reports` table. If the database cannot save
+the report, the endpoint returns `503 research_report_persistence_unavailable`
+instead of claiming the report was saved.
 Errors: `422` validation · `502` provider/invalid response · `503` config/RAG
 unavailable · `504` timeout · `429` upstream rate limit. Error bodies use
 `{"error":{"code","message"},"status_code":N}`. A failed research call returns
 no report; it is never replaced by a mock.
 
+### GET /api/research-reports?limit=25&offset=0
+Lists standalone RAG research reports, newest first. Each item includes the
+original `report_id`, question, indication, creation time, fixture flag,
+provider/model, source count, and citation-validation metadata.
+
+### GET /api/research-reports/{report_id}
+Retrieves the complete saved RAG report, its source references, citation
+validation metadata, provider/model, timestamp, and fixture status. Unknown
+IDs return `404`; malformed IDs return `422`. These records are separate from
+ML-linked reports returned by `GET /api/reports/{analysis_id}`.
+
 ### POST /api/analyze
 Request: `{"target1":"CD274","target2":"CTLA4","features":{...optional 11-key dict...}}`
 Optional: `query`, `cancer_type`, `top_k`, `is_test_fixture`.
+Set `cancer_type` to `HCC`, `HNSCC`, `NSCLC`, or `PDAC` to select an
+indication-specific store. Only that indication's file is read. Complete HCC
+and NSCLC vectors may be included in a structured `503 model_unavailable`
+response when the model artifact is absent; they are not prediction results.
+HNSCC returns `503 features_incomplete` while `safety_score` is unavailable.
+PDAC returns `503 feature_store_unavailable` until a real store exists. These
+error details preserve the ordered feature vector, missing-feature metadata,
+and row provenance when available.
 Symbols are uppercased; same-gene or empty → `422`. Optional `features` keys are the 11
-`FEATURE_ORDER` names (see `GET /api/features`); omitted keys resolve via precomputed store
-(`FEATURE_STORE_PATH`) or NaN-fill.
+`FEATURE_ORDER` names (see `GET /api/features`); with an indication and no
+caller-supplied features, values resolve from its matching store. Without an
+indication, the legacy optional `FEATURE_STORE_PATH` or explicit incomplete
+status is used.
 
 Response `200`:
 ```json
@@ -101,9 +132,13 @@ biologically valid** on its own. `report:null + rag_error` set when RAG is down 
 persistence succeeds the response additionally carries `analysis_id`; `created_at`/`completed_at`
 are always present. Errors: `422` validation · `502/503/504` ML unreachable/model-missing/timeout.
 
-### GET /api/ranking?top_k=10&candidate=T1:T2 (repeatable)
+### GET /api/ranking?top_k=10&candidate=T1:T2&indication=HCC (candidate repeatable)
 `200 {"items":[{"rank":1,"target1":"...","target2":"...","prediction_score":0.9,"model":"..."}],"total":N,"source":"caller-supplied"|"dev-candidates (NOT real biology)"}`.
-No `candidate` params → small clearly-marked dev set (flagged via `source`). Maps to ML `POST /rank`.
+`indication` selects only its matching store. HNSCC incomplete rows and the
+unavailable PDAC store are blocked. HCC/NSCLC vectors are included in structured
+model-unavailable details if no model artifact is present. No `candidate`
+params → small clearly-marked dev set (flagged via `source`). Maps to ML
+`POST /rank`.
 
 ### GET /api/targets → `{"items":[{"gene_symbol","gene_name"}],"total":N,"source":"database"|"dev-catalogue (NOT real biology)"}`
 ### GET /api/targets/{symbol} → one target or `404`

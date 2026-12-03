@@ -21,8 +21,9 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
 )
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.connection import Base
@@ -203,6 +204,25 @@ class Report(Base):
     evidence_items: Mapped[list["Evidence"]] = relationship(
         "Evidence", back_populates="report", cascade="all, delete-orphan"
     )
+
+
+class ResearchReport(Base):
+    """Standalone RAG research report, independent of an ML analysis record."""
+
+    __tablename__ = "research_reports"
+
+    # The RAG service owns this identifier. Keep it as text so existing fixture
+    # identifiers and future provider-issued IDs are preserved without remapping.
+    report_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    cancer_type: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    report_data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    source_references: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)
+    citation_validation: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    provider: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    model_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    is_test_fixture: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Evidence(Base):

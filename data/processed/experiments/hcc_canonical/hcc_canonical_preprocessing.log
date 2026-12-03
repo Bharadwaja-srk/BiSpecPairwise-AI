@@ -1,0 +1,50 @@
+[2026-12-01T19:36:46.066078+00:00] START BSPAI HCC canonical preprocessing experiment
+[2026-12-01T19:36:46.069621+00:00] Input: C:\Users\Bharadwaja\OneDrive\Desktop\BiSpecPairwise AI main\data\processed\experiments\hcc_raw_reconstruction\hcc_raw_counts_73589x33694.h5ad
+[2026-12-01T19:36:46.069621+00:00] Output directory: C:\Users\Bharadwaja\OneDrive\Desktop\BiSpecPairwise AI main\data\processed\experiments\hcc_canonical
+[2026-12-01T19:36:46.090827+00:00] Python 3.11.15 | scanpy 1.11.5 | anndata 0.12.19 | numpy 2.4.6 | scipy 1.17.1 | scikit-learn 1.9.1
+[2026-12-01T19:36:49.171648+00:00] Protected artifact hashes recorded: 6 files
+[2026-12-01T19:36:49.830947+00:00] PREFLIGHT PASS: shape=(73589, 33694) dtype=int32 format=csr_matrix nnz=49790525 input_sha256=f3c34033738ff94b967323dfa41d00a3cf63d076c6a81265a65902dcbfc38e50
+[2026-12-01T19:36:49.830947+00:00] RAM total=16.79 GB available=3.99 GB used=76.3% | disk free=115.73 GB
+[2026-12-01T19:36:49.830947+00:00] Memory estimate: dense HVG matrix=1.18 GB; required available=3.94 GB
+[2026-12-01T19:36:49.830947+00:00] Canonical PreprocessConfig verified: {'min_genes': 200, 'min_cells': 3, 'mt_pct_max': 20.0, 'n_top_genes': 2000, 'n_pcs': 50, 'target_sum': 10000.0}
+[2026-12-01T19:36:49.830947+00:00] Canonical defaults verified: HVG flavor=seurat, scale zero_center=True, PCA svd_solver=None, random_state=0, zero_center=True
+[2026-12-01T19:36:53.420879+00:00] Loaded input in 3.50s: 73,589 cells x 33,694 genes, CSR int32, nnz=49,790,525
+[2026-12-01T19:36:53.424002+00:00] Author QC columns preserved as author_* aliases: ['n_genes', 'n_counts', 'percent_mito']
+[2026-12-01T19:36:56.141671+00:00] Canonical QC complete in 2.69s: MT genes=13, new obs columns=['n_genes_by_counts', 'log1p_n_genes_by_counts', 'total_counts', 'log1p_total_counts', 'total_counts_mt', 'log1p_total_counts_mt', 'pct_counts_mt'], new var columns=['mt', 'n_cells_by_counts', 'mean_counts', 'log1p_mean_counts', 'pct_dropout_by_counts', 'total_counts', 'log1p_total_counts']
+[2026-12-01T19:36:56.158996+00:00] QC before filtering: {'median_n_genes_by_counts': 539.0, 'median_total_counts': 1185.0, 'median_pct_counts_mt': 2.226179875333927, 'median_total_counts_mt': 25.0, 'cells_pct_counts_mt_ge_20': 0}
+[2026-12-01T19:36:56.158996+00:00] Author QC before filtering: {'median_n_genes': 539.0, 'median_n_counts': 1185.0, 'median_percent_mito': 0.022271715104579926}
+[2026-12-01T19:36:59.748155+00:00] Canonical filtering complete in 3.59s: cells 73,589 -> 73,589, genes 33,694 -> 23,749
+[2026-12-01T19:36:59.784780+00:00] Author QC overlap handling: {'n_genes': {'bspai_column': None, 'changed_values': False}, 'n_counts': {'bspai_column': None, 'changed_values': False}, 'percent_mito': {'bspai_column': None, 'changed_values': False}}
+[2026-12-01T19:36:59.899280+00:00] Clinical metadata preservation checks: {'patientno': True, 'patient_id': True, 'patient_tumorsection': True, 'NormalvsTumor': True, 'PNC': True, 'PIC': True, 'ViralvsNonViral': True}
+[2026-12-01T19:36:59.899280+00:00] Author QC provenance checks: {'n_genes': True, 'n_counts': True, 'percent_mito': True}
+[2026-12-01T19:36:59.916856+00:00] QC after filtering: {'median_n_genes_by_counts': 539.0, 'median_total_counts': 1185.0, 'median_pct_counts_mt': 2.226179875333927, 'median_total_counts_mt': 25.0, 'cells_pct_counts_mt_ge_20': 0}
+[2026-12-01T19:36:59.916856+00:00] Author QC after filtering: {'median_n_genes': 539.0, 'median_n_counts': 1185.0, 'median_percent_mito': 0.022271715104579926}
+[2026-12-01T19:37:01.954503+00:00] Canonical normalize+log1p complete in 1.94s: dtype=float32, sampled expm1 totals min=9999.9961, max=10000.0039, median=10000.0000
+[2026-12-01T19:37:04.034058+00:00] Canonical HVG selection complete in 2.08s: genes 23,749 -> 2,000, flavor=seurat, subset=True
+[2026-12-01T19:37:04.165740+00:00] Pre-scale RAM gate: available=3.94 GB, process_rss=0.32 GB, dense_matrix=1.18 GB, required_available=3.94 GB
+[2026-12-01T19:38:14.469400+00:00] Canonical scale+PCA complete in 70.30s: peak_rss=3.984 GB, min_available=0.372 GB
+[2026-12-01T19:38:15.270259+00:00] PCA validation: shape=(73589, 50), variance_sum=0.319167174, PC1=0.073516680, PC50=0.001735453
+[2026-12-01T19:38:15.279456+00:00] BSPAI markers present: bspai_qc, bspai_filtered, bspai_normalized, bspai_hvg, bspai_pca; no clustering/neighbors/UMAP
+[2026-12-01T19:38:15.342235+00:00] Output metadata and Ensembl identifier checks complete
+[2026-12-01T19:38:15.409304+00:00] Writing temporary H5AD without compression
+[2026-12-01T19:38:20.774515+00:00] Temporary H5AD written: 1.123 GiB, sha256=8bdc4a67af1fa6eb9875fc33c82345bfbd472fab2d941a0aff1196ea4215e56a
+[2026-12-01T19:38:20.780687+00:00] H5AD structural validation complete: X=(73589, 2000) float64, obsm=['X_pca'], varm=['PCs'], uns=['bspai_canonical_run', 'bspai_filtered', 'bspai_hvg', 'bspai_normalized', 'bspai_pca', 'bspai_qc', 'hcc_raw_reconstruction', 'hvg', 'log1p', 'pca']
+[2026-12-01T19:38:21.199993+00:00] Saved H5AD reopened successfully and passed readback validation
+[2026-12-01T19:38:24.522569+00:00] Protected artifacts and input checkpoint verified unchanged
+[2026-12-01T19:38:24.537984+00:00] Temporary JSON report written: C:\Users\Bharadwaja\AppData\Local\Temp\opencode\hcc_canonical_run\qc_hcc_canonical.json.tmp
+[2026-12-01T19:38:24.537984+00:00] 
+[2026-12-01T19:38:24.537984+00:00] ===== BSPAI HCC CANONICAL PREPROCESSING SUMMARY =====
+[2026-12-01T19:38:24.537984+00:00] Input SHA256: f3c34033738ff94b967323dfa41d00a3cf63d076c6a81265a65902dcbfc38e50
+[2026-12-01T19:38:24.537984+00:00] Output SHA256: 8bdc4a67af1fa6eb9875fc33c82345bfbd472fab2d941a0aff1196ea4215e56a
+[2026-12-01T19:38:24.537984+00:00] Cells: 73,589 -> 73,589
+[2026-12-01T19:38:24.537984+00:00] Genes: 33,694 -> 23,749
+[2026-12-01T19:38:24.537984+00:00] HVGs: 2,000
+[2026-12-01T19:38:24.537984+00:00] PCA: (73589, 50)
+[2026-12-01T19:38:24.537984+00:00] Explained variance ratio sum: 0.319167174
+[2026-12-01T19:38:24.537984+00:00] Output size: 1,206,307,251 bytes
+[2026-12-01T19:38:24.537984+00:00] Versions: {'python': '3.11.15', 'scanpy': '1.11.5', 'anndata': '0.12.19', 'numpy': '2.4.6', 'scipy': '1.17.1', 'scikit_learn': '1.9.1', 'pandas': '2.3.3', 'h5py': '3.16.0'}
+[2026-12-01T19:38:24.537984+00:00] Timings: {'preflight_seconds': 0.659, 'load_input_seconds': 3.499, 'qc_seconds': 2.687, 'filter_seconds': 3.589, 'normalize_seconds': 1.94, 'hvg_seconds': 2.08, 'scale_pca_seconds': 70.304, 'write_h5ad_seconds': 3.257, 'readback_validation_seconds': 0.423, 'total_seconds': 95.134}
+[2026-12-01T19:38:24.537984+00:00] Memory: {'ram_total_gb': 16.791, 'ram_available_before_gb': 3.987, 'ram_used_percent_before': 76.3, 'dense_hvg_matrix_gb': 1.177, 'required_available_before_scale_gb': 3.935, 'available_before_scale_gb': 3.94, 'process_rss_before_scale_gb': 0.318, 'scale_pca_peak_rss_gb': 3.984, 'scale_pca_min_available_gb': 0.372, 'memory_gate_basis': 'observed 3.985 GB peak on the same canonical HCC scale+PCA path'}
+[2026-12-01T19:38:24.537984+00:00] Validation: {'pca_shape_is_retained_cells_by_50': True, 'exactly_2000_hvgs': True, 'x_pca_finite': True, 'pca_variance_finite': True, 'pca_variance_ratio_sum_valid': True, 'patient_and_clinical_metadata_preserved': True, 'author_qc_provenance_preserved': True, 'ensembl_identifiers_unique': True, 'bspai_markers_present': True, 'normalization_and_hvg_settings_match_canonical_config': True, 'h5ad_reopens_successfully': True, 'author_pca_umap_louvain_not_reused': True, 'input_sha256_unchanged': True, 'protected_artifacts_unchanged': True, 'no_clustering_or_neighbors': True}
+[2026-12-01T19:38:24.537984+00:00] No neighbors, Leiden/Louvain, UMAP, feature extraction, feature-store rebuild, or ML training was run.
+[2026-12-01T19:38:24.537984+00:00] DONE

@@ -9,7 +9,21 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
 @pytest.fixture()
-def client_open():
+def no_db_lifespan(monkeypatch):
+    import app.main as mainmod
+
+    async def no_db_startup():
+        return None
+
+    async def no_db_shutdown():
+        return None
+
+    monkeypatch.setattr(mainmod, "init_db", no_db_startup)
+    monkeypatch.setattr(mainmod, "close_db", no_db_shutdown)
+
+
+@pytest.fixture()
+def client_open(no_db_lifespan):
     os.environ.pop("BSPAI_API_KEYS", None)
     from app.core.config import get_settings
     get_settings.cache_clear()
@@ -22,7 +36,7 @@ def client_open():
 
 
 @pytest.fixture()
-def client_locked():
+def client_locked(no_db_lifespan):
     os.environ["BSPAI_API_KEYS"] = "secret-one,secret-two"
     from app.core.config import get_settings
     get_settings.cache_clear()

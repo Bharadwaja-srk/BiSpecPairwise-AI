@@ -9,11 +9,9 @@ from __future__ import annotations
 import argparse
 import os
 
-import numpy as np
-
 from ml.config import RANDOM_SEED, seed_everything
 from ml.data.datasets import save_artifact
-from ml.data.pairwise import build_pairwise_df
+from ml.data.pairwise import build_pairwise_df, validate_feature_matrix
 from ml.training.train_xgboost import DEFAULT_PARAMS, make_model
 
 
@@ -22,14 +20,28 @@ def train_pairwise_df(df, feature_cols: list[str],
                       max_pairs: int | None = None,
                       seed: int = RANDOM_SEED) -> dict:
     seed_everything(seed)
-    built = build_pairwise_df(df, feature_cols, max_pairs=max_pairs,seed=seed)
-    Xd = np.nan_to_num(built["X_diff"], nan=0.0)
+    built = build_pairwise_df(df, feature_cols, max_pairs=max_pairs, seed=seed)
+    indications = df["indication" if "indication" in df else "indication_scope"].astype(str).unique()
+    if len(indications) != 1:
+        raise ValueError("train one indication-specific pairwise model at a time")
+    Xd = validate_feature_matrix(
+        built["X_diff"], pair_ids=built["comparison_ids"],
+        indications=built["indications"], feature_names=feature_cols,
+    )
+    if built["n_pairs"] == 0:
+        raise ValueError(f"indication={indications[0]} has no valid unequal-rank pairwise comparisons")
     model = make_model({**(params or {}), "random_state": seed})
     model.fit(Xd, built["y"])
-    # reference = mean feature vector of most-advanced class (for scoring)
+    # Reference is derived only from complete, validated biological rows.
     ranks = df["stage_rank"].to_numpy()
-    best = df.loc[ranks == ranks.min(), feature_cols].to_numpy(dtype=float)
-    ref = np.nan_to_num(np.nanmean(best, axis=0), nan=0.0)
+    best = validate_feature_matrix(
+        df.loc[ranks == ranks.min(), feature_cols].to_numpy(),
+        pair_ids=df.loc[ranks == ranks.min(), "pair_id"].astype(str).tolist()
+        if "pair_id" in df else None,
+        indications=[str(indications[0])] * int((ranks == ranks.min()).sum()),
+        feature_names=feature_cols,
+    )
+    ref = best.mean(axis=0)
     return {"model": model, "features": feature_cols,
             "kind": "xgboost_pairwise", "reference": ref,
             "n_pairs": built["n_pairs"]}

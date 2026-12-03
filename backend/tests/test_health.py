@@ -13,7 +13,21 @@ os.environ.setdefault("ENABLE_MOCK_RAG", "true")
 
 
 @pytest.fixture()
-def client():
+def no_db_lifespan(monkeypatch):
+    import app.main as mainmod
+
+    async def no_db_startup():
+        return None
+
+    async def no_db_shutdown():
+        return None
+
+    monkeypatch.setattr(mainmod, "init_db", no_db_startup)
+    monkeypatch.setattr(mainmod, "close_db", no_db_shutdown)
+
+
+@pytest.fixture()
+def client(no_db_lifespan):
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "backend"))
     from app.main import create_app
 
@@ -66,7 +80,7 @@ def test_analyze_rejects_empty(client):
     assert r.status_code == 422
 
 
-def test_health_reports_connected_when_db_reachable(monkeypatch):
+def test_health_reports_connected_when_db_reachable(monkeypatch, no_db_lifespan):
     """Health uses a valid SQLAlchemy expression: stubbed DB success -> healthy/connected."""
     from contextlib import asynccontextmanager
 
@@ -95,7 +109,7 @@ def test_health_reports_connected_when_db_reachable(monkeypatch):
     assert body["database"] == "connected"
 
 
-def test_analyze_returns_503_without_valid_features():
+def test_analyze_returns_503_without_valid_features(no_db_lifespan):
     """No store + no caller features -> structured 503 (never 500 NaN crash)."""
     import app.services.ml_service as mls
 
@@ -111,10 +125,10 @@ def test_analyze_returns_503_without_valid_features():
     assert r.status_code == 503
     body = r.json()
     assert body["status_code"] == 503
-    assert "feature" in body["error"].lower()
+    assert "feature" in body["error"]["message"].lower()
 
 
-def test_ranking_returns_503_without_valid_features():
+def test_ranking_returns_503_without_valid_features(no_db_lifespan):
     import app.services.ml_service as mls
 
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "backend"))
