@@ -147,47 +147,105 @@ def test_runner_refuses_to_overwrite_without_flag(tmp_path, monkeypatch):
     assert not log.exists()  # refused before touching anything
 
 
-def test_resume_batches_never_extracts_tar(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "resume_mode",
+    ["resume-batches", "resume-raw", "resume-stage"],
+)
+def test_resume_modes_never_inspect_tar(tmp_path, monkeypatch, resume_mode):
     pytest.importorskip("anndata")
+    import json
+    import sys
+    import types
+
     import anndata as ad
     import numpy as np
     import pandas as pd
     import scipy.sparse
 
     from feature_engineering.preprocessing import run_10x_dataset as runner
+    from feature_engineering.preprocessing import pipeline
 
-    tiny = tmp_path / "tiny.h5ad"
-    ad.AnnData(
+    markers = {
+        "bspai_qc": True,
+        "bspai_filtered": True,
+        "bspai_normalized": True,
+        "bspai_hvg": True,
+        "bspai_pca": True,
+        "bspai_clustered": True,
+    }
+
+    source = tmp_path / "checkpoint.h5ad"
+    adata = ad.AnnData(
         X=scipy.sparse.csr_matrix(np.ones((3, 2), dtype=np.float32)),
         obs=pd.DataFrame(index=["c1", "c2", "c3"]),
         var=pd.DataFrame(index=["g1", "g2"]),
-    ).write(tiny)
+    )
+    for key, value in markers.items():
+        adata.uns[key] = value
+    adata.write(source)
 
-    def _boom(*a, **k):
-        raise AssertionError("TAR extraction must not run on resume path")
+    def _boom(*args, **kwargs):
+        raise AssertionError("Resume mode must not inspect or read the TAR")
 
+    monkeypatch.setattr(mtx10x, "list_10x_samples", _boom)
     monkeypatch.setattr(mtx10x, "read_matrix", _boom)
     monkeypatch.setattr(mtx10x, "read_genes", _boom)
     monkeypatch.setattr(mtx10x, "read_barcodes", _boom)
-    empty_tar = tmp_path / "empty.tar"
-    import tarfile as _tarfile
 
-    with _tarfile.open(empty_tar, "w"):
-        pass
-    out_raw = tmp_path / "r.h5ad"
-    out = tmp_path / "o.h5ad"
-    qc = tmp_path / "q.json"
-    log = tmp_path / "l.txt"
-    monkeypatch.setattr(
-        "sys.argv",
-        ["run_10x_dataset", "--tar", str(empty_tar), "--name", "t",
-         "--out-raw", str(out_raw), "--out", str(out), "--qc", str(qc),
-         "--log", str(log), "--overwrite",
-         "--resume-batches", str(tiny)],
-    )
-    # Must fail only on the missing scanpy pipeline (lazy import), never on TAR reads.
-    try:
-        runner.main()
-    except (ImportError, ModuleNotFoundError):
-        pass
-    assert "resuming from 1 batch files" in log.read_text()
+    # Mock preprocessing: this test checks resume mechanics, not biology.
+    def _step(marker):
+        def run(adata, cfg):
+            adata.uns[marker] = True
+            return adata
+        return run
+
+    for marker, function in [
+        ("bspai_qc", "quality_control"),
+        ("bspai_filtered", "filter_cells_genes"),
+        ("bspai_normalized", "normalize"),
+        ("bspai_hvg", "highly_variable_genes"),
+        ("bspai_pca", "run_pca"),
+        ("bspai_clustered", "cluster"),
+    ]:
+        monkeypatch.setattr(pipeline, function, _step(marker))
+
+    fake_resource = types.ModuleType("resource")
+    fake_resource.RUSAGE_SELF = 0
+    fake_resource.getrusage = lambda *_: types.SimpleNamespace(ru_maxrss=0)
+    monkeypatch.setitem(sys.modules, "resource", fake_resource)
+
+    out_raw = tmp_path / "raw.h5ad"
+    out = tmp_path / "processed.h5ad"
+    qc = tmp_path / "qc.json"
+    log = tmp_path / "run.log"
+    missing_tar = tmp_path / "does_not_exist.tar"
+
+    argv = [
+        "run_10x_dataset",
+        "--tar", str(missing_tar),
+        "--name", "synthetic",
+        "--out-raw", str(out_raw),
+        "--out", str(out),
+        "--qc", str(qc),
+        "--log", str(log),
+        "--overwrite",
+        f"--{resume_mode}",
+        str(source),
+    ]
+    monkeypatch.setattr(sys, "argv", argv)
+
+    assert runner.main() == 0
+    assert out.exists()
+    assert qc.exists()
+
+    report = json.loads(qc.read_text(encoding="utf-8"))
+    assert report["n_obs"] == 3
+    assert report["n_vars"] == 2
+    assert all(report["markers"].get(key) for key in markers)
+
+    log_text = log.read_text(encoding="utf-8")
+    assert "STEP3_RESULT: PASS" in log_text
+    if resume_mode == "resume-batches":
+        assert "step qc: checkpoint" in log_text
+    else:
+        assert "cached, skipping" in log_text

@@ -99,12 +99,6 @@ def main() -> int:
             return 0
 
         log(f"START dataset={args.name} tar={args.tar}", fh)
-        listing = mtx10x.list_10x_samples(args.tar)
-        complete = listing["complete"]
-        log(f"samples complete={len(complete)} excluded={len(listing['excluded'])}", fh)
-        for e in listing["excluded"]:
-            log(f"EXCLUDED {e['sample']}: {e['reason']}", fh)
-
         import anndata as ad
         import glob as _glob
 
@@ -117,6 +111,12 @@ def main() -> int:
         elif args.resume_stage:
             log(f"resuming from stage checkpoint {args.resume_stage} (TAR load skipped)", fh)
         else:
+            listing = mtx10x.list_10x_samples(args.tar)
+            complete = listing["complete"]
+            log(f"samples complete={len(complete)} excluded={len(listing['excluded'])}", fh)
+            for e in listing["excluded"]:
+                log(f"EXCLUDED {e['sample']}: {e['reason']}", fh)
+
             names = [s for s, _ in complete]
             if args.max_samples is not None:
                 names = names[: args.max_samples]
