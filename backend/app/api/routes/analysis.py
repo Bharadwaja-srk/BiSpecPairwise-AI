@@ -28,6 +28,11 @@ def _feature_detail(record: dict, code: str, message: str) -> dict:
         "indication": record.get("indication"),
         "target_pair": {"target1": record["target1"], "target2": record["target2"]},
         "feature_status": record.get("feature_status"),
+        "readiness_status": record.get("readiness_status"),
+        "provenance_status": record.get("provenance_status"),
+        "provenance_assessment": record.get("provenance_assessment"),
+        "pathway_source_status": record.get("pathway_source_status"),
+        "review_reasons": record.get("review_reasons", []),
         "feature_source": record.get("feature_source"),
         "features": _json_safe_features(record),
         "missing_features": record.get("missing_features", []),
@@ -76,6 +81,16 @@ async def analyze(req: AnalysisRequest):
                 feature_record,
                 code,
                 f"{feature_record['indication']} feature data are incomplete; no prediction was requested.",
+            ),
+        )
+    if feature_record.get("indication") and feature_record.get("readiness_status") == "review_required":
+        reasons = "; ".join(feature_record.get("review_reasons", []))
+        raise HTTPException(
+            status_code=503,
+            detail=_feature_detail(
+                feature_record,
+                "feature_provenance_review_required",
+                f"{feature_record['indication']} feature provenance requires review; no prediction was requested. {reasons}",
             ),
         )
     from app.services.analysis_service import run_analysis

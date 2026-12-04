@@ -1,27 +1,28 @@
-# Pilot Readiness Package (review only - NO fitting performed)
+# Pilot Readiness Package
 
-**Latest review: 2026-12-02**
+**Current read-only assembly: 2026-12-04. Feasibility gate: NOT READY FOR FITTING.**
 
-Dataset: `docs/target_universe/clinical_four_indication_draft_v2.csv`
-(28 rows; labels approved).
+Current input: `docs/target_universe/clinical_four_indication_draft_v3.csv` and the
+existing indication-specific stores. `python -m ml.evaluation.pilot` performs
+assembly and grouped-fold feasibility checks only; it does not fit a model or
+calculate current evaluation metrics.
 
-No model fitted; no new features generated beyond previously reported HNSCC validation probes.
+Current assembly: 18 eligible label rows, 14 representative target pairs, 10
+complete feature attachments, 4 incomplete attachments, and 20 valid
+unequal-rank comparisons (all NSCLC). Four-fold evaluation is only feasible
+for NSCLC's 8 attached target-pair groups; HCC has 2 groups and is not
+estimable with four folds. HNSCC attachments lack `safety_score`; PDAC has no
+feature store. See [pilot_v3_reconciliation.md](pilot_v3_reconciliation.md)
+for historical-result provenance and the current per-indication details.
 
-**Current feasibility gate: NOT READY FOR FITTING.**
+`docs/pilot_v3_lopo.json` is retained as a **historical, unreproduced record**.
+Its 0.823/0.813 concordance values are not current model results and must not
+be presented as such. Reproducing them would require fitting models, which has
+not been done in the current assembly command.
 
-> Research update: v3 labels report 18 eligible rows, 9 pairs and 104
-> combinations. Three-tumor stores: HNSCC 10/11, HCC 11/11 and NSCLC 11/11.
-> Exploratory LOPO results are documented in `docs/pilot_v3_lopo.json`:
-> pairwise-XGB 0.823, pointwise-XGB 0.813 and dummy 0.500 over 40 held-out
-> comparisons.
->
-> PDAC-only rows remain incomplete. A 200k HVG checkpoint exists, but
-> PCA/clusters and a pancreatic feature store remain pending.
->
-> Historical snapshot: the detailed sections below retain the 16-row
-> v2 assessment dated 2026-10-11, including its feature-availability
-> findings and methodological limitations. They must not be interpreted
-> as the latest v3 dataset counts or as evidence of pilot readiness.
+The detailed v2 sections below remain a historical snapshot dated
+2026-10-11; their old feature availability and label counts are not the current
+v3 assembly.
 ## 1. Dataset version for training
 
 - 16 eligible rows / 8 unique pairs / ranks 0:3, 1:7, 2:5, 4:1.

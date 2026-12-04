@@ -10,7 +10,11 @@ Usage (needs anndata; scanpy NOT required):
     --h5ad data/processed/hnscc_raw.h5ad --tumor HNSCC \
     --dataset-id GSE164690 --pairs docs/target_universe/verified_pairs_inventory.csv \
     --embeddings data/embeddings/gene2vec_dim_200_iter_9.txt \
-    --celltype-obs sample --out data/precomputed_features.hnscc.json
+    --celltype-obs leiden --out data/precomputed_features.hnscc.json
+
+Safety requires explicit, separate tissue-normal and tumor selectors plus a
+reference type/source. PBL is not an acceptable normal-tissue reference.
+Cluster identifiers remain annotation-review-required without a verified map.
 """
 from __future__ import annotations
 
@@ -20,7 +24,7 @@ import json
 import os
 import sys
 
-GENERATOR_VERSION = "build_feature_store/1.1 (P-A margins + P-B flags; selection unchanged)"
+GENERATOR_VERSION = "build_feature_store/1.2 (reference validation + source-status provenance)"
 
 
 def log(msg: str) -> None:
@@ -36,8 +40,15 @@ def main() -> int:
     ap.add_argument("--embeddings", default=None)
     ap.add_argument("--pathways", default=None)
     ap.add_argument("--normal-obs", default=None,
-                    help="obs column + value marking normal cells, e.g. origin:nLung")
+                    help="normal selector as OBS_COLUMN:VALUE")
+    ap.add_argument("--tumor-obs", default=None,
+                    help="explicit tumor selector as OBS_COLUMN:VALUE; other cells are excluded from safety means")
+    ap.add_argument("--normal-reference-type", choices=("adjacent_tissue", "matched_tissue"), default=None)
+    ap.add_argument("--normal-reference-source", default=None,
+                    help="source identifier for the tissue-normal reference")
     ap.add_argument("--celltype-obs", default="sample")
+    ap.add_argument("--population-annotation-source", default=None,
+                    help="source for the biological interpretation of the population labels")
     ap.add_argument("--alt-celltype-obs", default=None,
                     help="optional second obs column for P-B labeling-stability "
                          "diagnostics (flag only; never changes selection)")
@@ -50,6 +61,7 @@ def main() -> int:
     import pandas as pd
 
     from feature_engineering.biological_features.gene_embedding import load_gene2vec_txt
+    from feature_engineering.biological_features.pathway import pathway_resource_provenance
     from feature_engineering.biological_features.target_activity import (
         compare_selections,
         rank_margins,
@@ -57,6 +69,11 @@ def main() -> int:
     )
     from feature_engineering.feature_builder import build_features
     from feature_engineering.feature_schema import FEATURE_ORDER
+    from feature_engineering.provenance import (
+        population_annotation_status,
+        resolve_normal_masks,
+        validate_normal_reference_configuration,
+    )
 
     adata = ad.read_h5ad(args.h5ad)
     log(f"loaded {args.h5ad}: {adata.shape}")
@@ -70,9 +87,11 @@ def main() -> int:
         from feature_engineering.biological_features.pathway import load_gmt
 
         pathways = load_gmt(args.pathways)
+        pathway_source = pathway_resource_provenance(args.pathways, pathways)
         log(f"pathways: {len(pathways)} sets")
     else:
-        log("pathways: none -> 0.0 per schema (documented gap: no KEGG/GO GMT staged)")
+        pathway_source = pathway_resource_provenance(None, None)
+        log("pathways: unavailable; fallback zeros are marked as unavailable, not observed overlap")
 
     alias_map = {"CD20": "MS4A1", "VSIR": "C10ORF54", "NECTIN4": "PVRL4"}
     obs_col = args.celltype_obs
@@ -80,7 +99,30 @@ def main() -> int:
         print(f"ERROR: obs column {obs_col!r} missing (have {list(adata.obs.columns)[:8]})")
         return 2
     labels = np.asarray(adata.obs[obs_col].astype(str))
-    norm_col, norm_val = (args.normal_obs.split(":", 1) + [None])[:2] if args.normal_obs else (None, None)
+    try:
+        normal_configuration = validate_normal_reference_configuration(
+            args.normal_obs, args.tumor_obs, args.normal_reference_type,
+            args.normal_reference_source,
+        )
+        tumor_mask, normal_mask, safety_reference = resolve_normal_masks(
+            adata.obs, normal_configuration
+        )
+    except ValueError as exc:
+        ap.error(str(exc))
+
+    annotation = population_annotation_status(
+        args.tumor, obs_col, args.population_annotation_source
+    )
+    is_hnscc = args.tumor.strip().upper() == "HNSCC"
+    sample_selection = {
+        "status": "review_required" if is_hnscc else "not_assessed",
+        "filter_applied": False,
+        "pbl_exclusion_status": "unverified" if is_hnscc else "not_applicable",
+        "reason": (
+            "no verified PBL/sample-fraction filter was applied; all input observations remain included"
+            if is_hnscc else None
+        ),
+    }
 
     var = np.asarray(adata.var_names)
     gene_index = {g.strip().upper(): i for i, g in enumerate(var)}
@@ -113,7 +155,21 @@ def main() -> int:
             rows.append({"target1": t1, "target2": t2, "tumor": args.tumor,
                          "features": feats, "missing_features": missing_pre,
                          "feature_status": "incomplete",
-                         "provenance": {"reason": "target absent from matrix"}})
+                         "readiness_status": "review_required" if (
+                             annotation["status"] == "review_required" or sample_selection["status"] == "review_required"
+                         ) else "feature_status_only",
+                         "provenance": {
+                             "reason": "target absent from matrix",
+                             "dataset": args.dataset_id,
+                             "matrix": args.h5ad,
+                             "generator": GENERATOR_VERSION,
+                             "population_column": obs_col,
+                             "population_annotation": annotation,
+                             "sample_selection": sample_selection,
+                             "safety_reference": {**safety_reference, "score_status": "unavailable"},
+                             "pathways": args.pathways,
+                             "pathway_source": pathway_source,
+                         }})
             continue
         e1, e2 = col_vec(g1), col_vec(g2)
         pops = sorted(set(top_expressing_populations(e1, labels, 2)) |
@@ -138,23 +194,25 @@ def main() -> int:
         mask = np.array([l in pops for l in labels])
         se1, se2 = e1[mask], e2[mask]
         tm1 = tm2 = nm1 = nm2 = float("nan")
-        normal_flag = "unavailable"
-        if norm_col and norm_col in adata.obs:
-            nmask = np.asarray(adata.obs[norm_col].astype(str)) == str(norm_val)
-            tmask = ~nmask
-            tm1, nm1 = pop_mean(g1, tmask), pop_mean(g1, nmask)
-            tm2, nm2 = pop_mean(g2, tmask), pop_mean(g2, nmask)
-            normal_flag = "computed" if nmask.any() else "no-normal-cells"
+        if tumor_mask is not None and normal_mask is not None:
+            tm1, nm1 = pop_mean(g1, tumor_mask), pop_mean(g1, normal_mask)
+            tm2, nm2 = pop_mean(g2, tumor_mask), pop_mean(g2, normal_mask)
         out = build_features(t1, t2, se1, se2, tm1, nm1, tm2, nm2,
                              pathways=pathways,
                              embeddings=embeddings,
                              threshold=args.threshold)
         feats = out["features"]
         missing = [k for k, v in feats.items() if isinstance(v, float) and np.isnan(v)]
+        if pathway_source["status"] != "loaded":
+            missing.extend(("pathway_similarity", "pathway_shared_count"))
+        missing = [name for name in FEATURE_ORDER if name in set(missing)]
         rows.append({"target1": t1, "target2": t2, "tumor": args.tumor,
                      "features": feats,
                      "missing_features": missing,
                      "feature_status": "complete" if not missing else "incomplete",
+                     "readiness_status": "review_required" if (
+                         annotation["status"] == "review_required" or sample_selection["status"] == "review_required"
+                     ) else "feature_status_only",
                       "provenance": {
                           "dataset": args.dataset_id,
                           "matrix": args.h5ad,
@@ -165,14 +223,26 @@ def main() -> int:
                           "label_stability": stability,
                           "cells_used": int(mask.sum()),
                          "threshold": args.threshold,
-                         "normal_split": normal_flag,
+                         "safety_reference": {
+                             **safety_reference,
+                             "score_status": out["safety_status"],
+                             "score_reason": out["safety_reason"],
+                         },
+                         "population_annotation": annotation,
+                         "sample_selection": sample_selection,
                          "embeddings": args.embeddings,
                          "pathways": args.pathways,
+                         "pathway_source": pathway_source,
                      }})
     store = {"version": GENERATOR_VERSION,
              "created": datetime.datetime.now(datetime.timezone.utc).isoformat(),
              "tumor": args.tumor, "dataset": args.dataset_id,
-             "feature_order": FEATURE_ORDER, "rows": rows}
+             "feature_order": FEATURE_ORDER,
+             "pathway_sources": [pathway_source] if pathway_source["status"] == "loaded" else [],
+             "population_annotation": annotation,
+             "sample_selection": sample_selection,
+             "safety_reference": safety_reference,
+             "rows": rows}
     os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(store, f)

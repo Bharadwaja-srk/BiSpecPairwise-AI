@@ -37,6 +37,10 @@ def test_indication_stores_match_schema_and_keep_missing_metadata():
     nsclc = resolve_feature_record("CD274", "CTLA4", indication="NSCLC")
     hnscc = resolve_feature_record("CD274", "CTLA4", indication="HNSCC")
     assert hcc["feature_status"] == "complete"
+    assert hcc["readiness_status"] == "review_required"
+    assert hcc["provenance_assessment"]["lineage_status"] == "legacy_source_reproduced"
+    assert hcc["provenance_assessment"]["normal_split_audit"]["compared_feature_values"] == 99
+    assert hcc["provenance_assessment"]["population_annotation_status"] == "review_required"
     assert nsclc["feature_status"] == "complete"
     assert all(math.isfinite(value) for value in hcc["features"].values())
     assert all(math.isfinite(value) for value in nsclc["features"].values())
@@ -61,13 +65,20 @@ def test_pdac_is_structured_unavailable_and_store_summary_reports_it():
         resolve_feature_record("CD274", "CTLA4", indication="PDAC")
     assert exc.value.status_code == 503
     assert exc.value.code == "feature_store_unavailable"
+    assert "reviewed origin/treatment metadata" in str(exc.value)
+    assert "normal-pancreas reference" in str(exc.value)
 
     summary = get_feature_stores_summary()
     assert summary["feature_order"] == FEATURE_ORDER
     assert summary["stores"]["HCC"]["complete_rows"] == 9
+    assert summary["stores"]["HCC"]["status"] == "review_required"
+    assert summary["stores"]["HCC"]["provenance_status"] == "legacy_source_reproduced"
     assert summary["stores"]["NSCLC"]["complete_rows"] == 9
     assert summary["stores"]["HNSCC"]["status"] == "incomplete"
     assert summary["stores"]["HNSCC"]["missing_features"] == ["safety_score"]
+    assert summary["stores"]["HNSCC"]["population_annotation_status"] == "review_required"
+    assert summary["stores"]["HNSCC"]["pbl_exclusion_status"] == "unverified"
+    assert summary["stores"]["HCC"]["pathway_source_status_counts"] == {"legacy_path_recorded": 9}
     assert summary["stores"]["PDAC"]["available"] is False
 
 
@@ -96,7 +107,7 @@ def _drive_without_suspension(coroutine):
 
 def test_features_stores_endpoint_returns_current_readiness():
     body = features_route.get_feature_stores()
-    assert body["stores"]["HCC"]["status"] == "complete"
+    assert body["stores"]["HCC"]["status"] == "review_required"
     assert body["stores"]["HNSCC"]["status"] == "incomplete"
     assert body["stores"]["PDAC"]["error"]["code"] == "feature_store_unavailable"
 
@@ -118,28 +129,13 @@ def test_analyze_returns_hnscc_and_pdac_feature_errors_before_ml(monkeypatch):
             _drive_without_suspension(analysis_route.analyze(request))
         assert exc.value.status_code == 503
         assert exc.value.detail["code"] == expected_code
+        assert exc.value.detail["indication"] == indication
 
 
-def test_analyze_returns_verified_vector_without_claiming_prediction(monkeypatch):
-    from app.database.connection import db_manager
+def test_hcc_analysis_is_blocked_for_population_annotation_review(monkeypatch):
     import app.services.ml_service as ml_service_module
 
-    class EmptySessionContext:
-        async def __aenter__(self):
-            return None
-
-        async def __aexit__(self, *args):
-            return False
-
-    class MissingModelClient:
-        async def predict(self, target1, target2, features, indication=None):
-            assert indication == "HCC"
-            assert list(features) == FEATURE_ORDER
-            assert all(math.isfinite(value) for value in features.values())
-            raise MLServiceError("model artifact unavailable", 503, "model_unavailable")
-
-    monkeypatch.setattr(db_manager, "session", lambda: EmptySessionContext())
-    monkeypatch.setattr(ml_service_module, "get_ml_service", lambda: MissingModelClient())
+    monkeypatch.setattr(ml_service_module, "get_ml_service", lambda: pytest.fail("HCC review must block ML"))
     request = AnalysisRequest(target1="CD274", target2="CTLA4", cancer_type="HCC")
 
     with pytest.raises(HTTPException) as exc:
@@ -147,11 +143,12 @@ def test_analyze_returns_verified_vector_without_claiming_prediction(monkeypatch
 
     detail = exc.value.detail
     assert exc.value.status_code == 503
-    assert detail["code"] == "model_unavailable"
+    assert detail["code"] == "feature_provenance_review_required"
     assert detail["feature_status"] == "complete"
     assert list(detail["features"]) == FEATURE_ORDER
     assert all(value is not None for value in detail["features"].values())
     assert detail["provenance"]
+    assert detail["provenance_assessment"]["normal_split_audit"]["compared_feature_values"] == 99
 
 
 def test_ranking_uses_selected_store_and_returns_features_when_model_missing(monkeypatch):
@@ -198,11 +195,12 @@ def test_ranking_blocks_hnscc_and_pdac_before_ml(monkeypatch):
             )
         assert exc.value.status_code == 503
         assert exc.value.detail["code"] == expected_code
+        assert exc.value.detail["indication"] == indication
 
 
 @pytest.mark.parametrize(
     ("indication", "endpoint"),
-    [("HCC", "analyze"), ("HCC", "ranking"), ("NSCLC", "analyze"), ("NSCLC", "ranking")],
+    [("NSCLC", "analyze"), ("NSCLC", "ranking")],
 )
 def test_complete_route_to_ml_api_returns_structured_model_unavailable(
     monkeypatch, tmp_path, indication, endpoint
@@ -280,6 +278,8 @@ def test_complete_route_to_ml_api_returns_structured_model_unavailable(
 
     assert exc.value.status_code == 503
     assert exc.value.detail["code"] == "model_unavailable"
+    assert exc.value.detail["indication"] == "NSCLC"
+    assert "model artifact not found" in exc.value.detail["message"]
     assert len(transport_calls) == 1
     path, payload = transport_calls[0]
     assert path == ("/predict" if endpoint == "analyze" else "/rank")
@@ -289,3 +289,27 @@ def test_complete_route_to_ml_api_returns_structured_model_unavailable(
     expected = resolve_feature_record("CD274", "CTLA4", indication=indication)
     assert candidate["features"] == expected["features"]
     assert rag_calls == []
+
+
+@pytest.mark.parametrize("endpoint", ["analyze", "ranking"])
+def test_hcc_routes_stop_before_ml_pending_provenance_review(monkeypatch, endpoint):
+    import app.services.ml_service as ml_service_module
+
+    monkeypatch.setattr(ml_service_module, "get_ml_service", lambda: pytest.fail("HCC review must block ML"))
+    if endpoint == "analyze":
+        call = analysis_route.analyze(
+            AnalysisRequest(target1="CD274", target2="CTLA4", cancer_type="HCC")
+        )
+    else:
+        call = ranking_route.get_ranking(
+            candidate=["CD274:CTLA4"], indication="HCC", top_k=1
+        )
+    with pytest.raises(HTTPException) as exc:
+        _drive_without_suspension(call)
+
+    assert exc.value.status_code == 503
+    detail = exc.value.detail
+    assert detail["code"] == "feature_provenance_review_required"
+    record = detail if endpoint == "analyze" else detail["candidate"]
+    assert record["feature_status"] == "complete"
+    assert record["readiness_status"] == "review_required"

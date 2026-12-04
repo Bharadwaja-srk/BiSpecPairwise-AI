@@ -65,8 +65,10 @@ checkpoint exists only in lost /tmp; TAR source intact.
   primary analysis on pre-treatment primary tumors unless approved otherwise.
 - HNSCC: PBL fraction is peripheral blood, not TME — exclude from TME features
   unless approved; CD45 sorting noted (composition analyses biased).
-- No adjacent-normal fabrication: datasets lacking normal tissue get safety
-  marked unavailable (HNSCC/PDAC/HCC have no nLung equivalent in-hand).
+- HCC has adjacent-normal labels (`NormalvsTumor=N`) in its legacy feature
+  matrix; the existing HCC store's T/N safety split was independently
+  reproduced from that source. HNSCC and PDAC still lack verified tissue-normal
+  references; do not substitute HNSCC PBL or mark their safety as available.
 
 ## 5. Dependencies and resources
 
@@ -85,13 +87,16 @@ checkpoint exists only in lost /tmp; TAR source intact.
 
 ## 6. Coverage status and blockers summary
 
-| Dataset | Identity | Coverage vs 63 genes | Blocker |
+| Dataset | Identity | Target-gene coverage | Blocker |
 |---|---|---|---|
 | HNSCC | verified, processed PASS | 63/63 joined (raw var index) | none (preserve outputs) |
 | NSCLC | verified (LUAD); raw verified 2026-11-30 | pending (RDS unread pre-R mapping) | needs pyreadr path in container |
-| Pancreatic | verified (PDAC); 200k HVG checkpoint active | pending (PCA/clusters not run; 63-gene check not run) | PCA + clustering + PDAC feature store pending |
+| Pancreatic | verified (PDAC); 200k HVG checkpoint active; full-gene 10x archive local | 64/64 audited symbols map in source feature tables; 22/64 remain in active 2,000-HVG checkpoint; per-sample nonzero counts not scanned | explicit sample manifest + target-preserving preprocessing + cell annotation/reference review; no feature store |
 | HCC | verified (HCC subset); raw verified 2026-11-30 | pending (63-gene check not run) | Docker down; h5ad already AnnData (validate schema on load) |
 
-Current stop point: PDAC PCA/clustering on the active 200k checkpoint is the next
-data step and requires Docker running (or explicit approval for a fallback). The
-10x regression test is already in the repo.
+Current stop point: the active 200k PDAC checkpoint cannot recover genes
+discarded by HVG selection. Use the separate target-preserving pipeline described
+in `docs/pdac_readiness.md` after a complete origin/treatment sample manifest is
+reviewed. Do not overwrite the active checkpoint. PCA/clustering are not a
+substitute for recovering the full-gene target rows. The 10x regression test is
+already in the repo.

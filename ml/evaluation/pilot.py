@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -73,16 +74,74 @@ def _feature_values(store_row: dict) -> tuple[list, list[str]]:
     return values, sorted(set(missing + invalid + list(store_row.get("missing_features") or [])))
 
 
+def _canonical_feature_values(features: list[float], store_target_pair: tuple, pair: str) -> list[float]:
+    """Align order-sensitive activity features to alphabetical canonical targets."""
+    canonical_targets = tuple(pair.split("__"))
+    original_targets = tuple(str(value).strip().upper() for value in store_target_pair)
+    if len(original_targets) != 2 or set(original_targets) != set(canonical_targets):
+        raise ValueError(
+            f"feature-store target pair {store_target_pair!r} does not match canonical pair {pair}"
+        )
+    if original_targets == canonical_targets:
+        return list(features)
+    ordered = list(features)
+    activity_1 = FEATURE_ORDER.index("target_activity_1")
+    activity_2 = FEATURE_ORDER.index("target_activity_2")
+    ordered[activity_1], ordered[activity_2] = ordered[activity_2], ordered[activity_1]
+    return ordered
+
+
+def _clinical_source_id(row: dict) -> str | None:
+    """Return a source identifier present in the clinical record, if available."""
+    for name in ("trial_id", "clinical_trial_id", "nct_id"):
+        value = str(row.get(name) or "").strip()
+        if value:
+            return value
+    haystack = " ".join(str(row.get(name) or "") for name in ("indication", "status", "inclusion_rationale"))
+    match = re.search(r"\bNCT\d{8}\b", haystack, flags=re.IGNORECASE)
+    if match:
+        return match.group(0).upper()
+    source_url = str(row.get("source_url") or "").strip()
+    return source_url or None
+
+
 def assemble(rows: list[dict], stores: dict[str, dict]) -> dict:
-    """Select one representative per indication/pair and attach only complete matching features."""
-    reps: dict[tuple[str, str], dict] = {}
+    """Attach features by canonical target pair while preserving program evidence.
+
+    Records with the same pair and the same explicit rank share one pair group;
+    records with conflicting ranks stay visible but are not used to generate
+    pairwise comparisons until their outcome policy is reviewed.
+    """
+    grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for row in rows:
         pair = row.get("pair") or canonical_pair_id(row["target1"], row["target2"])
         pair = canonical_pair_id(*pair.split("__"))
         scope = row.get("indication_scope") or row.get("indication")
         key = (pair, str(scope))
-        if key not in reps or int(row["stage_rank"]) < int(reps[key]["stage_rank"]):
-            reps[key] = {**row, "pair": pair, "indication_scope": str(scope)}
+        grouped[key].append({**row, "pair": pair, "indication_scope": str(scope)})
+
+    reps: dict[tuple[str, str], dict] = {}
+    label_conflicts: list[dict] = []
+    for key, programs in grouped.items():
+        ranks = sorted({int(program["stage_rank"]) for program in programs})
+        record = {
+            **programs[0],
+            "clinical_programs": programs,
+            "program_count": len(programs),
+            "label_status": "consistent" if len(ranks) == 1 else "conflicting",
+            "training_eligible": len(ranks) == 1,
+            "source_record_ids": [_clinical_source_id(program) for program in programs],
+        }
+        # A consistent group can use its shared rank. For conflicting labels,
+        # retain a nullable representative rank for reporting only.
+        record["stage_rank"] = ranks[0] if len(ranks) == 1 else None
+        reps[key] = record
+        if len(ranks) > 1:
+            label_conflicts.append({
+                "pair": key[0], "indication_scope": key[1], "ranks": ranks,
+                "clinical_programs": programs,
+                "reason": "conflicting clinical program ranks; excluded from pairwise comparisons",
+            })
 
     attached, incomplete = [], []
     by_indication: dict[str, list[dict]] = defaultdict(list)
@@ -106,33 +165,44 @@ def assemble(rows: list[dict], stores: dict[str, dict]) -> dict:
             })
             continue
         # Validate without coercive imputation and retain store provenance/metadata.
+        store_target_pair = (store_row.get("target1"), store_row.get("target2"))
         vector = validate_feature_matrix(
-            [features], pair_ids=[pair], indications=[tumor], feature_names=FEATURE_ORDER
+            [_canonical_feature_values(features, store_target_pair, pair)],
+            pair_ids=[pair], indications=[tumor], feature_names=FEATURE_ORDER
         )[0]
+        clinical_target_pair = (row.get("target1"), row.get("target2"))
         attached_row = {
             **row, "features": vector.tolist(), "feature_names": list(FEATURE_ORDER),
             "space": space, "indication": tumor,
+            "clinical_programs": row["clinical_programs"],
+            "clinical_source_record_ids": row["source_record_ids"],
+            "clinical_target_pair_original": clinical_target_pair,
             "missing_features": list(store_row.get("missing_features") or []),
             "provenance": provenance,
-            "source_record_id": store_row.get("source_record_id") or store_row.get("source_id"),
-            "original_target_pair": (store_row.get("target1"), store_row.get("target2")),
+            "source_record_id": row["source_record_ids"],
+            "original_target_pair": store_target_pair,
+            "feature_target_pair_original": store_target_pair,
         }
         attached.append(attached_row)
         by_indication[tumor].append(attached_row)
 
     comparisons = []
     for indication, items in by_indication.items():
+        comparable = [item for item in items if item.get("training_eligible", True)]
+        if not comparable:
+            continue
         built = build_pairwise(
-            [item["features"] for item in items],
-            [item["stage_rank"] for item in items],
-            [item["pair"] for item in items],
-            indications=[indication] * len(items),
+            [item["features"] for item in comparable],
+            [item["stage_rank"] for item in comparable],
+            [item["pair"] for item in comparable],
+            indications=[indication] * len(comparable),
             feature_names=FEATURE_ORDER,
-            source_ids=[item.get("source_record_id") for item in items],
-            target_pairs=[item.get("original_target_pair") for item in items],
+            source_ids=[item.get("source_record_id") for item in comparable],
+            target_pairs=[item.get("original_target_pair") for item in comparable],
         )
         comparisons.extend(built["comparisons"])
     return {"representatives": reps, "attached": attached, "incomplete": incomplete,
+            "label_conflicts": label_conflicts,
             "comparisons": comparisons}
 
 
@@ -140,7 +210,8 @@ def grouped_evaluation_folds(attached: list[dict], n_splits: int = 4) -> list[di
     """Construct indication-isolated folds; each canonical pair is held out once."""
     by_indication: dict[str, list[dict]] = defaultdict(list)
     for row in attached:
-        by_indication[row["indication"]].append(row)
+        if row.get("training_eligible", True):
+            by_indication[row["indication"]].append(row)
     folds: list[dict] = []
     for indication, items in sorted(by_indication.items()):
         pair_ids = [row["pair"] for row in items]
@@ -164,6 +235,8 @@ def grouped_evaluation_folds(attached: list[dict], n_splits: int = 4) -> list[di
                 [row["features"] for row in test_rows], [row["stage_rank"] for row in test_rows],
                 [row["pair"] for row in test_rows], indications=[indication] * len(test_rows),
                 feature_names=FEATURE_ORDER,
+                source_ids=[row.get("source_record_id") for row in test_rows],
+                target_pairs=[row.get("original_target_pair") for row in test_rows],
             )
             folds.append({"indication": indication, "fold": fold_number,
                           "train_rows": train_rows, "test_rows": test_rows,
@@ -197,6 +270,8 @@ def run_grouped_evaluation(attached: list[dict], n_splits: int = 4, seed: int = 
             [row["features"] for row in train_rows], [row["stage_rank"] for row in train_rows],
             [row["pair"] for row in train_rows], indications=[indication] * len(train_rows),
             feature_names=FEATURE_ORDER,
+            source_ids=[row.get("source_record_id") for row in train_rows],
+            target_pairs=[row.get("original_target_pair") for row in train_rows],
         )
         if train["n_pairs"] == 0 or len(set(train["y"].tolist())) < 2:
             results.append({"indication": indication, "fold": fold["fold"], "status": "not_estimable",
@@ -227,13 +302,74 @@ def main() -> dict:
     stores = {path: load_store(path) for _, path, _ in SCOPE_STORES.values()}
     assembled = assemble(rows, stores)
     fold_plan = grouped_evaluation_folds(assembled["attached"], n_splits=4)
+    historical = json.loads(Path("docs/pilot_v3_lopo.json").read_text(encoding="utf-8"))
+    indication_stats: dict[str, dict] = {}
+    for scope, (tumor, _, _) in SCOPE_STORES.items():
+        scope_rows = [row for row in rows if row.get("indication_scope") == scope]
+        scope_reps = [row for (_, row_scope), row in assembled["representatives"].items()
+                      if row_scope == scope]
+        scope_incomplete = [row for row in assembled["incomplete"]
+                            if row.get("indication_scope") == scope]
+        missing_counts: dict[str, int] = {}
+        for row in scope_incomplete:
+            for name in row.get("missing_features", []):
+                missing_counts[name] = missing_counts.get(name, 0) + 1
+        attached = [row for row in assembled["attached"] if row["indication"] == tumor]
+        comparisons = [row for row in assembled["comparisons"]
+                       if row.get("indication") == tumor]
+        pair_count = len({row["pair"] for row in attached if row.get("training_eligible", True)})
+        if not attached:
+            fold_feasibility = {
+                "status": "not_estimable",
+                "reason": "no complete feature attachments",
+                "n_splits_requested": 4,
+                "n_pair_groups": 0,
+            }
+        elif pair_count < 4:
+            fold_feasibility = {
+                "status": "not_estimable",
+                "reason": f"4 folds requested but only {pair_count} canonical pair groups are attached",
+                "n_splits_requested": 4,
+                "n_pair_groups": pair_count,
+            }
+        else:
+            fold_feasibility = {
+                "status": "feasible_for_fold_plan_only",
+                "reason": None,
+                "n_splits_requested": 4,
+                "n_pair_groups": pair_count,
+            }
+        indication_stats[tumor] = {
+            "eligible_label_rows": len(scope_rows),
+            "representative_target_pairs": len(scope_reps),
+            "complete_feature_attachments": len(attached),
+            "incomplete_feature_attachments": len(scope_incomplete),
+            "conflicting_label_pairs": sum(
+                1 for item in assembled["label_conflicts"]
+                if item["indication_scope"] == scope
+            ),
+            "missing_features_by_indication": missing_counts,
+            "valid_unequal_rank_comparisons": len(comparisons),
+            "grouped_fold_feasibility": fold_feasibility,
+        }
+
     return {
+        "report_type": "current_assembly_only",
+        "assembly_status": "complete_only_feature_attachment",
         "eligible_rows": len(rows), "representative_rows": len(assembled["representatives"]),
         "attached_rows": len(assembled["attached"]),
+        "complete_feature_attachments": len(assembled["attached"]),
+        "incomplete_feature_attachments": len(assembled["incomplete"]),
+        "missing_features_by_indication": {
+            indication: data["missing_features_by_indication"]
+            for indication, data in indication_stats.items()
+        },
+        "indications": indication_stats,
         "incomplete_rows": [{"pair": row["pair"], "scope": row["indication_scope"],
                              "reason": row["reason"], "missing_features": row.get("missing_features", [])}
                             for row in assembled["incomplete"]],
         "valid_comparisons": len(assembled["comparisons"]),
+        "label_conflicts": assembled["label_conflicts"],
         "grouped_fold_plan": [{"indication": fold["indication"], "fold": fold["fold"],
                                "status": fold.get("status", "ready"),
                                "n_test_comparisons": fold["n_test_comparisons"],
@@ -242,8 +378,22 @@ def main() -> dict:
         "heldout_comparisons_in_estimable_folds": sum(
             fold["n_test_comparisons"] for fold in fold_plan
             if fold.get("status") != "not_estimable"),
-        "evaluation": "not run; Task 7B prohibits model fitting",
-        "verdict": "exploratory counts only; no model performance claim",
+        "evaluation": {
+            "status": "not_performed",
+            "model_fitted": False,
+            "metrics_calculated": False,
+            "reason": "this command assembles current labels/features and fold feasibility only",
+        },
+        "historical_evaluation": {
+            "source_report": "docs/pilot_v3_lopo.json",
+            "report_origin_commit": "bf64b67",
+            "evaluator_source_commit": "44a5c56",
+            "status": "historical_record_not_reproduced",
+            "recorded_metrics": historical.get("lopo", {}).get("summary", {}),
+            "metrics_are_current": False,
+            "reproduction_status": "not_run; reproducing requires model fitting",
+        },
+        "verdict": "assembly statistics only; no current model performance result",
     }
 
 

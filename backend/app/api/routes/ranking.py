@@ -28,6 +28,11 @@ def _candidate_feature_detail(record: dict) -> dict:
         "target2": record["target2"],
         "indication": record.get("indication"),
         "feature_status": record.get("feature_status"),
+        "readiness_status": record.get("readiness_status"),
+        "provenance_status": record.get("provenance_status"),
+        "provenance_assessment": record.get("provenance_assessment"),
+        "pathway_source_status": record.get("pathway_source_status"),
+        "review_reasons": record.get("review_reasons", []),
         "feature_source": record.get("feature_source"),
         "features": {
             name: value if math.isfinite(float(value)) else None
@@ -63,21 +68,32 @@ async def get_ranking(
 
     candidates = []
     records = []
+    response_indication = indication.strip().upper() if indication and indication.strip() else None
     for a, b in pairs[:top_k]:
         try:
             record = resolve_feature_record(a, b, indication=indication)
         except FeatureStoreError as exc:
             raise HTTPException(
                 status_code=exc.status_code,
-                detail={"code": exc.code, "message": str(exc), "indication": indication,
+                detail={"code": exc.code, "message": str(exc), "indication": response_indication,
                         "target_pair": {"target1": a, "target2": b}},
             ) from exc
         if indication and record["feature_status"] != "complete":
             raise HTTPException(
                 status_code=503,
-                detail={"code": "features_incomplete",
+                detail={"code": "features_incomplete", "indication": record["indication"],
                         "message": f"{record['indication']} feature data are incomplete; no ranking was requested.",
                         "candidate": _candidate_feature_detail(record)},
+            )
+        if indication and record.get("readiness_status") == "review_required":
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "code": "feature_provenance_review_required",
+                    "indication": record["indication"],
+                    "message": f"{record['indication']} feature provenance requires review; no ranking was requested.",
+                    "candidate": _candidate_feature_detail(record),
+                },
             )
         records.append(record)
         candidates.append({"target1": a, "target2": b, "features": record["features"],
@@ -91,6 +107,7 @@ async def get_ranking(
             status_code=e.status_code,
             detail={"code": getattr(e, "code", None) or "ml_service_error",
                     "message": str(e),
+                    "indication": response_indication,
                     "feature_results": [_candidate_feature_detail(record) for record in records]},
         ) from e
     return {

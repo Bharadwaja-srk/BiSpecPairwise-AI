@@ -41,7 +41,7 @@ export function IndicationAvailability({ summary, loading, error, selected, onSe
           const status = store?.status ?? (error ? 'unavailable' : 'loading')
           const StatusIcon = status === 'complete'
             ? CheckCircle2
-            : status === 'incomplete'
+            : status === 'incomplete' || status === 'review_required'
               ? CircleAlert
               : status === 'unavailable'
                 ? CircleDashed
@@ -64,15 +64,24 @@ export function IndicationAvailability({ summary, loading, error, selected, onSe
               </span>
               {store?.missing_features?.length ? (
                 <span className="availability-detail">Missing: {store.missing_features.join(', ')}</span>
-              ) : store?.available ? (
+              ) : null}
+              {store?.provenance?.review_reasons?.length ? (
+                <span className="availability-detail">Review: {store.provenance.review_reasons.join('; ')}</span>
+              ) : null}
+              {store?.pathway_source_status_counts && (
+                <span className="availability-detail">
+                  Pathway source: {Object.entries(store.pathway_source_status_counts).map(([key, count]) => `${key} (${count})`).join(', ')}
+                </span>
+              )}
+              {store?.available && !store?.missing_features?.length && !store?.provenance?.review_reasons?.length ? (
                 <span className="availability-detail">
                   {store.complete_rows ?? 0} complete pair{store.complete_rows === 1 ? '' : 's'}
                 </span>
-              ) : (
+              ) : !store?.available ? (
                 <span className="availability-detail">
                   {store?.error?.message ?? (error ? 'Backend unavailable' : 'No store data')}
                 </span>
-              )}
+              ) : null}
             </button>
           )
         })}

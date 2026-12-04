@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { FileText, LoaderCircle, RefreshCw, Search } from 'lucide-react'
+import { ResearchReportDisplay } from '../components/ResearchReportDisplay.tsx'
 import {
   ApiError,
   getAnalysisReport,
@@ -9,6 +10,8 @@ import {
   type ResearchReportHistoryItem,
   type StoredResearchReport,
 } from '../services/api.ts'
+
+const HISTORY_PAGE_SIZE = 5
 
 function displayDate(value: string | null): string {
   if (!value) return 'Date unavailable'
@@ -39,7 +42,7 @@ export function ResearchReports() {
     setLoadingList(true)
     setListError(null)
     try {
-      const response = await getResearchReports()
+      const response = await getResearchReports(HISTORY_PAGE_SIZE, 0)
       setItems(response.items)
       setHasMore(response.items.length === response.limit)
     } catch (cause) {
@@ -49,7 +52,7 @@ export function ResearchReports() {
 
   useEffect(() => {
     let active = true
-    getResearchReports()
+    getResearchReports(HISTORY_PAGE_SIZE, 0)
       .then((response) => {
         if (!active) return
         setItems(response.items)
@@ -66,7 +69,7 @@ export function ResearchReports() {
     setLoadingMore(true)
     setListError(null)
     try {
-      const response = await getResearchReports(25, items.length)
+      const response = await getResearchReports(HISTORY_PAGE_SIZE, items.length)
       setItems((current) => [...current, ...response.items])
       setHasMore(response.items.length === response.limit)
     } catch (cause) {
@@ -120,28 +123,12 @@ export function ResearchReports() {
           <div className="research-history-detail" aria-live="polite">
             {loadingDetail ? <div className="empty-state"><LoaderCircle className="spin" /><span>Loading selected report.</span></div>
               : detailError ? <div className="api-alert error result-error" role="alert"><strong>{detailError.code}</strong><span>{detailError.message}</span></div>
-              : selectedReport && detail ? <div className="result-content">
-                {fixtureFlag(selectedReport) && <div className="api-alert fixture" role="status"><strong>TEST FIXTURE</strong><span>This stored report is fixture output, not real scientific evidence or a model prediction.</span></div>}
-                <div className="form-context"><span>Research report ID</span><strong>{selectedReport.report_id}</strong></div>
-                <div className="form-context"><span>Saved</span><strong>{displayDate(selectedReport.created_at)}</strong></div>
-                <div className="form-context"><span>Indication</span><strong>{selectedReport.cancer_type || 'Not specified'}</strong></div>
-                <div className="prediction-meta"><span>Provider: {selectedReport.provider || 'not reported'}</span><span>Model: {selectedReport.model || 'not reported'}</span><span>Sources: {selectedReport.supporting_sources.length}</span></div>
-                <div className="report-summary"><strong>Question</strong><p>{selectedReport.query}</p></div>
-                <div className="report-summary"><strong>Final summary</strong><p>{detail.final_summary}</p></div>
-                {detail.evidence_summary && <div className="report-summary"><strong>Evidence summary</strong><p>{detail.evidence_summary}</p></div>}
-                {detail.biological_rationale && <div className="report-summary"><strong>Biological rationale · interpretation</strong><p>{detail.biological_rationale}</p></div>}
-                {detail.cancer_relevance && <div className="report-summary"><strong>Cancer relevance</strong><p>{detail.cancer_relevance}</p></div>}
-                {detail.mechanism && <div className="report-summary"><strong>Mechanism</strong><p>{detail.mechanism}</p></div>}
-                {detail.ml_prediction_interpretation && <div className="report-summary"><strong>ML prediction interpretation</strong><p>{detail.ml_prediction_interpretation}</p></div>}
-                {detail.prediction_information && <div className="report-summary"><strong>ML prediction information</strong><pre>{JSON.stringify(detail.prediction_information, null, 2)}</pre></div>}
-                <div className="report-summary"><strong>Sources</strong>
-                  {selectedReport.supporting_sources.length ? <div className="research-sources">{selectedReport.supporting_sources.map((source, index) => <article className="research-source" key={`${source.source_id ?? source.source_title}-${index}`}><strong>{source.source_title}</strong><span>{source.source_type}{source.source_id ? ` · ${source.source_id}` : ''}</span><p>{source.snippet}</p>{source.source_url?.startsWith('https://') || source.source_url?.startsWith('http://') ? <a href={source.source_url} target="_blank" rel="noreferrer">Open source</a> : null}</article>)}</div> : <p>No sources were returned for this report.</p>}
-                </div>
-                <div className="report-summary"><strong>Citation validation{typeof validation?.status === 'string' ? ` · ${validation.status}` : ''}</strong><pre>{JSON.stringify(validation ?? detail.generation_metadata.validation ?? {}, null, 2)}</pre></div>
-                <div className="report-summary"><strong>Claims and citations</strong>{detail.claims_and_citations.length ? <div className="research-claims">{detail.claims_and_citations.map((claim, index) => <article className="research-claim" key={claim.claim_id ?? index}><span className="claim-kind">{claim.nature ?? 'claim'}{claim.support_status ? ` · ${claim.support_status}` : ''}</span><p>{claim.claim}</p><small>{claim.source_ids?.length ? `Source IDs: ${claim.source_ids.join(', ')}` : 'No linked source IDs supplied.'}</small>{claim.support_detail && <small>{claim.support_detail}</small>}</article>)}</div> : <p>No structured claims returned.</p>}</div>
-                {!!detail.limitations.length && <div className="report-summary"><strong>Limitations</strong><ul>{detail.limitations.map((limitation, index) => <li key={index}>{limitation}</li>)}</ul></div>}
-                <details className="report-summary"><summary>Full structured report and generation metadata</summary><pre>{JSON.stringify(detail, null, 2)}</pre></details>
-              </div> : <div className="empty-state"><FileText size={19} /><span>Select a saved research report to inspect its full content.</span></div>}
+              : selectedReport && detail ? <ResearchReportDisplay
+                report={detail}
+                isFixture={fixtureFlag(selectedReport)}
+                citationValidation={validation}
+                savedAt={displayDate(selectedReport.created_at)}
+              /> : <div className="empty-state"><FileText size={19} /><span>Select a saved research report to inspect its full content.</span></div>}
           </div>
         </div>}
     </section>

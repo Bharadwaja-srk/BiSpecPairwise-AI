@@ -13,8 +13,8 @@
 | 4 | `single_ratio_min` | Min of the two single-positive proportions | fraction, `[0, 1]` | expr vectors, T | NaN |
 | 5 | `double_positive` | `P_g1,g2 = mean(I(e1>T) & I(e2>T))` (`double_positive_proportion`) | fraction, `[0, 1]` | expr vectors, T | NaN |
 | 6 | `safety_score` | `dx*dy/(dx+dy)`, `d = expr_tumor - expr_normal` per target (`safety.safety_score`, verbatim paper) | log-count diff, `(-inf, inf)` | tumor + adjacent-normal means per target | NaN; `0.0` if `dx+dy==0` |
-| 7 | `pathway_similarity` | Jaccard of KEGG+GO pathway memberships (`pathway.pathway_features`) | `[0, 1]` | pathway membership map (GMT/CSV) | `0.0` (unknown genes) |
-| 8 | `pathway_shared_count` | Count of shared pathways | count, `[0, inf)` | same map | `0.0` |
+| 7 | `pathway_similarity` | Jaccard of the supplied pathway membership resource (`pathway.pathway_features`) | `[0, 1]` | loaded pathway membership map (GMT/CSV) | fallback `0.0` only with explicit unavailable-source provenance; not evidence of no overlap |
+| 8 | `pathway_shared_count` | Count of shared pathways in the supplied resource | count, `[0, inf)` | same map | fallback `0.0` only with explicit unavailable-source provenance |
 | 9 | `gene_embedding_similarity` | `1/(1+d)` over Gene2Vec vectors (Du et al. 2019, `dim_200_iter_9`, manifest + SHA pinned) | `(0, 1]` | embedding dict | NaN (missing gene; former-symbol aliases VSIR/NECTIN4/MS4A1 per manifest) |
 | 10 | `gene_embedding_distance` | Euclidean `d(x,y)` | `[0, inf)` | same | NaN |
 | 11 | `pearson_correlation` | Pearson `r` across single cells (`correlation.pearson_correlation`) | `[-1, 1]` | expr vectors (≥3 cells) | NaN (<3 cells); `0.0` if zero variance |
@@ -27,10 +27,23 @@ per target pair from the dataset's cell-type obs column — not whole-matrix.
 store script (`feature_engineering/build_feature_store.py`) performs the
 grouped slicing with provenance recorded per row.
 
-Store row (`data/precomputed_features.json`, versioned): pair IDs, tumor type,
-all 11 values, source dataset ID, generator version, provenance
-(cell populations, T, embedding/pathway versions), missing-feature status,
-quality/compatibility flags. NaN stays NaN in the store; `nan_to_num(0.0)`
-happens only inside training/inference (`ml/`) and is recorded, never silent.
-Backends report `feature_status: incomplete` for missing keys (see
+Store rows (including the indication-specific stores): pair IDs, tumor type,
+all 11 values, source dataset ID, generator version, provenance (cell
+populations, T, embedding/pathway versions), and missing-feature status. NaN
+stays NaN in stores. Current ML inference and primary pairwise training reject
+non-finite features; baseline fitting and scoring also reject them. There is no
+automatic missing-value imputation in these current paths. The archived
+2026-10 pilot evaluator did convert missing values to zero; that historical
+method is documented in `docs/pilot_v3_reconciliation.md` and is not current
+behavior. Backends report `feature_status: incomplete` for missing keys (see
 `docs/api/api.md`).
+
+## Pathway source scope
+
+The feature formula is generic over the pathway sets supplied to the GMT
+loader. The feature-store CLI currently accepts one GMT file. Existing stores
+record `data/pathways/kegg_hsa_universe.gmt`, so their recorded source is KEGG
+only. There is no configured GO GMT resource or GO-specific adapter in the
+current build. A zero overlap from a loaded GMT is distinct from the fallback
+zero used when the resource is unavailable; the builder records source status,
+pathway count, and SHA-256 for newly generated stores.

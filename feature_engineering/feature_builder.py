@@ -15,7 +15,7 @@ from .biological_features.double_positive import (
 )
 from .biological_features.gene_embedding import pair_similarity
 from .biological_features.pathway import pathway_features
-from .biological_features.safety import safety_score
+from .biological_features.safety import calculate_safety_score
 from .biological_features.target_activity import mean_expression
 from .feature_schema import FEATURE_ORDER, validate_feature_dict
 
@@ -39,11 +39,10 @@ def build_features(
     singles = single_proportions(e1, e2, threshold)
     dp = double_positive_proportion(e1, e2, threshold)
 
-    try:
-        safe = safety_score(expr_tumor_1, expr_normal_1,
-                            expr_tumor_2, expr_normal_2)
-    except (TypeError, ValueError):
-        safe = float("nan")
+    safety = calculate_safety_score(
+        expr_tumor_1, expr_normal_1, expr_tumor_2, expr_normal_2
+    )
+    safe = safety.value
 
     if pathways is None:
         pw = {"pathway_shared_count": 0.0, "pathway_jaccard": 0.0,
@@ -80,4 +79,7 @@ def build_features(
         "target2": target2,
         "features": feats,
         "vector": [feats[k] for k in FEATURE_ORDER],
+        "safety_status": safety.status,
+        "safety_reason": safety.reason,
+        "pathway_source_status": "unavailable" if pathways is None else "loaded",
     }

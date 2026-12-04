@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.routes import analysis, features, targets, ranking, reports, research, research_reports
+from app.api.routes import analysis, datasets, features, targets, ranking, reports, research, research_reports
 from app.core.config import get_settings
 from app.core.security import setup_security_middleware, SecurityHeadersMiddleware
 from app.database.connection import init_db, close_db, db_manager
@@ -165,6 +165,7 @@ def create_app() -> FastAPI:
     app.include_router(ranking.router, prefix="/api", tags=["Ranking"])
     app.include_router(reports.router, prefix="/api", tags=["Reports"])
     app.include_router(features.router, prefix="/api", tags=["Features"])
+    app.include_router(datasets.router, prefix="/api", tags=["Datasets"])
 
     return app
 

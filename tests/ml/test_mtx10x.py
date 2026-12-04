@@ -92,6 +92,11 @@ def test_gene_symbol_universe_readable_from_triplet(tmp_path):
     assert genes == [f"GENE{j:03d}" for j in range(8)]
 
 
+def test_matrix_shape_can_be_read_without_loading_matrix_values(tmp_path):
+    tar_path = _make_tar(tmp_path, ["S1"])
+    assert mtx10x.read_matrix_shape(tar_path, "S1") == (8, 5, 40)
+
+
 def test_ensure_float32_csr_preserves_values_and_sparsity():
     import numpy as np
     import scipy.sparse

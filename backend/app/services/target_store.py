@@ -78,12 +78,92 @@ def _missing_names(values: dict[str, float], recorded: Any = None) -> list[str]:
     ]
 
 
+def _pathway_source_status(provenance: Any) -> str:
+    if not isinstance(provenance, dict):
+        return "unavailable"
+    source = provenance.get("pathway_source")
+    if isinstance(source, dict):
+        return str(source.get("status") or "unavailable")
+    legacy_path = provenance.get("pathways")
+    if not legacy_path:
+        return "unavailable"
+    candidate = Path(str(legacy_path))
+    if not candidate.is_absolute():
+        candidate = _PROJECT_ROOT / candidate
+    return "legacy_path_recorded" if candidate.is_file() else "source_missing"
+
+
+def _store_provenance_assessment(indication: str, rows: list[Any]) -> dict[str, Any]:
+    """Expose source lineage separately from numeric row completeness."""
+    if indication == "HCC":
+        provenances = [row.get("provenance") for row in rows if isinstance(row, dict)]
+        expected_matrix = "data/processed/hcc_logcounts.h5ad"
+        consistent_legacy_lineage = bool(provenances) and all(
+            isinstance(item, dict)
+            and item.get("matrix") == expected_matrix
+            and item.get("generator") == "build_feature_store/1.0"
+            and item.get("population_column") == "louvain"
+            and item.get("normal_split") == "computed"
+            for item in provenances
+        )
+        source_exists = (_PROJECT_ROOT / expected_matrix).is_file()
+        lineage_status = (
+            "legacy_source_reproduced"
+            if consistent_legacy_lineage and source_exists
+            else "review_required"
+        )
+        return {
+            "status": "review_required",
+            "lineage_status": lineage_status,
+            "feature_source": expected_matrix if consistent_legacy_lineage else None,
+            "canonical_preprocessing_artifact": "data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad",
+            "population_annotation_status": "review_required",
+            "population_annotation_reason": "louvain identifiers are not verified biological cell-type labels",
+            "normal_split_audit": {
+                "status": "reproduced_from_legacy_matrix",
+                "column": "NormalvsTumor",
+                "tumor_value": "T",
+                "normal_value": "N",
+                "tumor_cells": 57254,
+                "normal_cells": 16335,
+                "matched_rows": 9,
+                "compared_feature_values": 99,
+            },
+            "review_reasons": ["population labels require biological annotation review"],
+        }
+    if indication == "HNSCC":
+        return {
+            "status": "review_required",
+            "lineage_status": "recorded",
+            "population_annotation_status": "review_required",
+            "population_annotation_reason": "Leiden IDs have no verified cell-type mapping in the repository",
+            "pbl_exclusion_status": "unverified",
+            "pbl_exclusion_reason": "input metadata has no verified PBL/sample-fraction exclusion filter",
+            "review_reasons": [
+                "population annotation is unverified",
+                "PBL exclusion cannot be verified from current metadata",
+            ],
+        }
+    return {
+        "status": "recorded",
+        "lineage_status": "recorded",
+        "population_annotation_status": "not_assessed",
+        "review_reasons": [],
+    }
+
+
+def _pathway_missing_features(source_status: str) -> list[str]:
+    if source_status in {"unavailable", "source_missing", "invalid", "loaded_empty"}:
+        return ["pathway_similarity", "pathway_shared_count"]
+    return []
+
+
 def _load_indication_store(indication: str) -> tuple[dict[str, Any], Path]:
     path = FEATURE_STORE_PATHS[indication]
     if not path.is_file():
         if indication == "PDAC":
             raise FeatureStoreError(
-                "PDAC feature store is unavailable; no genuine PDAC store exists.",
+                "PDAC feature store is unavailable; ranking is blocked until full-gene target-preserving preprocessing, reviewed origin/treatment metadata, verified cell-population annotations, and a legitimate normal-pancreas reference are available.",
                 "feature_store_unavailable",
             )
         raise FeatureStoreError(
@@ -127,6 +207,10 @@ def _base_record(target1: str, target2: str, indication: str | None) -> dict[str
         "feature_source": "nan-fill",
         "store_metadata": None,
         "provenance": None,
+        "provenance_status": "unavailable",
+        "readiness_status": "incomplete",
+        "pathway_source_status": "unavailable",
+        "review_reasons": [],
     }
 
 
@@ -212,10 +296,28 @@ def resolve_feature_record(
                 values["target_activity_2"], values["target_activity_1"]
             )
         missing = _missing_names(values, row.get("missing_features"))
+        pathway_status = _pathway_source_status(row.get("provenance"))
+        missing = [
+            name for name in FEATURE_ORDER
+            if name in set(missing + _pathway_missing_features(pathway_status))
+        ]
+        provenance_assessment = _store_provenance_assessment(
+            normalized_indication, store["rows"]
+        )
+        readiness_status = (
+            "review_required"
+            if provenance_assessment["status"] == "review_required"
+            else "incomplete" if missing else "complete"
+        )
         record.update(
             features=values,
             missing_features=missing,
             feature_status="complete" if not missing else "incomplete",
+            readiness_status=readiness_status,
+            provenance_status=provenance_assessment["lineage_status"],
+            provenance_assessment=provenance_assessment,
+            pathway_source_status=pathway_status,
+            review_reasons=provenance_assessment.get("review_reasons", []),
             feature_source="precomputed",
             store_metadata=metadata,
             provenance=row.get("provenance"),
@@ -277,6 +379,7 @@ def get_feature_stores_summary() -> dict[str, Any]:
         complete_rows = 0
         incomplete_rows = 0
         missing_counts = {name: 0 for name in FEATURE_ORDER}
+        pathway_status_counts: dict[str, int] = {}
         for row in store["rows"]:
             if not isinstance(row, dict):
                 incomplete_rows += 1
@@ -284,13 +387,24 @@ def get_feature_stores_summary() -> dict[str, Any]:
             features = row.get("features") if isinstance(row.get("features"), dict) else {}
             values = {name: _number_or_nan(features.get(name)) for name in FEATURE_ORDER}
             missing = _missing_names(values, row.get("missing_features"))
+            pathway_status = _pathway_source_status(row.get("provenance"))
+            pathway_status_counts[pathway_status] = pathway_status_counts.get(pathway_status, 0) + 1
+            missing = [
+                name for name in FEATURE_ORDER
+                if name in set(missing + _pathway_missing_features(pathway_status))
+            ]
             if missing:
                 incomplete_rows += 1
                 for name in missing:
                     missing_counts[name] += 1
             else:
                 complete_rows += 1
-        status = "complete" if incomplete_rows == 0 else "incomplete"
+        provenance_assessment = _store_provenance_assessment(indication, store["rows"])
+        status = (
+            "incomplete" if incomplete_rows else
+            "review_required" if provenance_assessment["status"] == "review_required" else
+            "complete"
+        )
         stores[indication] = {
             "available": True,
             "status": status,
@@ -304,6 +418,11 @@ def get_feature_stores_summary() -> dict[str, Any]:
             "incomplete_rows": incomplete_rows,
             "missing_features": [name for name in FEATURE_ORDER if missing_counts[name]],
             "missing_feature_counts": {k: v for k, v in missing_counts.items() if v},
+            "provenance": provenance_assessment,
+            "provenance_status": provenance_assessment["lineage_status"],
+            "population_annotation_status": provenance_assessment.get("population_annotation_status"),
+            "pbl_exclusion_status": provenance_assessment.get("pbl_exclusion_status"),
+            "pathway_source_status_counts": pathway_status_counts,
         }
     return {"feature_order": list(FEATURE_ORDER), "stores": stores}
 

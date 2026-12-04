@@ -103,7 +103,8 @@ def _mkrow(t1, t2, scope, rank):
 
 
 def _mkstore(*pairs):
-    return {"dummy": {p: {"features": {k: 0.5 for k in
+    return {"dummy": {p: {"target1": p.split("__")[0], "target2": p.split("__")[1],
+            "features": {k: 0.5 for k in
             ["target_activity_1", "target_activity_2", "single_ratio_max",
              "single_ratio_min", "double_positive", "safety_score",
              "pathway_similarity", "pathway_shared_count",
@@ -111,7 +112,7 @@ def _mkstore(*pairs):
              "pearson_correlation"]}, "missing_features": []} for p in pairs}}
 
 
-def test_pilot_assemble_representative_and_indication_match():
+def test_pilot_assemble_preserves_conflicting_programs_and_excludes_pair():
     from ml.evaluation.pilot import SCOPE_STORES, assemble
 
     h_store, c_store = _mkstore("A__B"), _mkstore("C__D")
@@ -125,7 +126,66 @@ def test_pilot_assemble_representative_and_indication_match():
     assert len(out["representatives"]) == 3
     assert len(out["attached"]) == 2
     assert len(out["incomplete"]) == 1
+    assert len(out["label_conflicts"]) == 1
+    assert out["representatives"][("A__B", "in-scope:HNSCC")]["training_eligible"] is False
+    assert out["representatives"][("A__B", "in-scope:HNSCC")]["stage_rank"] is None
     assert out["comparisons"] == []  # distinct spaces, distinct ranks untouched
+
+
+def test_pilot_assemble_orients_only_target_activity_to_canonical_order():
+    from ml.evaluation.pilot import SCOPE_STORES, assemble
+    from feature_engineering.feature_schema import FEATURE_ORDER
+
+    path = SCOPE_STORES["in-scope:NSCLC"][1]
+    pairs = [("PDCD1", "CTLA4"), ("PDCD1", "LAG3")]
+    rows = []
+    store = {}
+    for i, (left, right) in enumerate(pairs):
+        pair = "__".join(sorted((left, right)))
+        rows.append({**_mkrow(left, right, "in-scope:NSCLC", i),
+                     "source_url": f"https://source.test/{i}",
+                     "indication": f"NSCLC subgroup {i}"})
+        values = {name: float(i + 1) for name in FEATURE_ORDER}
+        values["target_activity_1"] = 10.0 + i
+        values["target_activity_2"] = 20.0 + i
+        store[pair] = {"target1": left, "target2": right,
+                       "features": values, "missing_features": [],
+                       "provenance": {"marker": i}}
+
+    out = assemble(rows, {path: store})
+    assert len(out["attached"]) == 2
+    by_pair = {row["pair"]: row for row in out["attached"]}
+    assert by_pair["CTLA4__PDCD1"]["features"][0:2] == [20.0, 10.0]
+    assert by_pair["LAG3__PDCD1"]["features"][0:2] == [21.0, 11.0]
+    assert by_pair["CTLA4__PDCD1"]["features"][2:] == [1.0] * 9
+    assert by_pair["CTLA4__PDCD1"]["clinical_target_pair_original"] == ("PDCD1", "CTLA4")
+    assert by_pair["CTLA4__PDCD1"]["feature_target_pair_original"] == ("PDCD1", "CTLA4")
+    assert by_pair["CTLA4__PDCD1"]["clinical_source_record_ids"] == ["https://source.test/0"]
+
+
+def test_same_pair_same_rank_programs_are_preserved_as_one_group():
+    from ml.evaluation.pilot import SCOPE_STORES, assemble
+
+    path = SCOPE_STORES["in-scope:NSCLC"][1]
+    pair = "PDCD1__TIGIT"
+    rows = [
+        {**_mkrow("PDCD1", "TIGIT", "in-scope:NSCLC", 1), "drug": "rilvegostomig",
+         "indication": "squamous ARTEMIDE-Lung02 NCT06692738", "source_url": "https://source.test/lung02"},
+        {**_mkrow("TIGIT", "PDCD1", "in-scope:NSCLC", 1), "drug": "rilvegostomig",
+         "indication": "non-squamous ARTEMIDE-Lung03 NCT06627647", "source_url": "https://source.test/lung03"},
+        {**_mkrow("A", "B", "in-scope:NSCLC", 2), "source_url": "https://source.test/other"},
+    ]
+    store = _mkstore(pair, "A__B")["dummy"]
+    out = assemble(rows, {path: store})
+    attached = next(row for row in out["attached"] if row["pair"] == pair)
+    assert attached["training_eligible"] is True
+    assert attached["program_count"] == 2
+    assert ["ARTEMIDE-Lung02" in p["indication"] for p in attached["clinical_programs"]] == [True, False]
+    assert attached["source_record_ids"] == ["NCT06692738", "NCT06627647"]
+    assert len(out["representatives"]) == 2  # two pair groups, three program records
+    comparison = next(c for c in out["comparisons"] if pair in (c["pair1_id"], c["pair2_id"]))
+    source_field = "source_record_id_1" if comparison["pair1_id"] == pair else "source_record_id_2"
+    assert comparison[source_field] == ["NCT06692738", "NCT06627647"]
 
 
 def test_pilot_assemble_counts_cross_rank_within_space():
@@ -230,3 +290,32 @@ def test_pilot_excludes_incomplete_indications_and_pdac_store():
     assert len(ids) == len(set(ids))
     for fold in folds:
         assert set(fold["train_pair_ids"]).isdisjoint(fold["test_pair_ids"])
+
+
+def test_conflicting_pair_is_excluded_from_fold_groups():
+    from ml.evaluation.pilot import SCOPE_STORES, assemble, grouped_evaluation_folds
+
+    path = SCOPE_STORES["in-scope:NSCLC"][1]
+    store = _mkstore("A__B", "C__D", "E__F", "G__H")["dummy"]
+    rows = [_mkrow("A", "B", "in-scope:NSCLC", 1),
+            _mkrow("B", "A", "in-scope:NSCLC", 4),
+            _mkrow("C", "D", "in-scope:NSCLC", 0),
+            _mkrow("E", "F", "in-scope:NSCLC", 2),
+            _mkrow("G", "H", "in-scope:NSCLC", 3)]
+    out = assemble(rows, {path: store})
+    assert len(out["attached"]) == 4
+    assert len(out["label_conflicts"]) == 1
+    folds = grouped_evaluation_folds(out["attached"], n_splits=3)
+    assert all("A__B" not in fold["train_pair_ids"] + fold["test_pair_ids"] for fold in folds)
+
+
+def test_clinical_stage_and_program_outcome_are_separate():
+    from ml.data.clinical_stages import development_status, stage_to_rank
+
+    assert development_status("Phase 3 discontinued (futility)") == "discontinued"
+    with pytest.raises(ValueError, match="provide development stage and discontinuation"):
+        stage_to_rank("Phase 3 discontinued (futility)")
+    assert stage_to_rank("Phase 3") == 1
+    assert development_status("Phase 3 active, recruiting") == "active"
+    assert stage_to_rank("Phase 3 active, recruiting") == 1
+    assert stage_to_rank("Phase Ib/II") == 2

@@ -12,8 +12,9 @@ STAGE_RANK: dict[str, int] = {
     "approved": 0, "nda": 0, "bla": 0,
     "phase 3": 1, "phase 2/3": 1, "phase2/3": 1,
     "phase 1": 2, "phase 2": 2, "phase1": 2, "phase2": 2,
+    "phase ib/ii": 2, "phase ib/2": 2, "phase 1b/2": 2,
     "preclinical": 3, "ind": 3, "ind application": 3,
-    "discontinued": 4, "pending": 4,
+    "pending": 4,
 }
 
 
@@ -23,6 +24,13 @@ def normalize_stage(label: str) -> str:
 
 def stage_to_rank(label: str) -> int:
     key = normalize_stage(label)
+    # Development phase and program outcome are separate fields. A mixed
+    # label must not be substring-matched to Phase 3 and silently ranked 1.
+    if "discontinu" in key or "terminated" in key or "withdrawn" in key:
+        raise ValueError(
+            f"clinical stage {label!r} includes a program outcome; provide "
+            "development stage and discontinuation outcome separately"
+        )
     # also try compact variants
     candidates = [key, key.replace(" ", "")]
     for c in candidates:
@@ -33,6 +41,16 @@ def stage_to_rank(label: str) -> int:
         if name in key:
             return rank
     raise ValueError(f"unknown clinical stage: {label!r}")
+
+
+def development_status(label: str) -> str:
+    """Extract an explicit program status without changing its phase rank."""
+    key = normalize_stage(label)
+    if any(token in key for token in ("discontinu", "terminated", "withdrawn")):
+        return "discontinued"
+    if "active" in key or "recruit" in key:
+        return "active"
+    return "unspecified"
 
 
 def process_clinical_df(

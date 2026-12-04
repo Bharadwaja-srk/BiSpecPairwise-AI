@@ -1,12 +1,21 @@
-# Model Accuracy Report (2026-10-11 — NO Docker, NO real-model fitting)
+# Model Evaluation Status
 
-> HISTORICAL (partially superseded 2026-10-17): "real accuracy not estimable"
-> below held for v2 labels. Current exploratory pilot (`docs/pilot_v3_lopo.json`,
-> v3 labels + HNSCC/HCC/NSCLC stores): pairwise-XGB 0.823, pointwise-XGB 0.813,
-> dummy 0.500 over 40 same-space held-out comparisons (9 folds, 8 scored).
-> Exploratory only — no generalization claim; PDAC rows still incomplete.
+**Current status: no current model evaluation has been performed.** The
+current pilot command reports assembly and fold feasibility only; it does not
+fit a model or calculate metrics. Current assembly has 10 complete feature
+attachments and 20 valid unequal-rank comparisons, all NSCLC. See
+[`pilot_v3_reconciliation.md`](pilot_v3_reconciliation.md).
 
-## What was actually tested
+The values in `docs/pilot_v3_lopo.json` (pairwise 0.823, pointwise 0.813,
+dummy 0.500) are preserved historical values from the 2026-10-16 pilot
+snapshot. They have not been reproduced against the current complete-only
+assembly. They are not current accuracy or performance results.
+
+The following sections preserve older historical checks for traceability;
+their stated inputs and counts should not be read as the current four-store
+assembly.
+
+## Historical checks retained
 
 1. **Evaluation protocol on synthetic fixtures** (seed 7, 16 rows / 8 pairs /
    ranks {0:3, 1:7, 2:5, 4:1}, rank-correlated signal + noise; script in temp,
@@ -23,7 +32,7 @@
    correlations −0.0643 to +0.3405 — biologically plausible spreads, validated
    ranges, no fabrication.
 
-## Accuracy verdict: NOT ESTIMABLE on real data
+## Historical accuracy verdict: NOT ESTIMABLE on real data
 
 Under the adopted indication-matched policy, HNSCC features attach only to the
 2 HNSCC clinical rows — same pair (PDCD1–CTLA4), single rank → **zero valid

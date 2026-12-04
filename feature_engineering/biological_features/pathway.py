@@ -1,12 +1,15 @@
 """Pathway / mechanism features (Zhang et al. 2024).
 
-Score = co-occurrence frequency of the gene pair within shared KEGG + GO
-pathways. Memberships are NEVER fabricated: load from GMT/CSV adapters.
-Empty / unknown genes -> 0 with no error.
+The score is generic over the pathway sets supplied through GMT/CSV adapters.
+The current feature stores record a KEGG GMT; no GO resource or GO-specific
+loader is configured. Memberships are never fabricated. A loaded resource
+with no pair overlap yields zero; missing resources are recorded separately.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
+from pathlib import Path
 from typing import Dict, Set
 
 
@@ -19,6 +22,37 @@ def load_gmt(path: str) -> Dict[str, Set[str]]:
             if len(parts) >= 3:
                 pathways[parts[0]] = set(parts[2:])
     return pathways
+
+
+def pathway_resource_provenance(path: str | None, pathways: Dict[str, Set[str]] | None) -> dict:
+    """Describe the actual GMT source; no source is distinct from zero overlap."""
+    if path is None or not str(path).strip():
+        return {
+            "status": "unavailable",
+            "format": None,
+            "path": None,
+            "pathway_count": 0,
+            "gene_count": 0,
+            "sha256": None,
+            "reason": "no pathway resource was supplied; zero values are fallback placeholders",
+        }
+    resource = Path(path)
+    if not resource.is_file():
+        raise FileNotFoundError(f"pathway GMT resource does not exist: {resource}")
+    if not pathways:
+        raise ValueError(f"pathway GMT resource contains no valid pathway records: {resource}")
+    genes = set().union(*pathways.values()) if pathways else set()
+    digest = hashlib.sha256(resource.read_bytes()).hexdigest()
+    return {
+        "status": "loaded",
+        "format": "GMT",
+        "path": str(resource),
+        "resource_id": resource.name,
+        "pathway_count": len(pathways),
+        "gene_count": len(genes),
+        "sha256": digest,
+        "reason": None,
+    }
 
 
 def load_csv_membership(path: str, pathway_col: str = "pathway",

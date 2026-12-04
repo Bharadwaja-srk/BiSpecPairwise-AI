@@ -6,6 +6,8 @@ everything below runs locally with fakes and asserts the no-silent-fallback
 behavior.
 """
 import os
+import sys
+import types
 
 import pytest
 
@@ -202,3 +204,80 @@ def test_generate_report_contract_fields():
     fields = set(GenerateRequest.model_fields)
     assert {"target1", "target2", "prediction", "features",
             "feature_importance", "discretized_features"} <= fields
+
+
+def test_sentence_transformer_uses_pinned_cpu_low_memory_settings(monkeypatch):
+    from rag.embeddings.embedder import get_embedder
+
+    calls = {}
+
+    class FakeSentenceTransformer:
+        def __init__(self, model_id, **kwargs):
+            calls["model_id"] = model_id
+            calls["kwargs"] = kwargs
+
+        def get_sentence_embedding_dimension(self):
+            return 768
+
+        def encode(self, text, *, normalize_embeddings):
+            calls["normalize_embeddings"] = normalize_embeddings
+            return [0.25] * 768
+
+    monkeypatch.setitem(
+        sys.modules,
+        "sentence_transformers",
+        types.ModuleType("sentence_transformers"),
+    )
+    sys.modules["sentence_transformers"].SentenceTransformer = FakeSentenceTransformer
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "sentence-transformers")
+    monkeypatch.setenv("EMBEDDING_MODEL", "NeuML/pubmedbert-base-embeddings")
+    monkeypatch.setenv("EMBEDDING_REVISION", "b79526d6ef3645e0df4530322e266f24c829f5ef")
+    monkeypatch.setenv("EMBEDDING_DIM", "768")
+
+    embedder = get_embedder()
+
+    assert calls["model_id"] == "NeuML/pubmedbert-base-embeddings"
+    assert calls["kwargs"] == {
+        "revision": "b79526d6ef3645e0df4530322e266f24c829f5ef",
+        "device": "cpu",
+        "model_kwargs": {"low_cpu_mem_usage": False},
+    }
+    assert len(embedder.embed("biomedical query")) == 768
+    assert calls["normalize_embeddings"] is True
+    assert embedder.provenance() == {
+        "provider": "sentence-transformers",
+        "model_id": "NeuML/pubmedbert-base-embeddings",
+        "revision": "b79526d6ef3645e0df4530322e266f24c829f5ef",
+        "dim": 768,
+    }
+
+
+def test_sentence_transformer_still_rejects_dimension_mismatch(monkeypatch):
+    from rag.embeddings.embedder import EmbeddingConfigError, SentenceTransformerEmbedder
+
+    calls = {}
+
+    class FakeSentenceTransformer:
+        def __init__(self, model_id, **kwargs):
+            calls["model_id"] = model_id
+            calls["kwargs"] = kwargs
+
+        def get_sentence_embedding_dimension(self):
+            return 384
+
+    module = types.ModuleType("sentence_transformers")
+    module.SentenceTransformer = FakeSentenceTransformer
+    monkeypatch.setitem(sys.modules, "sentence_transformers", module)
+
+    with pytest.raises(EmbeddingConfigError, match="model=384 expected=768"):
+        SentenceTransformerEmbedder(
+            model_id="NeuML/pubmedbert-base-embeddings",
+            revision="b79526d6ef3645e0df4530322e266f24c829f5ef",
+            expected_dim=768,
+        )
+
+    assert calls["kwargs"] == {
+        "revision": "b79526d6ef3645e0df4530322e266f24c829f5ef",
+        "device": "cpu",
+        "model_kwargs": {"low_cpu_mem_usage": False},
+    }

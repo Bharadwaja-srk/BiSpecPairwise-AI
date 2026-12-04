@@ -66,12 +66,29 @@ def read_barcodes(tar_path: str, sample: str) -> list[str]:
 
 
 def read_genes(tar_path: str, sample: str) -> list[str]:
+    return [row["gene_id"] for row in read_feature_table(tar_path, sample)]
+
+
+def read_feature_table(tar_path: str, sample: str) -> list[dict[str, str]]:
+    """Read original 10x feature IDs, symbols, and feature types."""
     for s, kinds in list_10x_samples(tar_path)["complete"]:
         if s == sample:
             t, f = _open_member(tar_path, kinds["features.tsv.gz"])
             try:
                 with gzip.open(f, "rt") as g:
-                    return [line.split("\t")[0].strip() for line in g if line.strip()]
+                    rows = []
+                    for line in g:
+                        fields = line.rstrip("\r\n").split("\t")
+                        if not fields or not fields[0].strip():
+                            continue
+                        if len(fields) < 2 or not fields[1].strip():
+                            raise ValueError(f"sample {sample}: feature row has no gene symbol")
+                        rows.append({
+                            "gene_id": fields[0].strip(),
+                            "gene_symbol": fields[1].strip(),
+                            "feature_type": fields[2].strip() if len(fields) > 2 else "Gene Expression",
+                        })
+                    return rows
             finally:
                 t.close()
     raise KeyError(f"sample not complete: {sample}")
@@ -90,6 +107,27 @@ def read_matrix(tar_path: str, sample: str):
                 with gzip.open(f, "rb") as g:
                     buf = io.BytesIO(g.read())
                 return scipy.io.mmread(buf).tocsr()
+            finally:
+                t.close()
+    raise KeyError(f"sample not complete: {sample}")
+
+
+def read_matrix_shape(tar_path: str, sample: str) -> tuple[int, int, int]:
+    """Read MatrixMarket gene/cell/nonzero counts without loading matrix values."""
+    for s, kinds in list_10x_samples(tar_path)["complete"]:
+        if s == sample:
+            t, f = _open_member(tar_path, kinds["matrix.mtx.gz"])
+            try:
+                with gzip.open(f, "rt") as g:
+                    next(g, None)  # MatrixMarket format declaration
+                    for line in g:
+                        if line.startswith("%") or not line.strip():
+                            continue
+                        fields = line.split()
+                        if len(fields) < 3:
+                            raise ValueError(f"sample {sample}: invalid MatrixMarket dimension header")
+                        return int(fields[0]), int(fields[1]), int(fields[2])
+                raise ValueError(f"sample {sample}: MatrixMarket dimension header is missing")
             finally:
                 t.close()
     raise KeyError(f"sample not complete: {sample}")
@@ -154,4 +192,5 @@ def to_anndata(matrices: list, sample_names: list, gene_names: list | None = Non
 
 
 __all__ = ["SUFFIXES", "list_10x_samples", "read_barcodes", "read_genes",
-           "read_matrix", "accumulate_batches", "ensure_float32_csr", "to_anndata"]
+           "read_feature_table", "read_matrix", "read_matrix_shape", "accumulate_batches",
+           "ensure_float32_csr", "to_anndata"]

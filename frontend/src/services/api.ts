@@ -1,7 +1,7 @@
 export const INDICATIONS = ['HCC', 'HNSCC', 'NSCLC', 'PDAC'] as const
 
 export type Indication = (typeof INDICATIONS)[number]
-export type StoreStatus = 'complete' | 'incomplete' | 'unavailable'
+export type StoreStatus = 'complete' | 'incomplete' | 'review_required' | 'unavailable'
 
 export interface FeatureStoreState {
   available: boolean
@@ -12,12 +12,131 @@ export interface FeatureStoreState {
   complete_rows?: number
   incomplete_rows?: number
   missing_features?: string[]
+  provenance_status?: string
+  population_annotation_status?: string | null
+  pbl_exclusion_status?: string | null
+  pathway_source_status_counts?: Record<string, number>
+  provenance?: {
+    status?: string
+    lineage_status?: string
+    feature_source?: string | null
+    canonical_preprocessing_artifact?: string
+    normal_split_audit?: Record<string, unknown>
+    population_annotation_status?: string
+    population_annotation_reason?: string
+    pbl_exclusion_status?: string
+    pbl_exclusion_reason?: string
+    review_reasons?: string[]
+  }
   error?: { code: string; message: string }
 }
 
 export interface FeatureStoresResponse {
   feature_order: string[]
   stores: Record<Indication, FeatureStoreState>
+}
+
+export interface DatasetMetadata {
+  indication: Indication
+  dataset_id: string
+  name: string
+  description: string
+  status: 'available' | 'incomplete' | 'unavailable'
+  dataset_file: string
+  dataset_available: boolean
+  metadata_source: string | null
+  processing_status_source: string | null
+  metadata_available: boolean
+  metrics: Record<string, number | string>
+  processing_stages: Record<string, 'completed' | 'pending' | 'unavailable' | 'unverified'>
+  feature_store: {
+    status: StoreStatus
+    available: boolean
+    row_count: number
+    complete_rows: number
+    incomplete_rows: number
+    missing_features: string[]
+    provenance?: FeatureStoreState['provenance']
+    provenance_status?: string
+    population_annotation_status?: string | null
+    pbl_exclusion_status?: string | null
+    pathway_source_status_counts?: Record<string, number>
+    error?: { code: string; message: string } | null
+  }
+  preprocessing_readiness?: {
+    status: string
+    source_matrix: {
+      archive: string
+      archive_available: boolean
+      active_hvg_checkpoint: string
+      active_hvg_checkpoint_available: boolean
+      complete_sample_triplets: number
+      gene_rows_per_sample: number
+      unique_gene_ids: number
+      feature_tables_identical_across_samples: boolean
+      counts_scanned_for_nonzero_target_expression: boolean
+      note: string
+    }
+    target_genes: {
+      target_universe: string
+      required_target_count: number
+      source_feature_symbol_coverage: number
+      source_feature_coverage_status: string
+      current_2000_hvg_checkpoint_retained: number
+      current_2000_hvg_checkpoint_not_retained: number
+      pdac_clinical_target_count: number
+      pdac_clinical_targets_in_current_hvg: number
+      pdac_clinical_targets_not_in_current_hvg: number
+      clinical_target_genes: string[]
+    }
+    pathway_resource: {
+      resource: string
+      pathway_count: number
+      full_target_universe_coverage: number
+      full_target_universe_count: number
+      pdac_clinical_target_coverage: number
+      pdac_clinical_target_count: number
+      go_resource_configured: boolean
+      values_generated: boolean
+    }
+    embedding_resource: {
+      resource: string
+      full_target_universe_coverage: number
+      full_target_universe_count: number
+      missing_symbols: string[]
+      pdac_clinical_target_coverage: number
+      pdac_clinical_target_count: number
+      values_generated: boolean
+    }
+    feature_readiness: Record<string, { status: string; missing_inputs: string[]; resource_coverage?: string }>
+    sample_metadata: {
+      status: string
+      sample_ids_present: number
+      sample_ids_classified_locally: number
+      required_fields: string[]
+      reason: string
+      recommended_policy: string
+      policy_enforced: boolean
+    }
+    cell_annotations: { status: string; reason: string }
+    normal_reference: { status: string; reason: string; safety_score_status: string }
+    feature_store: { status: string; code: string; message: string }
+    next_dependencies: string[]
+  }
+}
+
+export interface DatasetSampleMetadata {
+  indication: 'NSCLC' | 'HCC'
+  record_label: 'sample' | 'specimen'
+  identifier_label: string
+  metadata_label: string
+  records: Array<{ identifier: string; metadata: string | null }>
+  record_count: number
+  /** HCC patient count; null when patient count is not provided for the indication. */
+  unique_patient_count: number | null
+  missing_identifier_rows: number
+  missing_metadata_count: number
+  status: 'complete' | 'incomplete'
 }
 
 export interface AnalysisRequest {
@@ -102,9 +221,11 @@ export interface ResearchResponse {
   cancer_type?: string | null
   target_pair?: { target1: string; target2: string } | null
   evidence_summary?: string
+  clinical_evidence?: string
   biological_rationale?: string
   cancer_relevance?: string
   mechanism?: string
+  safety_considerations?: string
   ml_prediction_interpretation?: string | null
   supporting_sources: ResearchSource[]
   claims_and_citations: ResearchClaim[]
@@ -114,6 +235,7 @@ export interface ResearchResponse {
   provider?: string
   model?: string
   generation_metadata: Record<string, unknown>
+  citation_validation?: Record<string, unknown> | null
   is_test_fixture?: boolean
   prediction_information?: Record<string, unknown> | null
   persistence: 'persisted'
@@ -230,6 +352,24 @@ async function request<T>(path: string, init?: RequestInit, baseUrl?: string): P
 
 export function getFeatureStores(baseUrl?: string): Promise<FeatureStoresResponse> {
   return request<FeatureStoresResponse>('/features/stores', undefined, baseUrl)
+}
+
+export function getDatasetMetadata(indication: Indication, baseUrl?: string): Promise<DatasetMetadata> {
+  return request<DatasetMetadata>(`/datasets/${encodeURIComponent(indication)}`, undefined, baseUrl)
+}
+
+export function getDatasetSampleMetadata(
+  indication: 'NSCLC' | 'HCC',
+  baseUrl?: string,
+): Promise<DatasetSampleMetadata> {
+  return request<DatasetSampleMetadata>(`/datasets/${encodeURIComponent(indication)}/samples`, undefined, baseUrl)
+}
+
+export function selectDatasetMetadata(
+  indication: Indication,
+  metadata: DatasetMetadata | null,
+): DatasetMetadata | null {
+  return metadata?.indication === indication ? metadata : null
 }
 
 export function getIndicationAvailability(

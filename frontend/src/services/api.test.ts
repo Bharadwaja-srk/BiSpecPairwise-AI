@@ -4,15 +4,19 @@ import {
   analyzeTargetPair,
   ApiError,
   getFeatureStores,
+  getDatasetMetadata,
+  getDatasetSampleMetadata,
   getAnalysisReport,
   getResearchReports,
   getSavedResearchReport,
   getIndicationAvailability,
   isTestFixture,
   rankTargetPairs,
+  selectDatasetMetadata,
   researchQuery,
   type FeatureStoresResponse,
 } from './api.ts'
+import { buildResearchReportDisplay, classifyResearchClaim } from './researchReportDisplay.ts'
 
 const originalFetch = globalThis.fetch
 
@@ -53,6 +57,109 @@ test('feature store API returns all four indication availability states', async 
   assert.equal(getIndicationAvailability(actual, 'PDAC')?.error?.code, 'feature_store_unavailable')
 })
 
+test('dataset metadata requests and selected-page mapping stay indication-specific', async () => {
+  const metrics = { NSCLC: 208505, PDAC: 200000, HNSCC: 143441, HCC: 73589 } as const
+  for (const indication of ['NSCLC', 'PDAC', 'HNSCC', 'HCC'] as const) {
+    globalThis.fetch = async (input) => {
+      assert.equal(String(input), `http://backend/api/datasets/${indication}`)
+      return jsonResponse({
+        indication,
+        dataset_id: `GSE-${indication}`,
+        name: `${indication} dataset`,
+        description: `${indication} description`,
+        status: 'available',
+        dataset_file: `data/${indication}.h5ad`,
+        dataset_available: true,
+        metadata_source: `data/${indication}.json`,
+        processing_status_source: `data/${indication}.json`,
+        metadata_available: true,
+        metrics: { cell_count: metrics[indication] },
+        processing_stages: {},
+        feature_store: { status: 'complete', available: true, row_count: 1, complete_rows: 1, incomplete_rows: 0, missing_features: [] },
+        ...(indication === 'PDAC' ? {
+          preprocessing_readiness: {
+            status: 'incomplete',
+            source_matrix: { archive: 'data/raw/GSE205013_RAW.tar', archive_available: true, complete_sample_triplets: 27, gene_rows_per_sample: 36601, unique_gene_ids: 36601, feature_tables_identical_across_samples: true, counts_scanned_for_nonzero_target_expression: false, note: 'metadata only' },
+            target_genes: { target_universe: 'docs/target_universe/target_universe_draft_v3.csv', required_target_count: 64, source_feature_symbol_coverage: 64, source_feature_coverage_status: 'mapped', current_2000_hvg_checkpoint_retained: 22, current_2000_hvg_checkpoint_not_retained: 42, pdac_clinical_target_count: 5, pdac_clinical_targets_in_current_hvg: 1, pdac_clinical_targets_not_in_current_hvg: 4, clinical_target_genes: ['CD274', 'CTLA4', 'ERBB2', 'ERBB3', 'PDCD1'] },
+            sample_metadata: { status: 'missing_local_manifest', sample_ids_present: 27, sample_ids_classified_locally: 0, required_fields: [], reason: 'classification missing', recommended_policy: 'primary_pre_treatment', policy_enforced: false },
+            cell_annotations: { status: 'review_required', reason: 'no verified annotations' },
+            normal_reference: { status: 'unavailable', reason: 'missing', safety_score_status: 'unavailable' },
+            feature_store: { status: 'unavailable', code: 'feature_store_unavailable', message: 'No PDAC store.' },
+            next_dependencies: [],
+          },
+        } : {}),
+      })
+    }
+    const metadata = await getDatasetMetadata(indication, 'http://backend/api')
+    assert.equal(metadata.indication, indication)
+    assert.equal(selectDatasetMetadata(indication, metadata)?.metrics.cell_count, metrics[indication])
+    assert.equal(selectDatasetMetadata('NSCLC', metadata)?.indication, indication === 'NSCLC' ? 'NSCLC' : undefined)
+    if (indication === 'PDAC') {
+      assert.equal(metadata.preprocessing_readiness?.target_genes.source_feature_symbol_coverage, 64)
+      assert.equal(metadata.preprocessing_readiness?.sample_metadata.status, 'missing_local_manifest')
+    }
+  }
+})
+
+test('selected dataset mapping never reuses metadata from the previous indication', () => {
+  const stale = {
+    indication: 'PDAC' as const,
+    dataset_id: 'GSE205013',
+    name: 'PDAC dataset',
+    description: 'Pancreatic dataset',
+    status: 'available' as const,
+    dataset_file: 'data/pdac_200k.h5ad',
+    dataset_available: true,
+    metadata_source: 'data/pdac.json',
+    processing_status_source: 'data/pdac.json',
+    metadata_available: true,
+    metrics: { cell_count: 200000, sample_count: 27 },
+    processing_stages: {},
+    feature_store: { status: 'unavailable' as const, available: false, row_count: 0, complete_rows: 0, incomplete_rows: 0, missing_features: [] },
+  }
+  for (const indication of ['NSCLC', 'HNSCC', 'HCC'] as const) {
+    assert.equal(selectDatasetMetadata(indication, stale), null)
+  }
+})
+
+test('sample metadata API preserves NSCLC sample origins and HCC specimen-patient mapping', async () => {
+  const fixtures = {
+    NSCLC: {
+      indication: 'NSCLC', record_label: 'sample', identifier_label: 'Sample ID', metadata_label: 'Sample origin',
+      records: [{ identifier: 'sample-1', metadata: 'primary tumor' }], record_count: 58,
+      unique_patient_count: null, missing_identifier_rows: 0, missing_metadata_count: 0, status: 'complete',
+    },
+    HCC: {
+      indication: 'HCC', record_label: 'specimen', identifier_label: 'Specimen ID', metadata_label: 'Patient ID',
+      records: [{ identifier: 'section-1', metadata: 'patient-1' }], record_count: 58,
+      unique_patient_count: 58, missing_identifier_rows: 0, missing_metadata_count: 0, status: 'complete',
+    },
+  } as const
+  for (const indication of ['NSCLC', 'HCC'] as const) {
+    globalThis.fetch = async (input) => {
+      assert.equal(String(input), `http://backend/api/datasets/${indication}/samples`)
+      return jsonResponse(fixtures[indication])
+    }
+    const response = await getDatasetSampleMetadata(indication, 'http://backend/api')
+    assert.equal(response.record_count, 58)
+    assert.equal(response.records[0].metadata, indication === 'NSCLC' ? 'primary tumor' : 'patient-1')
+    assert.equal(response.record_label, indication === 'NSCLC' ? 'sample' : 'specimen')
+    assert.equal(response.unique_patient_count, indication === 'HCC' ? 58 : null)
+  }
+})
+
+test('sample metadata API exposes backend errors without hiding their code', async () => {
+  globalThis.fetch = async () => jsonResponse({
+    error: { code: 'sample_metadata_unavailable', message: 'Dataset file is unavailable.' },
+  }, 503)
+  await assert.rejects(
+    getDatasetSampleMetadata('HCC', 'http://backend/api'),
+    (error: unknown) => error instanceof ApiError
+      && error.code === 'sample_metadata_unavailable'
+      && error.status === 503,
+  )
+})
+
 test('analysis posts the backend schema and preserves cancer_type', async () => {
   const payload = { target1: 'CD274', target2: 'CTLA4', cancer_type: 'NSCLC' as const, top_k: 5 }
   globalThis.fetch = async (input, init) => {
@@ -89,20 +196,22 @@ test('analysis errors preserve model and feature readiness codes', async () => {
 })
 
 test('ranking uses repeated candidate query values and keeps indication', async () => {
-  globalThis.fetch = async (input) => {
-    const url = new URL(String(input), 'http://frontend')
-    assert.equal(url.pathname, '/api/ranking')
-    assert.deepEqual(url.searchParams.getAll('candidate'), ['CD274:CTLA4', 'PDCD1:CTLA4'])
-    assert.equal(url.searchParams.get('indication'), 'HCC')
-    assert.equal(url.searchParams.get('top_k'), '2')
-    return jsonResponse({ items: [], total: 0, source: 'caller-supplied' })
+  for (const indication of ['NSCLC', 'PDAC', 'HNSCC', 'HCC'] as const) {
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input), 'http://frontend')
+      assert.equal(url.pathname, '/api/ranking')
+      assert.deepEqual(url.searchParams.getAll('candidate'), ['CD274:CTLA4', 'PDCD1:CTLA4'])
+      assert.equal(url.searchParams.get('indication'), indication)
+      assert.equal(url.searchParams.get('top_k'), '2')
+      return jsonResponse({ items: [], total: 0, source: 'caller-supplied' })
+    }
+    const result = await rankTargetPairs([
+      { target1: 'CD274', target2: 'CTLA4' },
+      { target1: 'PDCD1', target2: 'CTLA4' },
+    ], indication, 2, '/api')
+    assert.equal(result.total, 0)
+    assert.deepEqual(result.items, [])
   }
-  const result = await rankTargetPairs([
-    { target1: 'CD274', target2: 'CTLA4' },
-    { target1: 'PDCD1', target2: 'CTLA4' },
-  ], 'HCC', 2, '/api')
-  assert.equal(result.total, 0)
-  assert.deepEqual(result.items, [])
 })
 
 test('ranking exposes backend incomplete-store error details', async () => {
@@ -116,6 +225,30 @@ test('ranking exposes backend incomplete-store error details', async () => {
       && error.code === 'features_incomplete'
       && error.status === 503,
   )
+})
+
+test('ranking keeps the backend readiness error scoped to the requested indication', async () => {
+  const cases = [
+    { indication: 'NSCLC', code: 'model_unavailable', message: 'model artifact not found' },
+    { indication: 'PDAC', code: 'feature_store_unavailable', message: 'PDAC feature store is unavailable' },
+    { indication: 'HNSCC', code: 'features_incomplete', message: 'HNSCC feature data are incomplete' },
+  ] as const
+  for (const item of cases) {
+    globalThis.fetch = async (input) => {
+      assert.equal(new URL(String(input), 'http://frontend').searchParams.get('indication'), item.indication)
+      return jsonResponse({
+        error: { code: item.code, message: item.message, indication: item.indication },
+        status_code: 503,
+      }, 503)
+    }
+    await assert.rejects(
+      rankTargetPairs([{ target1: 'CD274', target2: 'CTLA4' }], item.indication, 1, '/api'),
+      (error: unknown) => error instanceof ApiError
+        && error.code === item.code
+        && error.status === 503
+        && (error.details as { indication?: string }).indication === item.indication,
+    )
+  }
 })
 
 test('backend connection failures become a useful api_unavailable error', async () => {
@@ -162,10 +295,10 @@ test('research API exposes validation, RAG, LLM and timeout errors without fallb
 
 test('research report history lists saved items and handles store errors', async () => {
   globalThis.fetch = async (input) => {
-    assert.equal(String(input), '/api/research-reports?limit=25&offset=0')
-    return jsonResponse({ items: [{ report_id: 'r-1', query: 'question', cancer_type: 'HCC', created_at: '2026-12-03T10:00:00Z', is_test_fixture: true, provider: 'mock', model: 'mock-llm', source_count: 0 }], limit: 25, offset: 0 })
+    assert.equal(String(input), '/api/research-reports?limit=5&offset=0')
+    return jsonResponse({ items: [{ report_id: 'r-1', query: 'question', cancer_type: 'HCC', created_at: '2026-12-03T10:00:00Z', is_test_fixture: true, provider: 'mock', model: 'mock-llm', source_count: 0 }], limit: 5, offset: 0 })
   }
-  const history = await getResearchReports(25, 0, '/api')
+  const history = await getResearchReports(5, 0, '/api')
   assert.equal(history.items[0].report_id, 'r-1')
   assert.equal(history.items[0].is_test_fixture, true)
   globalThis.fetch = async (input) => {
@@ -180,6 +313,74 @@ test('research report history lists saved items and handles store errors', async
     await assert.rejects(getSavedResearchReport('missing-id', '/api'),
       (error: unknown) => error instanceof ApiError && error.status === status && error.code === detail)
   }
+})
+
+test('saved HCC research report ID is requested through the detail endpoint', async () => {
+  const reportId = 'e0f9abfe-8620-4364-b35e-a5cbb79fd719'
+  globalThis.fetch = async (input) => {
+    assert.equal(String(input), `/api/research-reports/${reportId}`)
+    return jsonResponse({
+      report_id: reportId, query: 'CD274 + CTLA4', cancer_type: 'HCC', created_at: '2026-12-03T10:00:00Z',
+      is_test_fixture: false, provider: 'ollama', model: 'qwen3:8b', supporting_sources: [],
+      citation_validation: { status: 'warnings' },
+      report: { report_id: reportId, query: 'CD274 + CTLA4', cancer_type: 'HCC', target_pair: { target1: 'CD274', target2: 'CTLA4' },
+        final_summary: 'Persisted report', supporting_sources: [], claims_and_citations: [], limitations: [],
+        generation_metadata: {}, is_test_fixture: false, persistence: 'persisted', created_at: '2026-12-03T10:00:00Z' },
+    })
+  }
+  const saved = await getSavedResearchReport(reportId, '/api')
+  assert.equal(saved.report_id, reportId)
+  assert.equal(saved.report.target_pair?.target2, 'CTLA4')
+})
+
+test('research report display includes report sections, source links and validation warnings', () => {
+  const view = buildResearchReportDisplay({
+    report_id: 'r-1', query: 'CD274 + CTLA4', cancer_type: 'HCC',
+    target_pair: { target1: 'CD274', target2: 'CTLA4' },
+    final_summary: 'Executive summary.', evidence_summary: 'Supporting evidence.',
+    biological_rationale: 'Biology.', mechanism: 'Mechanism.', clinical_evidence: 'Clinical evidence.',
+    safety_considerations: 'Safety notes.', limitations: ['Study limitation.'],
+    supporting_sources: [{ source_id: 'PMID:1', source_title: 'Study title', source_type: 'paper', source_url: 'https://example.org/study', snippet: 'A source snippet.' }],
+    claims_and_citations: [
+      { claim_id: 'c1', claim: 'Supported evidence claim.', nature: 'evidence', support_status: 'verified', source_ids: ['PMID:1'] },
+      { claim_id: 'c2', claim: 'A quote mismatch.', nature: 'evidence', support_status: 'quote_mismatch', support_detail: 'Returned quote does not match.' },
+      { claim_id: 'c3', claim: 'Possible explanation.', nature: 'hypothesis', support_status: 'unsupported' },
+    ],
+    provider: 'ollama', model: 'qwen3:8b', generation_metadata: {},
+    citation_validation: { status: 'warnings', warnings: ['One quote mismatch.'] },
+    ml_prediction_interpretation: null, prediction_information: null,
+  })
+  assert.equal(view.query, 'CD274 + CTLA4')
+  assert.equal(view.indication, 'HCC')
+  assert.equal(view.targetPair?.target1, 'CD274')
+  assert.equal(view.provider, 'ollama')
+  assert.equal(view.model, 'qwen3:8b')
+  assert.deepEqual(view.sections.map(({ title }) => title), [
+    'Executive summary', 'Supporting evidence', 'Biological rationale', 'Mechanism', 'Clinical evidence', 'Safety considerations',
+  ])
+  assert.equal(view.sources[0].source_url, 'https://example.org/study')
+  assert.equal(view.citationWarning, true)
+  assert.ok(view.citationWarningDetails.some((message) => message.includes('quote mismatch')))
+  assert.ok(view.citationWarningDetails.some((message) => message.includes('does not match')))
+  assert.equal(view.claims[0].validation_label, 'Verified claim')
+  assert.equal(view.claims[1].validation_state, 'unverified')
+  assert.match(view.claims[1].validation_label, /quote mismatch/i)
+  assert.equal(view.claims[2].validation_state, 'hypothesis')
+  assert.equal(view.hasMlPrediction, false)
+})
+
+test('research report display never exposes a partial ML prediction as complete', () => {
+  const base = {
+    report_id: 'r-1', query: 'question', final_summary: 'summary', supporting_sources: [],
+    claims_and_citations: [], limitations: [], generation_metadata: {},
+  }
+  for (const report of [
+    { ...base, ml_prediction_interpretation: 'interpretation', prediction_information: null },
+    { ...base, ml_prediction_interpretation: null, prediction_information: { score: 0.5 } },
+  ]) {
+    assert.equal(buildResearchReportDisplay(report).hasMlPrediction, false)
+  }
+  assert.equal(classifyResearchClaim({ claim: 'Inference', nature: 'inference' }).validation_state, 'inference')
 })
 
 test('ML analysis-report lookup remains on the existing analysis ID endpoint', async () => {

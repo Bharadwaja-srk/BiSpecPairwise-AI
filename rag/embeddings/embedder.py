@@ -85,7 +85,12 @@ class SentenceTransformerEmbedder(EmbeddingModel):
                 "refusing to fall back to hashing embeddings."
             ) from e
         try:
-            self._model = SentenceTransformer(model_id, revision=revision)
+            self._model = SentenceTransformer(
+                model_id,
+                revision=revision,
+                device="cpu",
+                model_kwargs={"low_cpu_mem_usage": False},
+            )
         except Exception as e:
             raise EmbeddingConfigError(
                 f"failed to load embedding model {model_id}@{revision}: "
