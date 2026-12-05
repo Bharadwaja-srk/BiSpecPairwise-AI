@@ -56,6 +56,12 @@ const PROCESSING_LABELS: Record<string, string> = {
   clustering: 'Clustering',
 }
 
+function datasetCheckpointMessage(dataset: DatasetMetadata | null) {
+  if (dataset?.dataset_file_status === 'lfs_pointer') return 'The checkpoint is tracked in Git LFS and needs to be downloaded.'
+  if (dataset?.dataset_file_status === 'unreadable') return 'The backend could not read the checkpoint.'
+  return 'The processed checkpoint is missing from this installation.'
+}
+
 function statusLabel(status: string): string {
   return ({ completed: 'Completed', complete: 'Complete', pending: 'Pending', incomplete: 'Incomplete', unavailable: 'Unavailable', unverified: 'Unverified', review_required: 'Review required', available: 'Available' } as Record<string, string>)[status] ?? 'Unverified'
 }
@@ -358,6 +364,10 @@ function DatasetExplorer({ indication, metadata, loading, error, sampleMetadata,
         })}
       </section>}
 
+      {current?.metadata_available && !current.dataset_available && (
+        <p className="panel">The counts above come from the saved processing report. {datasetCheckpointMessage(current)}</p>
+      )}
+
       {(indication === 'NSCLC' || indication === 'HCC') && (
         <section className="panel dataset-file-panel" aria-label={`${indication} sample metadata`}>
           <div className="panel-kicker">VERIFIED SAMPLE METADATA</div>
@@ -393,7 +403,7 @@ function DatasetExplorer({ indication, metadata, loading, error, sampleMetadata,
             <strong>{current.dataset_file.split('/').at(-1)}</strong>
             <span>{current.dataset_file}</span>
           </div>
-        </div> : <p>Dataset file unavailable.</p>}
+        </div> : <p>{current ? datasetCheckpointMessage(current) : 'Dataset file unavailable.'}</p>}
 
         <div className="status-row"><span>Dataset status</span><strong>{current ? statusLabel(current.status) : 'Unavailable'}</strong></div>
         <div className="status-row"><span>Feature store</span><strong>{current ? `${statusLabel(current.feature_store.status)} · ${current.feature_store.complete_rows}/${current.feature_store.row_count} complete rows` : 'Unavailable'}</strong></div>
@@ -643,7 +653,7 @@ function App() {
                 <div className="metric-card">
                   <div className="metric-top"><span>SELECTED DATASET CELLS</span><div className="metric-icon cyan"><Database size={18} /></div></div>
                   <div className="metric-value">{datasetMetric('cell_count')}</div>
-                  <div className="metric-foot">{selectedDataset?.dataset_id ?? 'Dataset metadata unavailable'}</div>
+                  <div className="metric-foot">{selectedDataset?.metadata_available ? `Processing report · ${selectedDataset.dataset_id}` : 'No processing report in this installation'}</div>
                 </div>
                 <div className="metric-card">
                   <div className="metric-top"><span>GENES / HVGs</span><div className="metric-icon purple"><Dna size={18} /></div></div>

@@ -254,15 +254,28 @@ def _processing_stages(indication: str, metadata: dict[str, Any]) -> dict[str, s
     return stages
 
 
+def _dataset_file_status(path: Path) -> str:
+    """Check the checkpoint without loading a matrix into the metadata endpoint."""
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(128)
+    except FileNotFoundError:
+        return "missing"
+    except OSError:
+        return "unreadable"
+    if header.startswith(b"version https://git-lfs.github.com/spec/v1"):
+        return "lfs_pointer"
+    return "present"
+
+
 def _pdac_preprocessing_readiness() -> dict[str, Any]:
     readiness = copy.deepcopy(PDAC_READINESS)
     readiness["source_matrix"]["archive_available"] = (
         PROJECT_ROOT / readiness["source_matrix"]["archive"]
     ).is_file()
     readiness["source_matrix"]["active_hvg_checkpoint"] = "data/processed/experiments/pdac_200k.h5ad"
-    readiness["source_matrix"]["active_hvg_checkpoint_available"] = (
-        PROJECT_ROOT / readiness["source_matrix"]["active_hvg_checkpoint"]
-    ).is_file()
+    checkpoint = PROJECT_ROOT / readiness["source_matrix"]["active_hvg_checkpoint"]
+    readiness["source_matrix"]["active_hvg_checkpoint_available"] = _dataset_file_status(checkpoint) == "present"
     return readiness
 
 
@@ -273,7 +286,8 @@ def get_dataset_metadata(indication: str) -> dict[str, Any]:
     config = DATASETS[normalized]
     dataset_path = PROJECT_ROOT / config["dataset_file"]
     metadata = _read_json(config["metadata_file"])
-    dataset_available = dataset_path.is_file()
+    dataset_file_status = _dataset_file_status(dataset_path)
+    dataset_available = dataset_file_status == "present"
     metadata_available = metadata is not None
     status = "unavailable" if not dataset_available else "available" if metadata_available else "incomplete"
 
@@ -287,6 +301,7 @@ def get_dataset_metadata(indication: str) -> dict[str, Any]:
         "status": status,
         "dataset_file": config["dataset_file"],
         "dataset_available": dataset_available,
+        "dataset_file_status": dataset_file_status,
         "metadata_source": config["metadata_file"] if metadata_available else None,
         "processing_status_source": (
             "docs/dataset_inventory.md" if normalized == "PDAC" and metadata_available
@@ -321,9 +336,15 @@ def get_dataset_samples(indication: str) -> dict[str, Any]:
         )
 
     path = PROJECT_ROOT / config["dataset_file"]
-    if not path.is_file():
+    file_status = _dataset_file_status(path)
+    if file_status != "present":
+        message = (
+            f"Download the Git LFS checkpoint for {normalized} before opening sample metadata."
+            if file_status == "lfs_pointer"
+            else f"Dataset file for {normalized} sample metadata is unavailable."
+        )
         raise FeatureStoreError(
-            f"Dataset file for {normalized} sample metadata is unavailable.",
+            message,
             "sample_metadata_unavailable",
             503,
         )

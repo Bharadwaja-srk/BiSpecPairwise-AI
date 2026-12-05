@@ -288,3 +288,15 @@ def test_pdac_sample_metadata_remains_unavailable():
     with pytest.raises(HTTPException) as error:
         get_dataset_samples_route("PDAC")
     assert error.value.status_code == 404
+
+
+def test_lfs_pointer_preserves_recorded_counts_without_claiming_checkpoint_is_available(local_dataset_metadata):
+    path = local_dataset_metadata / dataset_metadata.DATASETS["PDAC"]["dataset_file"]
+    path.write_text("version https://git-lfs.github.com/spec/v1\noid sha256:" + "0" * 64 + "\nsize 123\n")
+    body = get_dataset_metadata_route("PDAC")
+
+    assert body["dataset_file_status"] == "lfs_pointer"
+    assert body["dataset_available"] is False
+    assert body["metadata_available"] is True
+    assert body["metrics"]["cell_count"] == 200
+    assert body["preprocessing_readiness"]["source_matrix"]["active_hvg_checkpoint_available"] is False

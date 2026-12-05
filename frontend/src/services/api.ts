@@ -44,6 +44,7 @@ export interface DatasetMetadata {
   status: 'available' | 'incomplete' | 'unavailable'
   dataset_file: string
   dataset_available: boolean
+  dataset_file_status?: 'present' | 'missing' | 'lfs_pointer' | 'unreadable'
   metadata_source: string | null
   processing_status_source: string | null
   metadata_available: boolean
