@@ -418,6 +418,13 @@ async function request<T>(path: string, init?: RequestInit, baseUrl?: string): P
         : `Backend request failed with HTTP ${response.status}.`
     throw new ApiError(message, code, response.status, error)
   }
+  if (body === null) {
+    throw new ApiError(
+      'The BSPAI API returned an invalid response. Check that /api is routed to the backend.',
+      'invalid_api_response',
+      response.status,
+    )
+  }
   return body as T
 }
 

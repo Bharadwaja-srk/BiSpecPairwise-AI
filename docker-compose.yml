@@ -99,9 +99,6 @@ services:
         condition: service_healthy
     volumes:
       - ./data:/app/data:ro
-      - ./data/precomputed_features_hcc.json:/app/data/precomputed_features_hcc.json:ro
-      - ./data/precomputed_features_hnscc.json:/app/data/precomputed_features_hnscc.json:ro
-      - ./data/precomputed_features_nsclc.json:/app/data/precomputed_features_nsclc.json:ro
 
   frontend:
     build:

@@ -27,7 +27,7 @@ history. A fresh checkout has no trained ranking bundle or populated RAG index.
   [evaluation reconciliation](docs/pilot_v3_reconciliation.md).
 - **RAG:** real provider adapters are available. Evidence-backed use requires a
   populated index and a reachable provider. Earlier Ollama and corpus checks
-  are historical. Current corpus relevance judgments await human review.
+  are historical. See the [five-query public corpus review](docs/rag_retrieval_review.md) for current development results. The curated index still needs a separate evaluation.
 
 ---
 
