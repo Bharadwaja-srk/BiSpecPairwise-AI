@@ -43,3 +43,19 @@ passes the backend readiness checks.
 - **What would you improve next?** “Package the versioned analysis artifacts,
   reproduce the full workflow on a fresh machine, and review retrieval quality
   against human judgments.”
+
+## External artifacts
+
+Keep these files in the local data directory mounted by Compose. The mock
+walkthrough runs without them. Use the matching versions from the team’s
+processing and curation runs.
+
+| Checks | Required local files |
+|---|---|
+| NSCLC expression | `data/processed/nsclc_feat.h5ad`, `data/processed/nsclc_v2/specimen_patient_crosswalk.csv`, `data/processed/nsclc_v2/processing_manifest.json`, and the versioned matrix named in the manifest |
+| HCC expression | `data/processed/hcc_v2/artifact_manifest.json`, `preprocessing_config.json`, `patient_safety_values.csv`, and `sample_patient_crosswalk.csv` in the same directory |
+| RAG evidence | The curated corpus and `data/rag_store/vector_store.json`, built with the configured embedding model |
+
+Run `python -m pytest -q -m external_artifact` from the root with
+`backend` on `PYTHONPATH` to check the supplied artifacts. A fresh checkout
+can run the default checks separately.

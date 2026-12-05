@@ -226,14 +226,29 @@ Real ranking separately requires a compatible, validated model bundle in
 identified as such in submission materials.
 
 ### Running Tests
-```bash
-pytest tests/                    # ML suite (MTX adapter, pipeline, pairwise metrics)
-pytest backend/tests/ rag/tests/ # backend routes/clients + RAG contracts (mocked, no network)
 
-# Live real-provider test (Ollama):
-RUN_REAL_LLM=1 pytest rag/tests/real -m real_llm -q
+Use Python 3.11 with the ML and backend dependencies installed. From the
+repository root, run the default suite in Bash:
+
+```bash
+PYTHONPATH=backend python -m pytest -q
 ```
-Run the combined suite from the repository root with Python 3.11 and the ML and backend dependencies installed: `PYTHONPATH=backend python -m pytest -q`. The suite includes repository-level integration checks that require local NSCLC/HCC processing artifacts and a populated RAG index. A fresh checkout can run the fixture tests, but cannot validate those artifact-dependent checks until the files are supplied. Live-provider tests under `rag/tests/real/` are opt-in.
+
+Or from PowerShell:
+
+```powershell
+$env:PYTHONPATH = "backend"
+python -m pytest -q
+```
+
+The default run deselects checks marked `external_artifact`. After installing
+the files listed in the [review walkthrough](docs/review_demo.md#external-artifacts),
+run `python -m pytest -q -m external_artifact` with the same Python path. Those
+checks fail explicitly when a required artifact is missing. Set
+`RUN_REAL_LLM=1` and select `-m real_llm` for a live-provider check.
+
+From `frontend/`, run `npm ci`, `npm run test:api`, `npm run test:ui`,
+`npm run lint`, and `npm run build`.
 
 Run the standalone PDAC SVD experiment from the repository root after installing the ML dependencies and downloading its Git LFS checkpoint. It writes coordinates under `outputs/pca_tests/`.
 

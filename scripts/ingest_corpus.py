@@ -34,6 +34,7 @@ def load_documents(corpus_dir: Path) -> list[dict[str, Any]]:
     documents: dict[str, dict[str, Any]] = {}
 
     for directory in (corpus_dir, corpus_dir / "derived"):
+        seen_in_directory: set[str] = set()
         for path in sorted(directory.glob("*.json")):
             if path.name in SKIP_FILES:
                 continue
@@ -55,10 +56,13 @@ def load_documents(corpus_dir: Path) -> list[dict[str, Any]]:
                 print(f"[skip] {path.name}: missing source_id")
                 continue
 
-            if sid in documents:
-                if directory == corpus_dir:
-                    raise ValueError(f"Duplicate source_id: {sid}")
+            if not isinstance(sid, str) or not sid.strip():
+                raise ValueError(f"Invalid source_id in {path}")
+            if sid in seen_in_directory:
+                raise ValueError(f"Duplicate source_id {sid} in {directory}")
+            seen_in_directory.add(sid)
 
+            if sid in documents:
                 print(f"[curated replacement] {sid}")
 
             documents[sid] = doc
