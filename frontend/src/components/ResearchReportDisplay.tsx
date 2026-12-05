@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { BookOpen, ExternalLink } from 'lucide-react'
 import { buildResearchReportDisplay, type ResearchReportData } from '../services/researchReportDisplay.ts'
 
@@ -31,7 +32,16 @@ export function ResearchReportDisplay({
   savedAt?: string | null
   indicationConsistency?: { status: 'consistent' | 'mismatch' | 'unknown'; requested?: string | null; stored?: string | null; report?: string | null; query_mentions?: string[] }
 }) {
+  const reportAnchor = useId()
   const view = buildResearchReportDisplay(report, citationValidation)
+  const sourceLinks = new Map<string, string[]>()
+  const sourceAnchor = (index: number) => `${reportAnchor}-source-${index}`
+  view.sources.forEach((source, index) => {
+    const ids = new Set([source.source_id, source.chunk_id ? `chunk:${source.chunk_id}` : null])
+    for (const id of ids) {
+      if (id) sourceLinks.set(id, [...(sourceLinks.get(id) ?? []), sourceAnchor(index)])
+    }
+  })
   const fixture = isFixture || report.is_test_fixture
   const safeFullReport = view.hasMlPrediction
     ? report
@@ -56,17 +66,23 @@ export function ResearchReportDisplay({
     </div>}
     <div className="prediction-meta"><span>Provider: {view.provider}</span><span>Model: {view.model}</span><span>Supporting sources: {view.sourceCount}</span></div>
 
+    <nav className="report-jump-links" aria-label="Jump within report">
+      <a href={`#${reportAnchor}-claims`}>Claims ({view.claims.length})</a>
+      <a href={`#${reportAnchor}-sources`}>Sources ({view.sourceCount})</a>
+      <a href={`#${reportAnchor}-validation`}>Citation validation</a>
+    </nav>
+
     {view.sections.map((section) => <section className="report-summary" key={section.id}>
       <strong>{section.title}</strong><p>{section.content}</p>
     </section>)}
 
     {!!view.limitations.length && <section className="report-summary"><strong>Limitations</strong><ul>{view.limitations.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
 
-    <section className="report-summary">
+    <section className="report-summary" id={`${reportAnchor}-sources`}>
       <strong><BookOpen size={14} /> Supporting sources</strong>
       {view.sources.length ? <div className="research-sources">{view.sources.map((source, index) => {
         const href = safeHttpUrl(source.source_url)
-        return <article className="research-source" key={`${source.source_id ?? source.source_title}-${index}`}>
+        return <article className="research-source" id={sourceAnchor(index)} key={`${source.source_id ?? source.source_title}-${index}`}>
           <strong>{source.source_title}</strong>
           <span>{source.source_type ?? 'Source'}{source.source_id ? ` · ${source.source_id}` : ''}{source.publication_date ? ` · ${source.publication_date}` : ''}</span>
           <div className="evidence-assessments" aria-label="Source relevance assessment">
@@ -83,7 +99,7 @@ export function ResearchReportDisplay({
       })}</div> : <p>No supporting sources were returned for this report.</p>}
     </section>
 
-    <section className="report-summary">
+    <section className="report-summary" id={`${reportAnchor}-claims`}>
       <strong>Claims and citations</strong>
       {view.claims.length ? <div className="research-claims">{view.claims.map((claim, index) => <article className="research-claim" key={claim.claim_id ?? index}>
         <span className={`claim-kind claim-kind-${claim.validation_state}`}>{claim.validation_label}</span>
@@ -95,13 +111,26 @@ export function ResearchReportDisplay({
         </div>
         {claim.section && <small>Section: {claim.section}</small>}
         <p>{claim.claim}</p>
-        {claim.source_ids?.length ? <small>Source IDs: {claim.source_ids.join(', ')}</small> : <small>No linked source IDs supplied.</small>}
+        {claim.source_ids?.length ? (
+          <ul className="claim-source-links" aria-label="Cited sources">
+            {[...new Set(claim.source_ids)].map((id) => {
+              const anchors = sourceLinks.get(id)
+              return <li key={id}>
+                {anchors?.length === 1 ? <a href={`#${anchors[0]}`}>{id}</a> : <span>{id}</span>}
+                {anchors && anchors.length > 1 && anchors.map((anchor, index) =>
+                  <a key={anchor} href={`#${anchor}`} aria-label={`${id}, passage ${index + 1}`}>Passage {index + 1}</a>,
+                )}
+                {!anchors && <small> · Source unavailable in this report</small>}
+              </li>
+            })}
+          </ul>
+        ) : <small>No linked source IDs supplied.</small>}
         {claim.quotes?.map((quote, quoteIndex) => quote.quote ? <blockquote key={`${quote.source_id}-${quoteIndex}`}><small>Quote from {quote.source_id}</small><span>{quote.quote}</span></blockquote> : null)}
         {claim.support_detail && <small>{claim.support_detail}</small>}
       </article>)}</div> : <p>No structured claims were returned.</p>}
     </section>
 
-    <section className="report-summary citation-validation">
+    <section className="report-summary citation-validation" id={`${reportAnchor}-validation`}>
       <strong>Citation validation · {view.citationStatus}</strong>
       {view.citationWarning && <div className="api-alert error citation-warning" role="alert">
         <strong>Citation warnings</strong>

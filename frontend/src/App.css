@@ -495,3 +495,15 @@ button { font: inherit; cursor: pointer; }
   .research-history-list { max-height: 280px; }
 }
 
+
+.report-jump-links, .claim-source-links, .claim-source-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.report-jump-links { margin: 4px 0; }
+.claim-source-links { list-style: none; margin: 0; padding: 0; font-size: 11px; }
+.report-jump-links a, .claim-source-links a { color: #78d9c8; text-underline-offset: 3px; }
+.research-report-display [id] { scroll-margin-top: 16px; }
+.research-source:target { border-color: #78d9c8; }

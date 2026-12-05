@@ -305,3 +305,33 @@ def test_hcc_routes_stop_before_ml_pending_provenance_review(monkeypatch, endpoi
     record = detail if endpoint == "analyze" else detail["candidate"]
     assert record["feature_status"] == "complete"
     assert record["readiness_status"] == "review_required"
+
+
+def test_ranking_passes_all_candidates_to_ml_before_limiting_results(monkeypatch):
+    import app.services.ml_service as ml_service_module
+
+    def resolve(target1, target2, *, indication):
+        return {
+            "target1": target1, "target2": target2,
+            "indication": indication, "feature_status": "complete", "features": {},
+        }
+
+    class RankingClient:
+        async def rank_candidates(self, candidates, top_k=None):
+            assert [(item["target1"], item["target2"]) for item in candidates] == [
+                ("A", "B"), ("C", "D")
+            ]
+            assert top_k == 1
+            return ml_service_module.MLRankResponse(results=[
+                ml_service_module.MLPredictionResponse(
+                    target1="C", target2="D", prediction_score=0.9, rank=1
+                )
+            ])
+
+    monkeypatch.setattr(ranking_route, "resolve_feature_record", resolve)
+    monkeypatch.setattr(ml_service_module, "get_ml_service", RankingClient)
+    response = _drive_without_suspension(
+        ranking_route.get_ranking(candidate=["A:B", "C:D"], indication="NSCLC", top_k=1)
+    )
+    assert response["total"] == 1
+    assert response["items"][0]["target1"] == "C"

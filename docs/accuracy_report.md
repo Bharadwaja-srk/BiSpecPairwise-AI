@@ -3,7 +3,7 @@
 **Current status: no current model evaluation has been performed.** The
 current pilot command reports assembly and fold feasibility only; it does not
 fit a model or calculate metrics. Current assembly has 10 complete feature
-attachments and 20 valid unequal-rank comparisons, all NSCLC. See
+attachments and 14 valid unequal-rank comparisons, all NSCLC. See
 [`pilot_v3_reconciliation.md`](pilot_v3_reconciliation.md).
 
 The values in `docs/pilot_v3_lopo.json` (pairwise 0.823, pointwise 0.813,

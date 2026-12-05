@@ -47,7 +47,8 @@ read-only output is:
 | Representative target pairs | 14 |
 | Complete feature attachments | 10 |
 | Incomplete feature attachments | 4 |
-| Valid unequal-rank comparisons | 20, all NSCLC |
+| Valid unequal-rank comparisons | 14, all NSCLC |
+| Held-out comparisons in estimable folds | 2 |
 | Current model fitting | Not performed |
 | Current evaluation metrics | Not calculated |
 
@@ -58,9 +59,8 @@ support the configured 4-fold plan. HNSCC and PDAC have no complete attached
 rows.
 
 The mismatch from 12 to 10 attachments is explained by the historical
-assembler accepting incomplete HNSCC rows. The `20` comparison count is the
-same because those two HNSCC representative labels have equal ranks under the
-current best-stage representative rule and add no unequal-rank comparison.
+assembler accepting incomplete HNSCC rows. The current assembly also excludes
+conflicting clinical labels from comparison generation.
 
 ## Reproducibility status
 

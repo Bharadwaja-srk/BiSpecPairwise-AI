@@ -15,6 +15,8 @@ The frontend is available at <http://localhost:3000>. Nginx serves the built Rea
 
 ## Services and readiness
 
+The default Compose ports bind to localhost for local development.
+
 `docker compose ps` reports service state and health. Check service logs with:
 
 ```powershell
@@ -24,6 +26,8 @@ docker compose logs -f frontend backend ml rag postgres
 The ML health endpoint remains available without a model artifact and reports `model_loaded: false`; prediction requests then return the structured `model_unavailable` response. The model directory is mounted read-only. The backend waits for PostgreSQL, ML API liveness, and RAG API health before starting. The frontend can start once the backend process starts so the UI can report temporary backend unavailability.
 
 The backend mounts only the existing HCC, HNSCC, and NSCLC feature-store JSON files read-only at `/app/data/`. No PDAC store is mounted. RAG uses the existing persistent `./data/rag_store/vector_store.json` through `/app/data/vector_store/vector_store.json`; Hugging Face model cache stays in `./data/hf_cache`. PostgreSQL data remains in the named `pgdata` volume.
+
+If you are upgrading a stack that ran before the `pgdata` mount was added, back up PostgreSQL before recreating its container. The new named volume starts empty unless you restore the backup into it.
 
 Quick connectivity checks after startup:
 

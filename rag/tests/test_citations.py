@@ -139,3 +139,25 @@ def test_injection_scan_flags_instruction_like_text():
     flags = scan_evidence(evidence)
     assert len(flags) == 1
     assert flags[0]["source_id"] == "X"
+
+
+def test_quote_and_semantic_support_use_matching_chunk_regardless_of_order():
+    quoted = EVIDENCE[0]
+    unquoted = {
+        "source_id": quoted["source_id"],
+        "chunk_id": "chunk_other",
+        "text": "An unrelated passage from the same publication.",
+    }
+    for evidence in ([quoted, unquoted], [unquoted, quoted]):
+        verified = validate_claims([_claim()], evidence, embedder=IdentityEmbedder())
+        assert verified["claims"][0]["support_status"] == "verified"
+
+        # Only the unquoted passage is close to the claim in this test.
+        unsupported = validate_claims([_claim()], evidence, embedder=OrthogonalEmbedder())
+        assert unsupported["claims"][0]["support_status"] == "unsupported"
+        assert unsupported["claims"][0]["support_score"] == 0.0
+
+    alias = "chunk:chunk_other"
+    wrong_chunk = _claim(source_ids=[alias], quotes=[{"source_id": alias, "quote": GOOD_QUOTE}])
+    mismatch = validate_claims([wrong_chunk], [quoted, unquoted])
+    assert mismatch["claims"][0]["support_status"] == "quote_mismatch"

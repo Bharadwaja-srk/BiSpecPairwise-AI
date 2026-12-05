@@ -88,7 +88,7 @@ keys in production.
 | `EMBEDDING_MODEL` | `NeuML/pubmedbert-base-embeddings` | pinned revision via `EMBEDDING_REVISION` |
 | `EMBEDDING_DIM` | `768` for PubMedBERT | validated against the loaded model |
 | `ALLOW_DEV_EMBEDDINGS` | `false` | required to use hashing in production (not recommended) |
-| `VECTOR_STORE_PATH` | empty | JSON store path; compose uses `/app/data/vector_store/rag_store.json` |
+| `VECTOR_STORE_PATH` | empty | JSON store path; compose uses `/app/data/vector_store/vector_store.json` |
 | `CITATION_SUPPORT_THRESHOLD` | `0.35` | cosine below this → `unsupported` |
 | `CITATION_MIN_QUOTE_CHARS` | `25` | shorter quotes → `quote_missing` |
 | `RAG_MAX_CONTEXT_CHARS` | `24000` | hard context budget |
@@ -172,7 +172,9 @@ For each claim the validator reports:
   (whitespace/case-normalised).
 - `unsupported` — quote exists but claim/chunk cosine is below the threshold,
   or an `evidence` claim has no sources.
-- `verified` — source exists, quote matches, and cosine passes.
+- `verified` — source exists and the quote matches. When embeddings are available,
+  cosine must also pass against quote-matching chunks. Check the reported support
+  method and score to distinguish quote-only verification from semantic support.
 
 Output keeps three things separate: `citation_existence`, `claim_support`, and
 per-claim status. Inference/hypothesis claims may omit sources, but source-backed
@@ -225,7 +227,7 @@ The RAG container:
 
 - reads `LLM_PROVIDER`/`LLM_MODEL`/keys from the environment;
 - reaches a host Ollama via `host.docker.internal:11434`;
-- persists the JSON index in `./data/vector_store`;
+- persists the JSON index in `./data/rag_store/vector_store.json`;
 - caches Hugging Face weights in `./data/hf_cache`;
 - has a `/health` healthcheck; the backend waits for it.
 

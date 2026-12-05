@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY rag/requirements-embeddings.txt ./
 RUN if [ "$INSTALL_EMBEDDINGS" = "true" ]; then \
-        pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
+        pip install --no-cache-dir torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu && \
         pip install --no-cache-dir -r requirements-embeddings.txt; \
     fi
 
