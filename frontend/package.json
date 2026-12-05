@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test:api": "node --experimental-strip-types --test src/services/api.test.ts",
-    "test:ui": "node --test src/pages/ExpressionAnalysis.render.test.mjs",
+    "test:ui": "node --test src/pages/*.render.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

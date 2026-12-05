@@ -22,11 +22,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from rag.config import get_config
 from rag.llm.llm_client import LLMError
 from rag.retrieval.vector_store import VectorStoreError
+from rag.validation.citations import validate_claims
 from rag.schemas import (
     DocumentIn,
     GenerateReportRequest,
@@ -200,6 +202,32 @@ def health() -> dict:
             "error": embedding_error,
         },
         "llm": _llm_summary(),
+    }
+
+
+_DEMO_PASSAGE = "The sample dashboard showed twelve completed tasks on Monday."
+
+
+class CitationChallengeRequest(BaseModel):
+    quote: str = Field(max_length=300)
+
+
+@app.post("/citation-challenge")
+def citation_challenge(req: CitationChallengeRequest) -> dict:
+    """Run the real quote check on a fixed, non-scientific example."""
+    source_id = "fixture:dashboard"
+    result = validate_claims(
+        [{"claim": _DEMO_PASSAGE, "source_ids": [source_id],
+          "quotes": [{"source_id": source_id, "quote": req.quote}]}],
+        [{"source_id": source_id, "text": _DEMO_PASSAGE}],
+    )
+    claim = result["claims"][0]
+    return {
+        "is_test_fixture": True,
+        "passage": _DEMO_PASSAGE,
+        "status": claim["support_status"],
+        "detail": claim["support_detail"],
+        "method": result["claim_support"]["method"],
     }
 
 

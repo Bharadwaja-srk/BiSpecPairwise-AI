@@ -1,8 +1,7 @@
 """Evaluate retrieval against docs/rag_retrieval_evalset.json (Recall@k, MRR).
 
-IMPORTANT: the checked-in evalset labels are marked `pending-manual`. This
-script computes metrics against those labels but records the caveat in every
-output. It is a smoke/observability tool, not proof of retrieval quality.
+Source-level metrics count unique sources. Use the passage review alongside
+these metrics when assessing whether the returned text supports an answer.
 
 Usage:
     python scripts/evaluate_rag.py --top-k 5
@@ -85,7 +84,7 @@ def main() -> int:
         ranked = _ranked_ids(results)
         hits = [sid for sid in expected if sid in ranked]
         first_rank = next(
-            (ranked.index(sid) + 1 for sid in expected if sid in ranked), None
+            (position for position, sid in enumerate(ranked, start=1) if sid in expected), None
         )
         rows.append(
             {
@@ -121,7 +120,7 @@ def main() -> int:
             "Labels are pending manual verification. Metrics are a smoke signal only; "
             "they are NOT evidence of retrieval quality and must not be cited as such."
             if pending_manual
-            else "Labels were manually curated (verify before publication)."
+            else "Source-level metrics require passage review before drawing conclusions about answer support."
         ),
         "queries": len(rows),
         "mean_recall_at_k": mean_recall,

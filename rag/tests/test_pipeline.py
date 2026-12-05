@@ -162,7 +162,7 @@ def test_research_pipeline_validates_claims_and_preserves_prediction():
     assert report["clinical_evidence"] == report["evidence_summary"]
 
 
-def test_indirect_evidence_scope_is_preserved_without_overriding_citation_status():
+def test_unmatched_quote_does_not_inherit_source_relevance():
     payload = _payload()
     payload["claims"][0]["evidence_scope"] = "indirect"
     text = "A pancreatic cancer study examined CTLA4 alone in a different treatment program."
@@ -176,12 +176,13 @@ def test_indirect_evidence_scope_is_preserved_without_overriding_citation_status
         config=_config(),
     )
     claim = report["claims_and_citations"][0]
-    assert claim["evidence_scope"] == "indirect"
-    assert claim["indication_relevance"] == "direct"
-    assert claim["target_pair_relevance"] == "indirect"
-    assert claim["evidence_directness"] == "indirect"
+    assert claim["evidence_scope"] == "unclear"
+    assert claim["indication_relevance"] == "unclear"
+    assert claim["target_pair_relevance"] == "unclear"
+    assert claim["evidence_directness"] == "unclear"
     # Scope is separate from quote/source validation; no citation threshold was relaxed.
     assert claim["support_status"] == "quote_mismatch"
+    assert claim["model_evidence_scope"] == "indirect"
 
 
 def test_rag_request_rejects_query_indication_conflicting_with_selected_indication():
@@ -258,3 +259,130 @@ def test_legacy_generate_report_payload_still_works():
     assert report["target_pair"] == {"target1": "CD274", "target2": "CTLA4"}
     assert report["prediction_information"]["prediction_score"] == 0.9
     assert report["prediction_information"]["is_test_fixture"] is False
+
+def test_pipeline_rejects_citation_to_omitted_source():
+    first = _hits()[0]
+
+    hidden = {
+        **first,
+        "source_id": "fixture:omitted",
+        "chunk_id": "chunk_omitted",
+        "text": "Synthetic quotation from an omitted source.",
+        "score": 0.1,
+    }
+
+    payload = _payload()
+    payload["claims"][0]["claim"] = hidden["text"]
+    payload["claims"][0]["source_ids"] = [hidden["source_id"]]
+    payload["claims"][0]["quotes"] = [{
+        "source_id": hidden["source_id"],
+        "quote": hidden["text"],
+    }]
+
+    llm = FakeLLM(payload)
+
+    config = RAGConfig(
+        llm_provider="mock",
+        embedding_provider="hashing",
+        min_quote_chars=10,
+        max_context_chars=700,
+    )
+
+    report = research(
+        ResearchRequest(
+            query="Synthetic citation boundary test",
+            top_k=2,
+        ),
+        llm=llm,
+        embedder=FakeEmbedder(),
+        store=FakeStore([first, hidden]),
+        config=config,
+    )
+
+    meta = report["generation_metadata"]
+
+    assert hidden["source_id"] in meta["retrieved_source_ids"]
+    assert hidden["source_id"] not in meta["prompt_source_ids"]
+    assert first["source_id"] in meta["prompt_source_ids"]
+    assert hidden["text"] not in llm.seen_messages[-1]["content"]
+    assert report["claims_and_citations"][0]["support_status"] == "unknown_source"
+    assert meta["validation"]["status"] == "warnings"
+
+
+def test_pipeline_rejects_quote_beyond_visible_text():
+    hidden = "Synthetic quotation beyond the visible context."
+
+    text = ("Synthetic filler text. " * 200) + hidden
+
+    payload = _payload()
+    payload["claims"][0]["claim"] = hidden
+    payload["claims"][0]["quotes"] = [{
+        "source_id": "PMID:111",
+        "quote": hidden,
+    }]
+
+    llm = FakeLLM(payload)
+
+    report = research(
+        ResearchRequest(query="Synthetic truncation test"),
+        llm=llm,
+        embedder=FakeEmbedder(),
+        store=FakeStore(_hits(text)),
+        config=_config(),
+    )
+
+    meta = report["generation_metadata"]
+
+    assert meta["truncated"] is True
+    assert "PMID:111" in meta["prompt_source_ids"]
+    assert hidden not in llm.seen_messages[-1]["content"]
+    assert report["claims_and_citations"][0]["support_status"] == "quote_mismatch"
+    assert meta["validation"]["status"] == "warnings"
+
+
+def test_pipeline_accepts_valid_visible_quote():
+    llm = FakeLLM(_payload())
+
+    report = research(
+        ResearchRequest(query="Synthetic valid citation test"),
+        llm=llm,
+        embedder=FakeEmbedder(),
+        store=FakeStore(_hits()),
+        config=_config(),
+    )
+
+    meta = report["generation_metadata"]
+
+    assert QUOTE in llm.seen_messages[-1]["content"]
+    assert meta["prompt_source_ids"] == ["PMID:111"]
+    assert meta["prompt_evidence_count"] == 1
+    assert meta["validation"]["prompt_evidence_empty"] is False
+    assert report["claims_and_citations"][0]["support_status"] == "verified"
+    assert meta["validation"]["status"] == "passed"
+
+
+def test_pipeline_distinguishes_empty_prompt_from_empty_retrieval():
+    config = RAGConfig(
+        llm_provider="mock",
+        embedding_provider="hashing",
+        min_quote_chars=10,
+        max_context_chars=0,
+    )
+
+    report = research(
+        ResearchRequest(query="Synthetic empty context test"),
+        llm=FakeLLM(_payload()),
+        embedder=FakeEmbedder(),
+        store=FakeStore(_hits()),
+        config=config,
+    )
+
+    meta = report["generation_metadata"]
+
+    assert meta["retrieved_source_ids"] == ["PMID:111"]
+    assert meta["prompt_source_ids"] == []
+    assert meta["prompt_evidence_count"] == 0
+    assert meta["validation"]["retrieval_empty"] is False
+    assert meta["validation"]["prompt_evidence_empty"] is True
+    assert report["claims_and_citations"][0]["support_status"] == "unknown_source"
+    assert meta["validation"]["status"] == "warnings"

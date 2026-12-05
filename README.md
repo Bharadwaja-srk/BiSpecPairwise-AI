@@ -6,39 +6,28 @@ BiSpecPairwise AI is an end-to-end computational and artificial intelligence pla
 
 ---
 
-## Status (updated 2026-11-30; base findings 2026-10-17)
+## Current submission scope
 
-- **Scientific data coverage: three tumor types.** Feature stores + QC exist for
-  **HNSCC, HCC, NSCLC** (9 rows × 11 features each). The **pancreatic** pipeline is
-  **not complete**: the active checkpoint is the verified **200,000-cell PDAC
-  subset** at canonical path `data/processed/experiments/pdac_200k.h5ad` (2,000
-  HVGs, 27 biological samples, CSR float32; markers through HVG only). The old
-  `data/processed/pancreatic_f32.stage_hvg.h5ad` path is retained as a
-  byte-identical compatibility copy; the full 282,767-cell source is preserved at
-  `data/processed/backups/pancreatic_f32.stage_hvg.full_282767_pre_pdac200k.h5ad`.
-  **PCA and clustering have NOT been run on the 200k subset**, no PDAC feature
-  store exists, and the 63-gene coverage check is pending (see
-  `docs/pca_investigation.md`). The platform is **not** four-tumor complete.
-- **Raw data:** all four GEO archives were integrity-verified in place on
-  2026-11-30 (SHA-256 + gzip CRC / TAR payload read; see
-  `docs/dataset_integrity.json`). No raw file was copied, extracted, or modified.
-- **ML evaluation is exploratory.** Same-space, leakage-controlled LOPO pilot
-  (`docs/pilot_v3_lopo.json`): pairwise-XGBoost 0.823, pointwise-XGBoost 0.813, dummy
-  0.500 — 8 scored folds, 40 held-out comparisons, EGFR–LGR5 fold not estimable.
-  This is **not** a clinical-generalization claim.
-- **RAG:** 9/9 corpus sources ingested (pinned `NeuML/pubmedbert-base-embeddings`,
-  dim 768, fingerprint `2b4d832b80c991fa`) with a persistent store. Relevance
-  judgments for corpus v2 are **pending human review** (`docs/rag_judgment_sheet.json`);
-  corpus v1 had owner-approved labels (mean Recall@5 1.000, MRR 0.875, Q1 not estimable
-  — see `docs/rag_judgment_sheet_corpus6.json`).
-- **LLM:** `mock` provider is the active path; **real LLM integration is BLOCKED**
-  pending credentials + cost authorization.
-- **Application data path:** the backend/ML services consume per-tumor precomputed
-  feature stores (HNSCC/HCC/NSCLC JSON). PDAC has no feature store yet, so the
-  application cannot serve PDAC features; no application or config file references
-  the old full-size PDAC checkpoint.
-- **Not production-ready** while the PDAC PCA/clustering + feature store, live LLM
-  integration, and final validation remain outstanding.
+The local prototype shows dataset and feature-store readiness, research report
+generation with an explicitly labeled mock provider, and PostgreSQL report
+history. A fresh checkout has no trained ranking bundle or populated RAG index.
+
+- **Feature stores:** NSCLC has nine complete rows. HCC has nine numerically
+  complete rows with provenance review required. HNSCC has nine incomplete rows.
+  PDAC has no feature store. Some matrices used by sample-level endpoints are
+  local research artifacts. See [dataset inventory](docs/dataset_inventory.md)
+  and [feature provenance](docs/feature_store_integrity.md).
+- **PDAC:** the canonical 200,000-cell checkpoint ends at HVG selection. A separate
+  [PCA experiment](data/processed/experiments/pdac_200k_pca_report.json) recorded
+  50 components. Clustering and feature-store readiness remain pending.
+- **Model evaluation:** current assembly has 18 eligible labels, 10 complete
+  attachments, and 14 valid comparisons, all NSCLC. It performs no fitting or
+  scoring. Historical concordance values of 0.823, 0.813, and 0.500 come from an
+  older exploratory run with documented methodological limitations. See
+  [evaluation reconciliation](docs/pilot_v3_reconciliation.md).
+- **RAG:** real provider adapters are available. Evidence-backed use requires a
+  populated index and a reachable provider. Earlier Ollama and corpus checks
+  are historical. See the [five-query public corpus review](docs/rag_retrieval_review.md) for current development results. The curated index still needs a separate evaluation.
 
 ---
 
@@ -91,7 +80,7 @@ The project sits at a **pre-fitting feasibility gate**: implementation and test 
 - Citation checks are deterministic: source existence, verbatim quote match, and claim/chunk embedding cosine are reported separately. Unknown PMIDs/DOIs/NCTs are rejected, never invented.
 - Real provider verified in this workspace: **Ollama `qwen3:8b`** produced a 2-claim report (both `verified`) over `PMID:39920148` in 304 s. OpenAI/OpenRouter are implemented but **credential-blocked** (no live call claimed). Details: `docs/rag_llm.md`.
 - Corpus scripts fetched **6/9** public sources (3 blocked by 404/403) and indexed **7 chunks**. Retrieval evaluation with `pending-manual` labels: hashing **Recall@5 0.70 / MRR 0.5333**; PubMedBERT in the RAG container **Recall@5 0.70 / MRR 0.70**. Both are smoke signals, not proof of quality.
-- Default tests: `119 passed, 2 skipped`; live-provider test is opt-in (`RUN_REAL_LLM=1`).
+- The default suite uses test fixtures. Live-provider tests are opt-in (`RUN_REAL_LLM=1`).
 
 ---
 
@@ -189,43 +178,84 @@ Both files are curation artifacts. `docs/target_universe/coverage_report.md` and
 - PostgreSQL 16 (or Docker)
 - Processed expression matrices under `data/processed/` for end-to-end runs — **not committed**; see `docs/dataset_inventory.md` and `docs/docker_data_runbook.md`
 
-### Running with Docker Compose
-```bash
-# Optional: local LLM on the host (the RAG container reaches it via host.docker.internal)
-ollama pull qwen3:8b
+### Local prototype demo
 
-cp .env.example .env          # set LLM_PROVIDER / keys / RAG_ENV as needed
-docker compose build ml rag backend
-docker compose up -d postgres ml rag backend
+For a fresh setup, copy `.env.example` to `.env` and set local credentials,
+keeping `POSTGRES_PASSWORD` and `DATABASE_URL` in sync. Add these settings
+or override the corresponding defaults before building:
+
+```dotenv
+LLM_PROVIDER=mock
+LLM_MODEL=mock-llm
+INSTALL_EMBEDDINGS=false
+EMBEDDING_PROVIDER=hashing
+EMBEDDING_DIM=128
+ALLOW_DEV_EMBEDDINGS=true
 ```
-Services will be available at:
-- **Backend API:** `http://localhost:8000/docs` (Swagger UI; set `DEBUG=true` locally)
-- **ML Service:** `http://localhost:8001`
-- **RAG Service:** `http://localhost:8002`
 
-The RAG image installs CPU PyTorch + PubMedBERT by default. For a small dev-only
-image, set `INSTALL_EMBEDDINGS=false EMBEDDING_PROVIDER=hashing
-ALLOW_DEV_EMBEDDINGS=true` (never in production). See `docs/rag_llm.md`.
-
-### Corpus ingestion and retrieval evaluation
 ```bash
-python scripts/fetch_corpus.py          # public sources -> data/rag_corpus/
-python scripts/ingest_corpus.py --reset # local JSON vector store
-python scripts/evaluate_rag.py --top-k 5
+docker compose config -q
+docker compose up --build -d
 ```
-The checked-in retrieval labels are `pending-manual`; reported metrics are a
-smoke signal, not proof of retrieval quality.
+
+Open the frontend at `http://localhost:3000`. View feature-store readiness,
+submit a research question, and open the saved report in history. The report
+is marked as a fixture. This mode requires no provider credentials, trained
+model, or populated corpus. Keep the prototype local and use test queries.
+Existing installations should follow the [volume upgrade note](docs/docker_compose.md)
+before recreating PostgreSQL. Use the [three-minute review walkthrough](docs/review_demo.md)
+for the demo check and rehearsal.
+
+### Evidence-backed research
+
+Configure a reachable provider in `.env`. For host Ollama, set
+`LLM_PROVIDER=ollama`, install the configured model, and keep the Compose
+host-gateway URL. Restore the embedding defaults from `.env.example` and
+build the RAG image with `INSTALL_EMBEDDINGS=true`. Index the corpus through
+the running service so ingestion and evaluation use the mounted index:
+
+```bash
+python scripts/fetch_corpus.py
+python scripts/ingest_corpus.py --rag-url http://localhost:8002
+python scripts/evaluate_rag.py --rag-url http://localhost:8002 --top-k 5
+```
+
+See the [RAG runbook](docs/rag_llm.md) for provider and index prerequisites.
+Real ranking separately requires a compatible, validated model bundle in
+`models/`. Current retrieval judgments and historical pilot metrics should be
+identified as such in submission materials.
 
 ### Running Tests
-```bash
-pytest tests/                    # ML suite (MTX adapter, pipeline, pairwise metrics)
-pytest backend/tests/ rag/tests/ # backend routes/clients + RAG contracts (mocked, no network)
 
-# Live real-provider test (Ollama):
-set RUN_REAL_LLM=1
-pytest rag/tests/real -m real_llm -q
+Use Python 3.11 with the ML and backend dependencies installed. From the
+repository root, run the default suite in Bash:
+
+```bash
+PYTHONPATH=backend python -m pytest -q
 ```
-The documented environment is Python 3.11 inside the service container (`docker compose exec backend python -m pytest tests -q`). No test requires the processed matrices; the end-to-end pipeline does. Mocked tests never call a real LLM; real-provider tests are opt-in and separated under `rag/tests/real/`.
+
+Or from PowerShell:
+
+```powershell
+$env:PYTHONPATH = "backend"
+python -m pytest -q
+```
+
+The default run deselects checks marked `external_artifact`. After installing
+the files listed in the [review walkthrough](docs/review_demo.md#external-artifacts),
+run `python -m pytest -q -m external_artifact` with the same Python path. Those
+checks fail explicitly when a required artifact is missing. Set
+`RUN_REAL_LLM=1` and select `-m real_llm` for a live-provider check.
+
+From `frontend/`, run `npm ci`, `npm run test:api`, `npm run test:ui`,
+`npm run lint`, and `npm run build`.
+
+Run the standalone PDAC SVD experiment from the repository root after installing the ML dependencies and downloading its Git LFS checkpoint. It writes coordinates under `outputs/pca_tests/`.
+
+```bash
+git lfs pull --include="data/processed/experiments/pdac_200k.h5ad"
+python tests/experiments/pdac_svd_smoke.py
+```
 
 ---
 

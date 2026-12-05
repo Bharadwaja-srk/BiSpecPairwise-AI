@@ -25,6 +25,7 @@ def _project_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.external_artifact
 def test_source_crosswalk_is_complete_and_matches_feature_subset():
     root = _project_root()
     source = __import__("anndata").read_h5ad(
@@ -48,6 +49,7 @@ def test_source_crosswalk_is_complete_and_matches_feature_subset():
         source.file.close()
 
 
+@pytest.mark.external_artifact
 def test_crosswalk_rejects_duplicate_or_wrong_tissue_mapping():
     root = _project_root()
     with open(root / "data/processed/nsclc_v2/specimen_patient_crosswalk.csv", newline="", encoding="utf-8") as stream:
@@ -106,6 +108,7 @@ def test_target_expression_extraction_maps_symbols_to_compact_columns():
     np.testing.assert_array_equal(result, np.array([[3, 1], [6, 4]], dtype=np.float32))
 
 
+@pytest.mark.external_artifact
 def test_patient_tissue_selection_keeps_unmatched_normal_out_of_tumor_features():
     root = _project_root()
     with open(root / "data/processed/nsclc_v2/specimen_patient_crosswalk.csv", newline="", encoding="utf-8") as stream:
@@ -157,6 +160,7 @@ def test_feature_range_validation_preserves_only_documented_safety_missingness()
         validate_feature_values(values)
 
 
+@pytest.mark.external_artifact
 def test_chunked_h5ad_writer_roundtrips_normalized_counts_and_patient_metadata(tmp_path):
     import anndata as ad
 

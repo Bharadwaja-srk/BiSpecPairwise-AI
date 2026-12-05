@@ -38,12 +38,15 @@ async def test_mock_rank_orders_desc():
 
 
 @pytest.mark.asyncio()
-async def test_real_client_sends_features_and_parses_dict_importance():
+async def test_real_client_sends_features_and_parses_dict_importance(monkeypatch):
     import respx
     from httpx import Response
 
+    from app.services import ml_service
     from app.services.ml_service import FEATURE_ORDER, MLService
 
+    # Isolate the transport contract from the current indication readiness policy.
+    monkeypatch.setattr(ml_service, "_require_ready_indication", lambda indication, op: None)
     feats = {k: 0.25 for k in FEATURE_ORDER}
     payload = {
         "target1": "CD274",

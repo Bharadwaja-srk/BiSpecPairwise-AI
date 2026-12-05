@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import builtins
+import json
 import os
 import sys
 
@@ -14,6 +15,27 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.api.routes.datasets import dataset_metadata as get_dataset_metadata_route  # noqa: E402
 from app.api.routes.datasets import dataset_samples as get_dataset_samples_route  # noqa: E402
 from app.services import dataset_metadata  # noqa: E402
+
+
+@pytest.fixture
+def local_dataset_metadata(monkeypatch, tmp_path):
+    """Provide metadata and file-presence fixtures without real matrices."""
+    monkeypatch.setattr(dataset_metadata, "PROJECT_ROOT", tmp_path)
+    metadata_by_indication = {
+        "PDAC": {"selected_cell_count": 200, "hvgs_preserved": 20, "n_samples_selected": 3},
+        "NSCLC": {"output": {"n_obs": 120}},
+        "HNSCC": {"output": {"n_obs": 90}},
+        "HCC": {"counts": {"retained_cells_for_pca": 75, "pca_components": 5}},
+    }
+    for indication, metadata in metadata_by_indication.items():
+        config = dataset_metadata.DATASETS[indication]
+        dataset_path = tmp_path / config["dataset_file"]
+        metadata_path = tmp_path / config["metadata_file"]
+        dataset_path.parent.mkdir(parents=True, exist_ok=True)
+        metadata_path.parent.mkdir(parents=True, exist_ok=True)
+        dataset_path.touch()
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+    return tmp_path
 
 
 @pytest.mark.parametrize(
@@ -29,24 +51,24 @@ def test_metadata_endpoint_returns_the_selected_indication(indication, dataset_i
     assert isinstance(body["metrics"], dict)
 
 
-def test_dataset_metrics_are_indication_specific_and_pdac_values_do_not_leak():
+def test_dataset_metrics_are_indication_specific_and_pdac_values_do_not_leak(local_dataset_metadata):
     pdac = get_dataset_metadata_route("PDAC")
     nsclc = get_dataset_metadata_route("NSCLC")
     hnscc = get_dataset_metadata_route("HNSCC")
     hcc = get_dataset_metadata_route("HCC")
 
-    assert pdac["metrics"]["cell_count"] == 200000
-    assert pdac["metrics"]["sample_count"] == 27
+    assert pdac["metrics"]["cell_count"] == 200
+    assert pdac["metrics"]["sample_count"] == 3
     assert pdac["processing_stages"]["pca"] == "pending"
     assert pdac["processing_stages"]["clustering"] == "pending"
-    assert nsclc["metrics"]["cell_count"] == 208505
+    assert nsclc["metrics"]["cell_count"] == 120
     assert nsclc["metrics"]["cell_count"] != pdac["metrics"]["cell_count"]
-    assert hnscc["metrics"]["cell_count"] == 143441
-    assert hcc["metrics"]["cell_count"] == 73589
-    assert hcc["metrics"]["pca_components"] == 50
+    assert hnscc["metrics"]["cell_count"] == 90
+    assert hcc["metrics"]["cell_count"] == 75
+    assert hcc["metrics"]["pca_components"] == 5
 
 
-def test_pdac_dataset_and_feature_readiness_are_reported_independently():
+def test_pdac_dataset_and_feature_readiness_are_reported_independently(local_dataset_metadata):
     body = get_dataset_metadata_route("PDAC")
     readiness = body["preprocessing_readiness"]
     assert body["dataset_available"] is True
@@ -62,19 +84,15 @@ def test_pdac_dataset_and_feature_readiness_are_reported_independently():
     assert readiness["feature_store"]["code"] == "feature_store_unavailable"
 
 
-def test_incomplete_feature_store_is_not_reported_as_complete():
+def test_incomplete_feature_store_is_not_reported_as_complete(local_dataset_metadata):
     body = get_dataset_metadata_route("HNSCC")
     assert body["status"] == "available"
     assert body["feature_store"]["status"] == "incomplete"
     assert body["feature_store"]["missing_features"] == ["safety_score"]
 
 
-def test_missing_metadata_is_reported_without_fabricated_metrics(monkeypatch):
-    original = dataset_metadata.DATASETS["NSCLC"]
-    monkeypatch.setitem(dataset_metadata.DATASETS, "NSCLC", {
-        **original,
-        "metadata_file": "data/metadata_that_does_not_exist_task_10c2.json",
-    })
+def test_missing_metadata_is_reported_without_fabricated_metrics(local_dataset_metadata):
+    (local_dataset_metadata / dataset_metadata.DATASETS["NSCLC"]["metadata_file"]).unlink()
     body = get_dataset_metadata_route("NSCLC")
     assert body["dataset_available"] is True
     assert body["metadata_available"] is False
@@ -270,3 +288,15 @@ def test_pdac_sample_metadata_remains_unavailable():
     with pytest.raises(HTTPException) as error:
         get_dataset_samples_route("PDAC")
     assert error.value.status_code == 404
+
+
+def test_lfs_pointer_preserves_recorded_counts_without_claiming_checkpoint_is_available(local_dataset_metadata):
+    path = local_dataset_metadata / dataset_metadata.DATASETS["PDAC"]["dataset_file"]
+    path.write_text("version https://git-lfs.github.com/spec/v1\noid sha256:" + "0" * 64 + "\nsize 123\n")
+    body = get_dataset_metadata_route("PDAC")
+
+    assert body["dataset_file_status"] == "lfs_pointer"
+    assert body["dataset_available"] is False
+    assert body["metadata_available"] is True
+    assert body["metrics"]["cell_count"] == 200
+    assert body["preprocessing_readiness"]["source_matrix"]["active_hvg_checkpoint_available"] is False

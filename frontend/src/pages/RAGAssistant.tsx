@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { LoaderCircle, Search } from 'lucide-react'
 import { ApiError, researchQuery, type Indication, type ResearchResponse } from '../services/api.ts'
+import { CitationChallenge } from '../components/CitationChallenge.tsx'
 import { ResearchReportDisplay } from '../components/ResearchReportDisplay.tsx'
+import { reviewEvidenceFixture } from '../services/reviewEvidenceFixture.ts'
 
 interface Props { indication: Indication }
 
@@ -54,6 +56,12 @@ export function RAGAssistant({ indication }: Props) {
       </form>
       {formError && <div className="api-alert error result-error" role="alert"><strong>invalid_request</strong><span>{formError}</span></div>}
     </section>
+
+    <CitationChallenge />
+    <details className="panel citation-challenge">
+      <summary>Explore a synthetic evidence report</summary>
+      <ResearchReportDisplay report={reviewEvidenceFixture} />
+    </details>
 
     <section className="panel result-panel" aria-live="polite">
       <div className="panel-heading"><div><div className="panel-kicker">RESEARCH RESPONSE</div><h3>Retrieved evidence and interpretation</h3></div>{loading && <span className="inline-loading"><LoaderCircle className="spin" size={15} /> Waiting for RAG and LLM</span>}</div>

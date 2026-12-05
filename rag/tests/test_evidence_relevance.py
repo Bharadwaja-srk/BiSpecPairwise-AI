@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from rag.retrieval.relevance import assess_source_relevance, rank_evidence
 from rag.validation.citations import validate_claims
 
@@ -77,6 +79,7 @@ def _indexed_source(source_id: str) -> dict:
     return next(row for row in store if row.get("source_id") == source_id)
 
 
+@pytest.mark.external_artifact
 def test_indexed_enreach_pdac_kn046_is_direct_for_cd274_ctla4_and_status_is_dated_stale():
     source = _indexed_source("NCT05149326")
     labels = assess_source_relevance(
@@ -90,16 +93,20 @@ def test_indexed_enreach_pdac_kn046_is_direct_for_cd274_ctla4_and_status_is_date
     assert labels["trial_status_freshness"] == "stale"
 
 
-def test_indexed_zenocutuzumab_pdac_is_indication_direct_but_pair_indirect():
+@pytest.mark.external_artifact
+def test_indexed_nci_pancreatic_cancer_is_not_pdac_specific():
     source = _indexed_source("NCI-zenocutuzumab-2025")
     labels = assess_source_relevance(
         source, cancer_type="PDAC", target1="CD274", target2="CTLA4"
     )
-    assert labels["indication_relevance"] == "direct"
+    # The NCI article identifies pancreatic cancer broadly,
+    # not pancreatic ductal adenocarcinoma specifically.
+    assert labels["indication_relevance"] == "indirect"
     assert labels["target_pair_relevance"] == "indirect"
     assert labels["evidence_directness"] == "indirect"
 
 
+@pytest.mark.external_artifact
 def test_indexed_volrustomig_nsclc_does_not_conflate_pd1_with_pdl1():
     source = _indexed_source("NCT05984277")
     labels = assess_source_relevance(
@@ -110,6 +117,7 @@ def test_indexed_volrustomig_nsclc_does_not_conflate_pd1_with_pdl1():
     assert labels["evidence_directness"] == "indirect"
 
 
+@pytest.mark.external_artifact
 def test_indexed_fda_overview_is_general_background_with_unclear_pair():
     source = _indexed_source("FDA-spotlight-bsAb")
     labels = assess_source_relevance(
@@ -120,6 +128,7 @@ def test_indexed_fda_overview_is_general_background_with_unclear_pair():
     assert labels["evidence_directness"] == "indirect"
 
 
+@pytest.mark.external_artifact
 def test_indexed_bispec_pairwise_paper_is_methodological_not_clinical_pair_evidence():
     source = _indexed_source("doi:10.1007/s00432-024-05740-3")
     labels = assess_source_relevance(
@@ -166,6 +175,7 @@ def test_pd1_and_ctla4_intervention_is_not_cd274_and_ctla4_pair():
     assert labels["target_pair_relevance"] == "indirect"
 
 
+@pytest.mark.external_artifact
 def test_pd1_alias_maps_to_pdcd1_for_its_own_target_pair():
     source = _indexed_source("NCT05984277")
     labels = assess_source_relevance(
@@ -316,6 +326,7 @@ def test_pair_types_remain_explicit_in_prompt_and_single_arm_does_not_prove_syne
     assert "evidence_type=clinical_trial" in block
 
 
+@pytest.mark.external_artifact
 def test_registry_status_metadata_is_rendered_as_historical_in_prompt():
     from rag.prompts.prompt_builder import build_evidence_blocks
 
@@ -324,3 +335,53 @@ def test_registry_status_metadata_is_rendered_as_historical_in_prompt():
     block, _, _ = build_evidence_blocks([source])
     assert "trial_status_as_of=2024-03" in block
     assert "trial_status_freshness=stale" in block
+
+
+@pytest.mark.external_artifact
+def test_indexed_enrgy_design_explicitly_identifies_pdac():
+    source = _indexed_source("PMID:38348690")
+
+    labels = assess_source_relevance(
+        source,
+        cancer_type="PDAC",
+        target1="ERBB2",
+        target2="ERBB3",
+    )
+
+    assert labels["indication_relevance"] == "direct"
+    assert labels["target_pair_relevance"] == "direct"
+    assert source["metadata"]["evidence_role"] == "trial_design"
+    assert source["metadata"]["reports_clinical_outcomes"] is False
+
+
+@pytest.mark.external_artifact
+def test_indexed_enrgy_design_does_not_support_unrelated_pair():
+    source = _indexed_source("PMID:38348690")
+
+    labels = assess_source_relevance(
+        source,
+        cancer_type="PDAC",
+        target1="CD274",
+        target2="CTLA4",
+    )
+
+    assert labels["indication_relevance"] == "direct"
+    assert labels["target_pair_relevance"] == "indirect"
+    assert labels["evidence_directness"] == "indirect"
+
+
+@pytest.mark.external_artifact
+def test_indexed_enrgy_outcomes_preserve_indication_specificity():
+    source = _indexed_source("PMID:39908431")
+
+    labels = assess_source_relevance(
+        source,
+        cancer_type="PDAC",
+        target1="ERBB2",
+        target2="ERBB3",
+    )
+
+    assert labels["indication_relevance"] == "indirect"
+    assert labels["target_pair_relevance"] == "direct"
+    assert source["metadata"]["evidence_role"] == "clinical_outcomes"
+    assert source["metadata"]["reports_clinical_outcomes"] is True

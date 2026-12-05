@@ -30,22 +30,44 @@ SKIP_FILES = {"fetch_report.json", "manifest_status.json", "ingest_report.json"}
 
 
 def load_documents(corpus_dir: Path) -> list[dict[str, Any]]:
-    documents: list[dict[str, Any]] = []
-    for path in sorted(corpus_dir.glob("*.json")):
-        if path.name in SKIP_FILES:
-            continue
-        try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            print(f"[skip] {path.name}: invalid JSON ({exc})")
-            continue
-        if not isinstance(doc, dict) or not doc.get("text"):
-            print(f"[skip] {path.name}: no text")
-            continue
-        if not doc.get("source_id"):
-            print(f"[warn] {path.name}: no source_id (citation validation would fail)")
-        documents.append(doc)
-    return documents
+    """Load unique evidence sources, preferring curated derived versions."""
+    documents: dict[str, dict[str, Any]] = {}
+
+    for directory in (corpus_dir, corpus_dir / "derived"):
+        seen_in_directory: set[str] = set()
+        for path in sorted(directory.glob("*.json")):
+            if path.name in SKIP_FILES:
+                continue
+
+            try:
+                doc = json.loads(
+                    path.read_text(encoding="utf-8-sig")
+                )
+            except json.JSONDecodeError as exc:
+                print(f"[skip] {path.name}: invalid JSON ({exc})")
+                continue
+
+            if not isinstance(doc, dict) or not doc.get("text"):
+                continue
+
+            sid = doc.get("source_id")
+
+            if not sid:
+                print(f"[skip] {path.name}: missing source_id")
+                continue
+
+            if not isinstance(sid, str) or not sid.strip():
+                raise ValueError(f"Invalid source_id in {path}")
+            if sid in seen_in_directory:
+                raise ValueError(f"Duplicate source_id {sid} in {directory}")
+            seen_in_directory.add(sid)
+
+            if sid in documents:
+                print(f"[curated replacement] {sid}")
+
+            documents[sid] = doc
+
+    return list(documents.values())
 
 
 def ingest_local(

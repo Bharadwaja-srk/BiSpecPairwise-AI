@@ -204,6 +204,7 @@ def test_generated_indication_mismatch_is_rejected_before_persistence(monkeypatc
 
     payload = report_payload("mismatched-report")
     payload["cancer_type"] = "PDAC"
+    payload["query"] = "CD274 + CTLA4 evidence"
     install_rag(monkeypatch, payload)
     session = FakeSession([Result()])
     install_session(monkeypatch, session)

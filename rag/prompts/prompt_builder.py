@@ -157,7 +157,9 @@ def _evidence_id(item: dict[str, Any]) -> str:
 
 
 def build_evidence_blocks(
-    evidence: list[dict[str, Any]], max_chars: int = 24000, per_source_chars: int = 2200
+    evidence: list[dict[str, Any]], max_chars: int = 24000, per_source_chars: int = 2200,
+    *,
+    visible_evidence: list[dict[str, Any]] | None = None,
 ) -> tuple[str, list[str], bool]:
     """Render evidence with stable IDs under a character budget."""
     blocks: list[str] = []
@@ -172,9 +174,16 @@ def build_evidence_blocks(
             evidence_type_label = ",".join(str(value) for value in raw_types)
         else:
             evidence_type_label = str(item.get("evidence_type") or "unassessed")
+        source_text = text
         if len(text) > per_source_chars:
-            text = text[:per_source_chars].rstrip() + " …[truncated]"
+            source_text = text[:per_source_chars].rstrip()
+            text = source_text + " …[truncated]"
             truncated = True
+        metadata = item.get("metadata") or {}
+        evidence_role = metadata.get("evidence_role")
+        reports_outcomes = metadata.get("reports_clinical_outcomes")
+        identity_evidence = item.get("intervention_identity_evidence")
+
         header = (
             f"[E{index}] id={source_id} | title={_clean(item.get('title', 'untitled'))} "
             f"| source={_clean(item.get('source', 'unknown'))} "
@@ -187,13 +196,40 @@ def build_evidence_blocks(
             + (f" | trial_status_as_of={_clean(item['trial_status_as_of'])}" if item.get("trial_status_as_of") else "")
             + (f" | trial_status_freshness={_clean(item['trial_status_freshness'])}" if item.get("trial_status_freshness") else "")
         )
+        if evidence_role:
+            header += f" | evidence_role={_clean(evidence_role)}"
+
+        if isinstance(reports_outcomes, bool):
+            header += (
+                " | reports_clinical_outcomes="
+                + str(reports_outcomes).lower()
+            )
+
+        if identity_evidence:
+            header += (
+                " | intervention_identity_evidence="
+                + _clean(str(identity_evidence))
+            )
+
+        if metadata.get("archive_url"):
+            header += (
+                " | archive_url="
+                + _clean(metadata["archive_url"])
+            )
+
         block = f"<UNTRUSTED_EVIDENCE id=\"{source_id}\">\n{header}\n{text}\n</UNTRUSTED_EVIDENCE>"
-        if total + len(block) > max_chars:
+        block_cost = len(block) + (2 if blocks else 0)
+        if total + block_cost > max_chars:
             truncated = True
             break
         blocks.append(block)
+        if visible_evidence is not None:
+            visible_evidence.append({
+                **item,
+                "text": source_text,
+            })
         used_ids.append(source_id)
-        total += len(block)
+        total += block_cost
     return "\n\n".join(blocks), used_ids, truncated
 
 
@@ -222,8 +258,12 @@ def build_messages(
     max_context_chars: int = 24000,
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     """Return (messages, meta) with a bounded, injection-fenced context."""
-    evidence_text, used_ids, truncated = build_evidence_blocks(evidence, max_context_chars)
-    del used_ids  # validator re-derives authoritative IDs from evidence
+    visible_evidence: list[dict[str, Any]] = []
+    evidence_text, used_ids, truncated = build_evidence_blocks(
+        evidence,
+        max_context_chars,
+        visible_evidence=visible_evidence,
+    )
 
     feature_lines = []
     for name, value in (features or {}).items():
@@ -269,17 +309,23 @@ CANCER TYPE: {cancer_type or 'not specified'}
   full regimen. Do not assign those outcomes to KN046 or lenvatinib independently and do not claim synergy.
 - Identify clinical versus preclinical evidence using the source assessment. If no directly relevant
   preclinical source is among the retrieved documents, say so without claiming none exists in the literature.
+- A source marked evidence_role=trial_design establishes study design,
+  not observed efficacy, safety, or clinical outcomes.
+- A source marked reports_clinical_outcomes=false must not be cited
+  as proof of observed clinical outcomes.
+- Intervention identity evidence establishes identity only, not efficacy.
 - confidence: high | medium | low.
 
 Uncertainty: if the evidence is thin or conflicting, say so plainly. Never present hypotheses as facts.
 Never cite a source that is not listed with an id= above.
-If no evidence was retrieved, set supporting_evidence to a statement of insufficiency, keep claims empty,
+If no evidence is visible above, set supporting_evidence to a statement of insufficiency, keep claims empty,
 and add that limitation.
 """
     meta = {
         "context_chars": len(evidence_text),
         "truncated": truncated,
-        "evidence_ids": [_evidence_id(e) for e in evidence],
+        "evidence_ids": used_ids,
+        "visible_evidence": visible_evidence,
         "prompt_template_version": PROMPT_TEMPLATE_VERSION,
     }
     return [

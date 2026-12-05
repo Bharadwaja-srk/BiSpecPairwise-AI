@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
 DEFAULT_OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 DEFAULT_OLLAMA_BASE = "http://localhost:11434"
-PROMPT_TEMPLATE_VERSION = "scientific-v2"
+PROMPT_TEMPLATE_VERSION = "scientific-v3"
 VALID_PROVIDERS = ("mock", "openai", "openrouter", "ollama")
 VALID_STRUCTURED = ("auto", "json_schema", "json_object", "text")
 

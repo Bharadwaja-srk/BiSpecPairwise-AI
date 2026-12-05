@@ -59,6 +59,15 @@ test('feature store API returns all four indication availability states', async 
   assert.equal(getIndicationAvailability(actual, 'PDAC')?.error?.code, 'feature_store_unavailable')
 })
 
+test('feature store API rejects an HTML page served by a misrouted proxy', async () => {
+  globalThis.fetch = async () => new Response('<html>Frontend</html>', {
+    headers: { 'Content-Type': 'text/html' },
+  })
+
+  await assert.rejects(getFeatureStores('/api'),
+    (error: unknown) => error instanceof ApiError && error.code === 'invalid_api_response')
+})
+
 test('dataset metadata requests and selected-page mapping stay indication-specific', async () => {
   const metrics = { NSCLC: 208505, PDAC: 200000, HNSCC: 143441, HCC: 73589 } as const
   for (const indication of ['NSCLC', 'PDAC', 'HNSCC', 'HCC'] as const) {

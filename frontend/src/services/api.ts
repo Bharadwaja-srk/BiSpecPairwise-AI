@@ -44,6 +44,7 @@ export interface DatasetMetadata {
   status: 'available' | 'incomplete' | 'unavailable'
   dataset_file: string
   dataset_available: boolean
+  dataset_file_status?: 'present' | 'missing' | 'lfs_pointer' | 'unreadable'
   metadata_source: string | null
   processing_status_source: string | null
   metadata_available: boolean
@@ -417,6 +418,13 @@ async function request<T>(path: string, init?: RequestInit, baseUrl?: string): P
         : `Backend request failed with HTTP ${response.status}.`
     throw new ApiError(message, code, response.status, error)
   }
+  if (body === null) {
+    throw new ApiError(
+      'The BSPAI API returned an invalid response. Check that /api is routed to the backend.',
+      'invalid_api_response',
+      response.status,
+    )
+  }
   return body as T
 }
 
@@ -505,4 +513,19 @@ export function getSavedResearchReport(reportId: string, baseUrl?: string): Prom
 
 export function isTestFixture(model?: string | null, explicitFlag = false): boolean {
   return explicitFlag || Boolean(model?.toLowerCase().startsWith('mock'))
+}
+
+
+export function checkCitationChallenge(quote: string): Promise<{
+  is_test_fixture: true
+  passage: string
+  status: 'verified' | 'quote_missing' | 'quote_mismatch'
+  detail: string | null
+  method: string
+}> {
+  return request('/research/citation-challenge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ quote }),
+  })
 }

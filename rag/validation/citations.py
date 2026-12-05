@@ -44,12 +44,14 @@ def validate_claims(
     support_threshold: float = 0.35,
     min_quote_chars: int = 25,
 ) -> dict[str, Any]:
-    by_id: dict[str, dict[str, Any]] = {}
+    by_id: dict[str, list[str]] = {}
     for item in evidence:
-        by_id[source_id_of(item)] = item
+        source_id = source_id_of(item)
         chunk_id = item.get("chunk_id")
-        if chunk_id:
-            by_id.setdefault(f"chunk:{chunk_id}", item)
+        text = str(item.get("text", ""))
+        by_id.setdefault(source_id, []).append(text)
+        if chunk_id and f"chunk:{chunk_id}" != source_id:
+            by_id.setdefault(f"chunk:{chunk_id}", []).append(text)
 
     validated: list[dict[str, Any]] = []
     unknown: list[str] = []
@@ -88,27 +90,29 @@ def validate_claims(
 
         if status is None and source_ids:
             existed += len(source_ids)
-            texts = []
+            matching_texts: set[str] = set()
             quote_problem = None
             for q in quotes:
                 qid = str(q.get("source_id", ""))
-                quote = str(q.get("quote", ""))
+                quote = normalize_text(q.get("quote", ""))
                 if qid not in by_id:
                     quote_problem = quote_problem or f"quote cites unknown source {qid}"
                     continue
-                if len(normalize_text(quote)) < min_quote_chars:
+                if len(quote) < min_quote_chars:
                     quote_problem = quote_problem or "quote too short to verify"
                     continue
-                if normalize_text(quote) not in normalize_text(by_id[qid].get("text", "")):
+                matches = [text for text in by_id[qid] if quote in normalize_text(text)]
+                if not matches:
                     quote_problem = quote_problem or f"quote not found verbatim in {qid}"
+                if qid in source_ids:
+                    matching_texts.update(matches)
             if quote_problem:
                 status = "quote_mismatch" if "not found" in quote_problem else "quote_missing"
                 detail = quote_problem
             else:
-                texts = [str(by_id[sid].get("text", "")) for sid in source_ids if sid in by_id]
-                if embedder is not None and texts:
+                if embedder is not None and matching_texts:
                     claim_vec = embedder.embed(str(row.get("claim", "")))
-                    score = max(_cosine(claim_vec, embedder.embed(t)) for t in texts)
+                    score = max(_cosine(claim_vec, embedder.embed(t)) for t in matching_texts)
                     if score < support_threshold:
                         status = "unsupported"
                         detail = (

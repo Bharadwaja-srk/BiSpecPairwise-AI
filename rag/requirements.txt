@@ -15,7 +15,3 @@ respx>=0.20
 
 # Optional providers (uncomment as needed):
 # openai>=1.0
-
-# Production biomedical embeddings (RAG container only; cp311 manylinux wheels)
-torch==2.4.1
-sentence-transformers==3.1.1

@@ -20,6 +20,8 @@
                         "status":  "ingested 2026-10-17 (PubMedBERT fingerprint 2b4d832b80c991fa) via Wayback snapshot 20241227112605 (original URL HTTP 404)",
                         "title":  "FDA Bispecific Antibodies spotlight (approved list to 2023)",
                         "url":  "https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications",
+                        "archive_url":  "https://web.archive.org/web/20241227112605id_/https://www.fda.gov/drugs/spotlight-cder-science/bispecific-antibodies-area-research-and-clinical-applications",
+                        "archive_date":  "2024-12-27",
                         "fetch_attempt":  {
                                               "fetch_status":  "failed",
                                               "ingest_status":  "not-ingested",

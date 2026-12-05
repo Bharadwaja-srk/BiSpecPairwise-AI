@@ -69,7 +69,7 @@ async def get_ranking(
     candidates = []
     records = []
     response_indication = indication.strip().upper() if indication and indication.strip() else None
-    for a, b in pairs[:top_k]:
+    for a, b in pairs:
         try:
             record = resolve_feature_record(a, b, indication=indication)
         except FeatureStoreError as exc:

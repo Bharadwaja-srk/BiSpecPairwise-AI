@@ -6,8 +6,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-bspai}
     ports:
-      - "5432:5432"
-        
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -23,7 +25,7 @@ services:
       MODEL_PATH: models/xgb_pairwise_v1.pkl
       ML_PORT: 8001
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     volumes:
       - ./models:/app/models:ro
       - ./data:/app/data:ro
@@ -64,7 +66,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
     volumes:
       - ./data/rag_store:/app/data/vector_store
       - ./data/hf_cache:/home/appuser/.cache/huggingface
@@ -87,7 +89,7 @@ services:
       ENABLE_MOCK_LLM: "false"
       PORT: 8000
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -97,9 +99,6 @@ services:
         condition: service_healthy
     volumes:
       - ./data:/app/data:ro
-      - ./data/precomputed_features_hcc.json:/app/data/precomputed_features_hcc.json:ro
-      - ./data/precomputed_features_hnscc.json:/app/data/precomputed_features_hnscc.json:ro
-      - ./data/precomputed_features_nsclc.json:/app/data/precomputed_features_nsclc.json:ro
 
   frontend:
     build:
@@ -108,7 +107,7 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       backend:
         condition: service_started

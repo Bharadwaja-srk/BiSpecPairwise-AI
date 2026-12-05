@@ -28,6 +28,8 @@ from typing import Any
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
 DEFAULT_MANIFEST = ROOT / "docs" / "rag_corpus_manifest.json"
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 CTGOV = "https://clinicaltrials.gov/api/v2/studies"
@@ -132,10 +134,22 @@ def fetch_trial(client: httpx.Client, nct: str) -> dict[str, Any]:
     status = protocol.get("statusModule", {})
     desc = protocol.get("descriptionModule", {})
     conditions = protocol.get("conditionsModule", {}).get("conditions", [])
+    from rag.retrieval.intervention_identity import (
+        resolve_registry_interventions,
+    )
+
+    registry_interventions = protocol.get(
+        "armsInterventionsModule", {}
+    ).get("interventions", [])
+
     interventions = [
         item.get("name", "")
-        for item in protocol.get("armsInterventionsModule", {}).get("interventions", [])
+        for item in registry_interventions
     ]
+
+    intervention_identities = resolve_registry_interventions(
+        registry_interventions
+    )
     title = _clean(ident.get("officialTitle") or ident.get("briefTitle"))
     summary = _clean(desc.get("briefSummary"))
     detailed = _clean(desc.get("detailedDescription"))
@@ -164,6 +178,9 @@ def fetch_trial(client: httpx.Client, nct: str) -> dict[str, Any]:
         "metadata": {
             "nct_id": nct,
             "status": status.get("overallStatus"),
+            "status_verified_date": status.get("statusVerifiedDate"),
+            "registry_interventions": registry_interventions,
+            "intervention_identities": intervention_identities,
             "retrieval_method": "clinicaltrials-v2",
         },
     }
@@ -185,13 +202,32 @@ def fetch_web(client: httpx.Client, url: str) -> dict[str, Any]:
     }
 
 
+def fetch_manifest_page(client: httpx.Client, source: dict[str, Any]) -> dict[str, Any]:
+    """Use a manifest-pinned historical copy if the public original has moved."""
+    url = source["url"]
+    try:
+        return fetch_web(client, url)
+    except httpx.HTTPStatusError as exc:
+        archive_url = source.get("archive_url")
+        if exc.response.status_code not in (404, 410) or not archive_url:
+            raise
+        payload = fetch_web(client, archive_url)
+        payload["metadata"].update({
+            "retrieval_method": "http-html-archive",
+            "original_url": url,
+            "archive_url": archive_url,
+            "archive_date": source.get("archive_date"),
+        })
+        return payload
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--out", type=Path, default=ROOT / "data" / "rag_corpus")
     args = parser.parse_args()
 
-    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
     args.out.mkdir(parents=True, exist_ok=True)
     report: list[dict[str, Any]] = []
     fetched_count = 0
@@ -230,7 +266,7 @@ def main() -> int:
                 elif source_id.upper().startswith("NCT"):
                     payload = fetch_trial(client, source_id.upper())
                 elif url:
-                    payload = fetch_web(client, url)
+                    payload = fetch_manifest_page(client, source)
                 else:
                     raise RuntimeError("no fetch strategy for this source")
 
@@ -238,7 +274,7 @@ def main() -> int:
                     "source_id": source_id,
                     "title": payload["title"],
                     "source": source.get("source_type", "unknown"),
-                    "url": url or None,
+                    "url": payload.get("metadata", {}).get("archive_url") or url or None,
                     "publication_date": payload.get("publication_date"),
                     "text": payload["text"],
                     "metadata": {
@@ -257,6 +293,7 @@ def main() -> int:
                         "path": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
                         "chars": len(document["text"]),
                         "resolved_title": document["title"],
+                        "resolved_url": document["url"],
                     }
                 )
                 fetched_count += 1

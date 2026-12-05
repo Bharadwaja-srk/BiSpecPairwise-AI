@@ -30,6 +30,7 @@ def test_windows_manifest_path_resolves_with_posix_separators(tmp_path):
     assert _manifest_path(tmp_path, relative) == expected
 
 
+@pytest.mark.external_artifact
 def test_nsclc_patient_records_preserve_pair_orientation_and_coexpression():
     result = get_expression_analysis("NSCLC", "CTLA4", "CD274", project_root=ROOT)
 
@@ -49,6 +50,7 @@ def test_nsclc_patient_records_preserve_pair_orientation_and_coexpression():
                for record in result.patient_records)
 
 
+@pytest.mark.external_artifact
 def test_nsclc_does_not_relabel_combined_safety_proxy_as_reference_contrast():
     result = get_expression_analysis("NSCLC", "CD274", "CTLA4", project_root=ROOT)
     assert "tumor_reference" not in result.available_analyses
@@ -58,6 +60,7 @@ def test_nsclc_does_not_relabel_combined_safety_proxy_as_reference_contrast():
                for record in result.patient_records)
 
 
+@pytest.mark.external_artifact
 def test_hcc_uses_patientno_matched_adjacent_tissue_and_excludes_hn1():
     result = get_expression_analysis("HCC", "CTLA4", "CD274", project_root=ROOT)
 
@@ -95,6 +98,7 @@ def _refresh_manifest_hash(manifest_path: Path, artifact_name: str, artifact_pat
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
+@pytest.mark.external_artifact
 def test_hcc_duplicate_specimen_is_rejected_without_reading_matrix(tmp_path):
     manifest_path, _, crosswalk_path = _copy_hcc_artifacts(tmp_path)
     with crosswalk_path.open("a", encoding="utf-8", newline="") as handle:
@@ -105,6 +109,7 @@ def test_hcc_duplicate_specimen_is_rejected_without_reading_matrix(tmp_path):
         get_expression_analysis("HCC", "CD274", "CTLA4", project_root=tmp_path)
 
 
+@pytest.mark.external_artifact
 def test_missing_hcc_measurement_is_returned_as_missing_not_zero(tmp_path):
     manifest_path, values_path, _ = _copy_hcc_artifacts(tmp_path)
     with values_path.open("r", encoding="utf-8-sig", newline="") as handle:
@@ -136,6 +141,7 @@ def test_blocked_datasets_return_explicit_unavailable_state(indication):
     assert all("measurement is exposed" in item.reason for item in result.unavailable_analyses)
 
 
+@pytest.mark.external_artifact
 def test_unknown_pair_is_not_computed_on_demand():
     with pytest.raises(ExpressionAnalysisError) as error:
         get_expression_analysis("NSCLC", "FAKE1", "FAKE2", project_root=ROOT)
@@ -154,6 +160,7 @@ def test_api_validation_and_unavailable_response():
 
 
 @pytest.mark.parametrize("indication", ["HCC", "NSCLC"])
+@pytest.mark.external_artifact
 def test_descriptive_route_does_not_initialize_or_call_ml(indication, monkeypatch):
     import app.services.ml_service as ml_service_module
 

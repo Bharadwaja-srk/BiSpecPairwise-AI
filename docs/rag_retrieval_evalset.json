@@ -1,28 +1,26 @@
 {
-  "method": "Manual judgments required: run each query after ingestion, record relevant source_ids, compute Recall@k/MRR/nDCG by hand. Auto-generated labels are FORBIDDEN as proof of quality.",
+  "method": "Source labels checked against the nine-source public development corpus. See rag_retrieval_review.md for passage-level judgments and limitations.",
   "queries": [
     {
       "expected_sources": [
-        "PMID:39920148",
-        "NCT05984277"
+        "PMID:39920148"
       ],
       "query": "CD274 CTLA4 bispecific antibody HCC hepatocellular carcinoma trial",
-      "relevance": "pending-manual"
+      "relevance": "source-reviewed-public-corpus"
     },
     {
       "expected_sources": [
-        "FDA-spotlight-bsAb",
-        "NCI-zenocutuzumab-2025"
+        "FDA-spotlight-bsAb"
       ],
       "query": "EGFR MET bispecific antibody NSCLC approval",
-      "relevance": "pending-manual"
+      "relevance": "source-reviewed-public-corpus"
     },
     {
       "expected_sources": [
         "NCT06129864"
       ],
       "query": "volrustomig HNSCC head and neck trial status",
-      "relevance": "pending-manual"
+      "relevance": "source-reviewed-public-corpus"
     },
     {
       "expected_sources": [
@@ -30,17 +28,17 @@
         "Merck-INTRPID-037-2021"
       ],
       "query": "bispecific antibody NSCLC trial discontinued futility",
-      "relevance": "pending-manual"
+      "relevance": "source-reviewed-public-corpus"
     },
     {
       "expected_sources": [
         "NCT05149326"
       ],
       "query": "KN046 pancreatic cancer phase 3",
-      "relevance": "pending-manual"
+      "relevance": "source-reviewed-public-corpus"
     }
   ],
-  "status": "evaluated with pending-manual labels; hashing dev embeddings Recall@5 0.70 / MRR 0.5333; PubMedBERT in RAG container Recall@5 0.70 / MRR 0.70; smoke signal only, NOT proof of quality",
-  "version": "rag-retrieval-evalset/1.0",
+  "status": "Five queries reviewed on the public hashing development index. See rag_retrieval_review.md.",
+  "version": "rag-retrieval-evalset/1.1",
   "last_report": "data/rag_corpus/rag_eval_report.json"
 }

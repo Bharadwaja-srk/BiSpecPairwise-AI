@@ -15,23 +15,28 @@ The frontend is available at <http://localhost:3000>. Nginx serves the built Rea
 
 ## Services and readiness
 
+The default Compose ports bind to localhost for local development.
+
 `docker compose ps` reports service state and health. Check service logs with:
 
 ```powershell
 docker compose logs -f frontend backend ml rag postgres
 ```
 
-The ML health endpoint remains available without a model artifact and reports `model_loaded: false`; prediction requests then return the structured `model_unavailable` response. The model directory is mounted read-only. The backend waits for PostgreSQL, ML API liveness, and RAG API health before starting. The frontend can start once the backend process starts so the UI can report temporary backend unavailability.
+The ML health endpoint remains available without a model artifact and reports `model_loaded: false`; ranking and prediction requests report the applicable indication or model readiness error. The model directory is mounted read-only. The backend waits for PostgreSQL, ML API liveness, and RAG API health before starting. The frontend can start once the backend process starts so the UI can report temporary backend unavailability.
 
-The backend mounts only the existing HCC, HNSCC, and NSCLC feature-store JSON files read-only at `/app/data/`. No PDAC store is mounted. RAG uses the existing persistent `./data/rag_store/vector_store.json` through `/app/data/vector_store/vector_store.json`; Hugging Face model cache stays in `./data/hf_cache`. PostgreSQL data remains in the named `pgdata` volume.
+The backend mounts `./data` read-only at `/app/data/`. To restore the tracked PDAC expression checkpoint, run `git lfs pull --include="data/processed/experiments/pdac_200k.h5ad"` from the repository root. Dataset and ranking readiness are independent. PDAC ranking requires a validated feature store. RAG uses the existing persistent `./data/rag_store/vector_store.json` through `/app/data/vector_store/vector_store.json`; Hugging Face model cache stays in `./data/hf_cache`. PostgreSQL data remains in the named `pgdata` volume.
+
+If you are upgrading a stack that ran before the `pgdata` mount was added, back up PostgreSQL before recreating its container. The new named volume starts empty unless you restore the backup into it.
 
 Quick connectivity checks after startup:
 
 ```powershell
+Invoke-RestMethod http://localhost:3000/api/health
 Invoke-RestMethod http://localhost:3000/api/features/stores
 Invoke-RestMethod http://localhost:8001/health
 Invoke-RestMethod http://localhost:8002/health
-docker compose exec backend python -c "from pathlib import Path; paths=['/app/data/precomputed_features_hcc.json','/app/data/precomputed_features_hnscc.json','/app/data/precomputed_features_nsclc.json']; print({p: Path(p).is_file() and not Path(p).stat().st_mode & 0o222 for p in paths})"
+docker compose exec backend python -c "from pathlib import Path; paths=['/app/data/precomputed_features_hcc.json','/app/data/precomputed_features_hnscc.json','/app/data/precomputed_features_nsclc.json']; print({p: Path(p).is_file() for p in paths})"
 ```
 
 ## Shutdown

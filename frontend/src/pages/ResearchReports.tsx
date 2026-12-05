@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { FileText, LoaderCircle, RefreshCw, Search } from 'lucide-react'
 import { ResearchReportDisplay } from '../components/ResearchReportDisplay.tsx'
 import {
@@ -31,6 +31,7 @@ export function ResearchReports() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [selectedId, setSelectedId] = useState('')
   const [selectedReport, setSelectedReport] = useState<StoredResearchReport | null>(null)
+  const detailRequest = useRef(0)
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [detailError, setDetailError] = useState<ApiError | null>(null)
   const [analysisId, setAnalysisId] = useState('')
@@ -78,13 +79,21 @@ export function ResearchReports() {
   }
 
   async function selectReport(reportId: string) {
+    const requestId = ++detailRequest.current
     setSelectedId(reportId)
     setSelectedReport(null)
     setDetailError(null)
     setLoadingDetail(true)
-    try { setSelectedReport(await getSavedResearchReport(reportId)) }
-    catch (cause) { setDetailError(cause instanceof ApiError ? cause : new ApiError('Could not load this research report.', 'request_failed', 0)) }
-    finally { setLoadingDetail(false) }
+    try {
+      const report = await getSavedResearchReport(reportId)
+      if (requestId === detailRequest.current) setSelectedReport(report)
+    } catch (cause) {
+      if (requestId === detailRequest.current) {
+        setDetailError(cause instanceof ApiError ? cause : new ApiError('Could not load this research report.', 'request_failed', 0))
+      }
+    } finally {
+      if (requestId === detailRequest.current) setLoadingDetail(false)
+    }
   }
 
   async function lookupAnalysis(event: FormEvent<HTMLFormElement>) {
@@ -104,7 +113,7 @@ export function ResearchReports() {
   return <div className="integration-page research-history-page">
     <section className="panel result-panel">
       <div className="panel-heading">
-        <div><div className="panel-kicker">SAVED RAG RESEARCH</div><h3>Research report history</h3><p>Standalone evidence-grounded reports saved from the GPT + RAG Assistant.</p></div>
+        <div><div className="panel-kicker">SAVED RAG RESEARCH</div><h3>Research report history</h3><p>Reports saved from the GPT + RAG Assistant, including labeled test fixtures.</p></div>
         <button className="secondary-button" type="button" onClick={() => void loadHistory()} disabled={loadingList}><RefreshCw size={14} className={loadingList ? 'spin' : ''} /> Refresh</button>
       </div>
       {loadingList ? <div className="empty-state"><LoaderCircle className="spin" /><span>Loading saved research reports.</span></div>
@@ -112,7 +121,7 @@ export function ResearchReports() {
         : items.length === 0 ? <div className="empty-state"><FileText size={19} /><span>No saved RAG research reports yet. Submit a question through the GPT + RAG Assistant to create one.</span></div>
         : <div className="research-history-layout">
           <div className="research-history-list" aria-label="Saved research reports">
-            {items.map((item) => <button className={`research-history-item ${selectedId === item.report_id ? 'selected' : ''}`} key={item.report_id} type="button" onClick={() => void selectReport(item.report_id)}>
+            {items.map((item) => <button className={`research-history-item ${selectedId === item.report_id ? 'selected' : ''}`} key={item.report_id} type="button" aria-pressed={selectedId === item.report_id} onClick={() => void selectReport(item.report_id)}>
               <span className="research-history-title">{item.query}</span>
               <span>{item.cancer_type || 'Indication not specified'} · {displayDate(item.created_at)}</span>
               <span>{item.source_count} sources · {item.provider || 'provider unavailable'} / {item.model || 'model unavailable'}</span>
