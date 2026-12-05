@@ -1,10 +1,30 @@
-# PCA Investigation Report (2026-10-11/12; PDAC checkpoint updated 2026-11-30)
+# PCA Investigation Report (historical analysis 2026-10-11/12; PDAC status updated 2026-12-05)
 
-## Verdict
+## Current PDAC status (verified 2026-12-05)
 
-PCA on the active PDAC 200k subset has **NOT been run**. The earlier full
-282,767-cell PCA remains POSTPONED until a higher-memory environment is
-available. No methodology change adopted.
+PCA completed successfully on 2026-12-01 for the active 200,000-cell / 2,000-HVG
+input. The versioned output is a **separate test artifact**, not a replacement
+for the canonical input checkpoint:
+
+- Input: `data/processed/experiments/pdac_200k.h5ad`, SHA-256
+  `0754ff5c2b68fd344740494f31d1d1e4e10b35d5d498c5323e01027fcb137edf`.
+- Execution record: `data/processed/experiments/pdac_200k_pca_report.json`,
+  experiment `PDAC_200K_PCA`, status success; all seven recorded validation
+  checks pass.
+- Output: `data/processed/experiments/pdac_200k_pca_test.h5ad`, SHA-256
+  `a7ef4c1539207e958fce87d094d800142f43a89162b68a1c77bf76bfb9310e59`;
+  `obsm/X_pca` is `(200000, 50)`. Input/output hashes were rechecked during
+  metadata integration.
+- The canonical input was not overwritten. No verified clustering output,
+  neighbor graph, or Leiden labels exist in the PCA test artifact;
+  **clustering remains pending**. This PCA status does not resolve PDAC feature
+  provenance or ML-training blockers.
+
+## Historical verdict as of 2026-11-30
+
+At that date, PCA on the active PDAC 200k subset had not been run. The earlier
+full 282,767-cell PCA remains postponed until a higher-memory environment is
+available. No methodology change was adopted.
 
 > **UPDATE 2026-11-30 — canonical PDAC checkpoint is the 200k subset.**
 > `data/processed/experiments/pdac_200k.h5ad` is the verified **200,000-cell
@@ -48,11 +68,13 @@ HNSCC outputs, 3 `.bak` partials, `ab_*` + `diag*_` diagnostics.
 Redundant but VALID: `pancreatic_f32_raw.batch{1,2,3}.h5ad` (checksummed
 equal to originals; removal needs approval).
 
-## Next step — PCA on the active 200k subset (PREPARED, NOT EXECUTED)
+## Historical 2026-11-30 plan — superseded; do not rerun PCA
 
-The 200k checkpoint already carries the qc/filtered/normalized/hvg markers, so
-`run_10x_dataset.py --resume-stage` should skip straight to `run_pca` + `cluster`.
-Prepared command (requires approval; Docker is currently down):
+The following command was prepared before the December 1 execution and was not
+the command that produced the verified PCA test artifact. It would recompute
+PCA and is retained only as historical context; do not execute it to update
+status. Any future clustering run requires a separate approved, versioned
+output and must not overwrite the canonical input.
 
 ```powershell
 docker run --rm -m 10g --cpus=10 -v "<repo>:/work" -w /work bspai-ml:step3 `
@@ -65,9 +87,9 @@ docker run --rm -m 10g --cpus=10 -v "<repo>:/work" -w /work bspai-ml:step3 `
   --resume-stage data/processed/experiments/pdac_200k.h5ad
 ```
 
-Do not modify `pdac_200k.h5ad` in place. Success criteria: exit 0, output readable
-with `X_pca` (200000, 50) + `leiden`, QC JSON written, and the source checkpoint
-SHA256 unchanged. A PDAC feature store is a separate later step.
+Do not modify `pdac_200k.h5ad` in place. The success criteria above were for the
+superseded combined PCA/clustering plan. The December 1 execution verified PCA
+only. A PDAC feature store remains a separate later step.
 
 ## Resume requirements (higher-memory machine)
 

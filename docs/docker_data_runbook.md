@@ -32,9 +32,11 @@ docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}'  # expect bspai-ml:s
 > compatibility copy (same SHA256), not a separate dataset. The original full
 > 282,767-cell checkpoint is preserved at
 > `data/processed/backups/pancreatic_f32.stage_hvg.full_282767_pre_pdac200k.h5ad`.
-> **PCA and clustering have NOT been run on the 200k subset.** Do not overwrite
-> the active 200k checkpoint; a full-concat rerun is a separate operation
-> requiring approval.
+> **PCA completed on 2026-12-01 in a separate verified test output.** See
+> `data/processed/experiments/pdac_200k_pca_report.json` and
+> `data/processed/experiments/pdac_200k_pca_test.h5ad`. This did not overwrite
+> the active input checkpoint. No clustering output has been verified; do not
+> treat this test artifact as a promoted checkpoint or as ML readiness.
 
 Valid inputs (verified, do NOT regenerate): `pancreatic_raw.batch{1,2,3}.h5ad`
 (int64), `pancreatic_raw.h5ad`. Peak estimate float32 path: ~7-8 GB -> cap 10g.
@@ -64,11 +66,13 @@ uns markers; `.bak` files and raw TAR never touched. On failure: inspect the
 stage log tail + new checkpoint sizes before any retry. Do NOT repeat the
 identical command without diagnosing (see Phase A PCA notes).
 
-### 1a. Next step — PCA + clustering on the active 200k subset (PREPARED, NOT EXECUTED)
+### 1a. Superseded plan — PCA + clustering on the active 200k subset
 
-The active checkpoint carries `bspai_qc`/`bspai_filtered`/`bspai_normalized`/
-`bspai_hvg` markers, so `--resume-stage` should skip straight to PCA and
-clustering. This command is staged for approval and has **not** been run:
+This command was prepared before the December 1 PCA execution and was not the
+command used for the verified test output. It would recompute PCA; keep it as
+historical reference and do not execute it merely to update UI status. A future
+clustering task must use an approved, separately versioned output and preserve
+the canonical input checkpoint.
 
 ```powershell
 docker run --rm -m 10g --cpus=10 -v "<repo>:/work" -w /work bspai-ml:step3 `
@@ -79,13 +83,13 @@ docker run --rm -m 10g --cpus=10 -v "<repo>:/work" -w /work bspai-ml:step3 `
   --qc data/processed/experiments/qc_pdac_200k_pca.json `
   --log data/processed/experiments/log_pdac_200k_pca.txt `
   --resume-stage data/processed/experiments/pdac_200k.h5ad
-# expected: X_pca (200000, 50), leiden clusters, bspai_pca + bspai_clustered set;
+# superseded expectation: X_pca (200000, 50), leiden clusters, bspai_pca + bspai_clustered;
 # do not modify data/processed/experiments/pdac_200k.h5ad in place.
 ```
 
-Success criteria: exit 0, output readable with `X_pca` + `leiden`, QC JSON written,
-and the source 200k checkpoint SHA256 unchanged. A PDAC feature store is still a
-later step and must not be claimed until it is actually built.
+The verified December 1 run established PCA only. Clustering and the PDAC
+feature store remain unbuilt and must not be claimed until independently
+validated.
 
 ## 2. HCC (GSE156625, file is scanpy h5ad.gz, NOT raw counts)
 
