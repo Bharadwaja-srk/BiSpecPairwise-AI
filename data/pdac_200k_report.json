@@ -227,6 +227,18 @@
     "x_matches_source_subset": true,
     "source_hash_unchanged": true
   },
+  "markers": {
+    "bspai_qc": true,
+    "bspai_filtered": true,
+    "bspai_normalized": true,
+    "bspai_hvg": true,
+    "bspai_pca": false,
+    "bspai_clustered": false
+  },
+  "marker_provenance": {
+    "checkpoint_sha256": "0754ff5c2b68fd344740494f31d1d1e4e10b35d5d498c5323e01027fcb137edf",
+    "note": "True markers were read from the checkpoint's HDF5 uns group and inherited from the source checkpoint. PCA and clustering outputs were absent. These statuses describe the checkpoint and do not imply those stages were rerun during downsampling."
+  },
   "warnings": [
     "var-level aggregate statistics (n_cells, mean_counts, etc.) are inherited unchanged from the source checkpoint; they were NOT recomputed for this 200k subset.",
     "obs['sample'] remains the original 3 processing batches; use obs['sample_id'] for the 27 biological samples.",
