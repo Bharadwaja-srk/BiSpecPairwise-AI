@@ -90,12 +90,14 @@ def test_indexed_enreach_pdac_kn046_is_direct_for_cd274_ctla4_and_status_is_date
     assert labels["trial_status_freshness"] == "stale"
 
 
-def test_indexed_zenocutuzumab_pdac_is_indication_direct_but_pair_indirect():
+def test_indexed_nci_pancreatic_cancer_is_not_pdac_specific():
     source = _indexed_source("NCI-zenocutuzumab-2025")
     labels = assess_source_relevance(
         source, cancer_type="PDAC", target1="CD274", target2="CTLA4"
     )
-    assert labels["indication_relevance"] == "direct"
+    # The NCI article identifies pancreatic cancer broadly,
+    # not pancreatic ductal adenocarcinoma specifically.
+    assert labels["indication_relevance"] == "indirect"
     assert labels["target_pair_relevance"] == "indirect"
     assert labels["evidence_directness"] == "indirect"
 
@@ -324,3 +326,50 @@ def test_registry_status_metadata_is_rendered_as_historical_in_prompt():
     block, _, _ = build_evidence_blocks([source])
     assert "trial_status_as_of=2024-03" in block
     assert "trial_status_freshness=stale" in block
+
+
+def test_indexed_enrgy_design_explicitly_identifies_pdac():
+    source = _indexed_source("PMID:38348690")
+
+    labels = assess_source_relevance(
+        source,
+        cancer_type="PDAC",
+        target1="ERBB2",
+        target2="ERBB3",
+    )
+
+    assert labels["indication_relevance"] == "direct"
+    assert labels["target_pair_relevance"] == "direct"
+    assert source["metadata"]["evidence_role"] == "trial_design"
+    assert source["metadata"]["reports_clinical_outcomes"] is False
+
+
+def test_indexed_enrgy_design_does_not_support_unrelated_pair():
+    source = _indexed_source("PMID:38348690")
+
+    labels = assess_source_relevance(
+        source,
+        cancer_type="PDAC",
+        target1="CD274",
+        target2="CTLA4",
+    )
+
+    assert labels["indication_relevance"] == "direct"
+    assert labels["target_pair_relevance"] == "indirect"
+    assert labels["evidence_directness"] == "indirect"
+
+
+def test_indexed_enrgy_outcomes_preserve_indication_specificity():
+    source = _indexed_source("PMID:39908431")
+
+    labels = assess_source_relevance(
+        source,
+        cancer_type="PDAC",
+        target1="ERBB2",
+        target2="ERBB3",
+    )
+
+    assert labels["indication_relevance"] == "indirect"
+    assert labels["target_pair_relevance"] == "direct"
+    assert source["metadata"]["evidence_role"] == "clinical_outcomes"
+    assert source["metadata"]["reports_clinical_outcomes"] is True

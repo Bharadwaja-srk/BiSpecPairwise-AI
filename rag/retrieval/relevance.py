@@ -100,11 +100,63 @@ def _indication_relevance(item: dict[str, Any], cancer_type: str | None) -> Rele
     return "unclear"
 
 
+def _registry_pair_evidence(
+    item: dict[str, Any],
+    target1: str,
+    target2: str,
+) -> list[dict]:
+    """Resolve documented registry interventions to target identities."""
+    from rag.retrieval.intervention_identity import (
+        resolve_registry_interventions,
+    )
+
+    metadata = item.get("metadata")
+
+    if not isinstance(metadata, dict):
+        return []
+
+    if metadata.get("retrieval_method") != "clinicaltrials-v2":
+        return []
+
+    if _evidence_types(item)[0] != "clinical_trial":
+        return []
+
+    interventions = metadata.get("registry_interventions")
+
+    if not isinstance(interventions, list):
+        return []
+
+    def canonical(target):
+        value = target.strip()
+
+        for gene, patterns in _TARGET_ALIASES.items():
+            if any(
+                re.fullmatch(pattern, value, re.IGNORECASE)
+                for pattern in patterns
+            ):
+                return gene
+
+        return value.upper()
+
+    requested = {canonical(target1), canonical(target2)}
+
+    if len(requested) != 2:
+        return []
+
+    return [
+        identity
+        for identity in resolve_registry_interventions(interventions)
+        if set(identity["targets"]) == requested
+    ]
+
+
 def _target_pair_relevance(
     item: dict[str, Any], target1: str | None, target2: str | None
 ) -> Relevance:
     if not target1 or not target2:
         return "unclear"
+    if _registry_pair_evidence(item, target1, target2):
+        return "direct"
     title = str(item.get("title") or item.get("source_title") or "")
     text = " ".join((title, str(item.get("text") or item.get("snippet") or "")))
     first_spans = _spans(text, _target_patterns(target1))
@@ -191,10 +243,26 @@ def _trial_status_metadata(item: dict[str, Any]) -> dict[str, str]:
         text,
         re.IGNORECASE,
     )
-    if not match:
+    metadata = item.get("metadata")
+    metadata = metadata if isinstance(metadata, dict) else {}
+
+    verified = str(metadata.get("status_verified_date") or "")
+    structured = re.fullmatch(
+        r"(20\d{2})-(0[1-9]|1[0-2])",
+        verified,
+    )
+
+    if structured:
+        year, month = map(int, structured.groups())
+    elif match:
+        year = int(match.group(1))
+        month = int(match.group(2) or 1)
+        month = min(max(month, 1), 12)
+    else:
         return {"trial_status_freshness": "unavailable"}
-    year, month = int(match.group(1)), int(match.group(2) or 1)
-    month = min(max(month, 1), 12)
+
+    if (year, month) > (date.today().year, date.today().month):
+        return {"trial_status_freshness": "unavailable"}
     as_of = f"{year:04d}-{month:02d}"
     age_months = (date.today().year - year) * 12 + date.today().month - month
     return {
@@ -240,6 +308,10 @@ def assess_source_relevance(
     """Add separate topical relevance and study-type labels to one source."""
     indication = _indication_relevance(item, cancer_type)
     pair = _target_pair_relevance(item, target1, target2)
+    registry_evidence = (
+        _registry_pair_evidence(item, target1, target2)
+        if target1 and target2 else []
+    )
     types = _evidence_types(item)
     if indication == "direct" and pair == "direct":
         directness = "indirect" if types[0] in {"review", "regulatory"} else "direct" if types[0] in {
@@ -252,6 +324,10 @@ def assess_source_relevance(
     return {
         "indication_relevance": indication,
         "target_pair_relevance": pair,
+        **(
+            {"intervention_identity_evidence": registry_evidence}
+            if registry_evidence else {}
+        ),
         "evidence_directness": directness,
         "evidence_scope": directness,  # backwards-compatible alias
         "evidence_type": types[0],
@@ -296,8 +372,43 @@ def aggregate_claim_relevance(
     claim: dict[str, Any], evidence: list[dict[str, Any]]
 ) -> dict[str, Any]:
     """Derive claim topic labels from its cited source assessments, not the LLM."""
-    by_id = {str(item.get("source_id") or f"chunk:{item.get('chunk_id') or 'unknown'}"): item for item in evidence}
-    cited = [by_id[sid] for sid in map(str, claim.get("source_ids") or []) if sid in by_id]
+    by_id = {}
+
+    for item in evidence:
+        sid = str(
+            item.get("source_id")
+            or f"chunk:{item.get('chunk_id') or 'unknown'}"
+        )
+        by_id.setdefault(sid, []).append(item)
+
+    def normalize(value):
+        return " ".join(str(value or "").split()).casefold()
+
+    cited = []
+
+    for sid in dict.fromkeys(map(str, claim.get("source_ids") or [])):
+        candidates = by_id.get(sid, [])
+
+        quotes = [
+            normalize(q.get("quote"))
+            for q in (claim.get("quotes") or [])
+            if isinstance(q, dict)
+            and str(q.get("source_id")) == sid
+            and normalize(q.get("quote"))
+        ]
+
+        if quotes:
+            matched = [
+                item for item in candidates
+                if any(
+                    quote in normalize(item.get("text"))
+                    for quote in quotes
+                )
+            ]
+            cited.extend(matched)
+        elif len(candidates) == 1:
+            cited.extend(candidates)
+
     if not cited:
         return {
             "indication_relevance": "unclear",

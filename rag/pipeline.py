@@ -90,6 +90,14 @@ def _evidence_items(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 metadata={
                     "source_id": item.get("source_id"),
                     "chunk_id": item.get("chunk_id"),
+                    **(
+                        {
+                            "intervention_identity_evidence":
+                                item["intervention_identity_evidence"]
+                        }
+                        if item.get("intervention_identity_evidence")
+                        else {}
+                    ),
                     **{k: v for k, v in (item.get("metadata") or {}).items() if k != "chunk_index"},
                 },
             ).model_dump()
@@ -165,6 +173,8 @@ def _run(
         discretized=discretized,
         max_context_chars=config.max_context_chars,
     )
+    visible_evidence = prompt_meta["visible_evidence"]
+
     if config.log_prompts:  # operator opt-in; retrieved text may be sensitive
         logger.debug("LLM prompt payload (RAG_LOG_PROMPTS=true): %s", messages)
 
@@ -189,14 +199,14 @@ def _run(
     limitations = [str(x).strip() for x in validated.limitations if str(x).strip()]
     if not limitations:
         limitations = ["The model returned no explicit limitations; treat results as provisional."]
-    if not evidence:
+    if not visible_evidence:
         if not _has_insufficiency_limitation(limitations):
             limitations.append(_insufficiency_limitation())
 
     claims = [c.model_dump() for c in validated.claims]
     for claim in claims:
         llm_scope = claim.get("evidence_scope")
-        relevance = aggregate_claim_relevance(claim, evidence)
+        relevance = aggregate_claim_relevance(claim, visible_evidence)
         if llm_scope and llm_scope != relevance["evidence_directness"]:
             claim["model_evidence_scope"] = llm_scope
         claim.update(relevance)
@@ -226,7 +236,7 @@ def _run(
 
     validation = validate_claims(
         claims,
-        evidence,
+        visible_evidence,
         embedder=citation_embedder,
         support_threshold=config.citation_support_threshold,
         min_quote_chars=config.min_quote_chars,
@@ -234,6 +244,7 @@ def _run(
     validation["embedder"] = embedder_note
     validation["injection_flag_count"] = len(injection_flags)
     validation["retrieval_empty"] = not evidence
+    validation["prompt_evidence_empty"] = not visible_evidence
     validation["status"] = (
         "warnings"
         if (
@@ -301,6 +312,8 @@ def _run(
                 ],
             },
             "retrieved_source_ids": evidence_ids,
+            "prompt_source_ids": prompt_meta["evidence_ids"],
+            "prompt_evidence_count": len(visible_evidence),
             "retrieved_count": len(evidence),
             "context_chars": prompt_meta["context_chars"],
             "truncated": prompt_meta["truncated"],

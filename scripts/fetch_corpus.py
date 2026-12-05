@@ -132,10 +132,22 @@ def fetch_trial(client: httpx.Client, nct: str) -> dict[str, Any]:
     status = protocol.get("statusModule", {})
     desc = protocol.get("descriptionModule", {})
     conditions = protocol.get("conditionsModule", {}).get("conditions", [])
+    from rag.retrieval.intervention_identity import (
+        resolve_registry_interventions,
+    )
+
+    registry_interventions = protocol.get(
+        "armsInterventionsModule", {}
+    ).get("interventions", [])
+
     interventions = [
         item.get("name", "")
-        for item in protocol.get("armsInterventionsModule", {}).get("interventions", [])
+        for item in registry_interventions
     ]
+
+    intervention_identities = resolve_registry_interventions(
+        registry_interventions
+    )
     title = _clean(ident.get("officialTitle") or ident.get("briefTitle"))
     summary = _clean(desc.get("briefSummary"))
     detailed = _clean(desc.get("detailedDescription"))
@@ -164,6 +176,9 @@ def fetch_trial(client: httpx.Client, nct: str) -> dict[str, Any]:
         "metadata": {
             "nct_id": nct,
             "status": status.get("overallStatus"),
+            "status_verified_date": status.get("statusVerifiedDate"),
+            "registry_interventions": registry_interventions,
+            "intervention_identities": intervention_identities,
             "retrieval_method": "clinicaltrials-v2",
         },
     }
@@ -191,7 +206,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "data" / "rag_corpus")
     args = parser.parse_args()
 
-    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
     args.out.mkdir(parents=True, exist_ok=True)
     report: list[dict[str, Any]] = []
     fetched_count = 0
