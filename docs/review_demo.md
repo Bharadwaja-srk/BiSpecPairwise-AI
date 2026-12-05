@@ -1,0 +1,41 @@
+# Project review walkthrough
+
+## Before the review
+
+- Use the local prototype settings in the [README](../README.md). Confirm that
+  `docker compose ps` shows the expected services and that
+  `http://localhost:3000` opens on the presentation laptop.
+- Confirm that the RAG health response at `http://localhost:8002/health` lists
+  the intended provider. The fallback walkthrough uses `mock`.
+- From the repository root, run `python scripts/check_review_demo.py`. It checks
+  the frontend and its API proxy, checks readiness, and saves one labeled test
+  report. Open its printed ID in history.
+- For the manual rehearsal, generate a second labeled test report. Open
+  its detail in history and capture screenshots of readiness, the fixture label, and
+  saved report detail as an offline fallback.
+
+## Three-minute walkthrough
+
+| Time | Show | Say |
+|---|---|---|
+| 0:00–0:30 | Dashboard and indication readiness | “BiSpecPairwise-AI is a research prototype for organizing evidence about cancer target pairs. Its readiness checks explain when a dataset or prediction is unavailable.” |
+| 0:30–1:10 | Switch between two indications | “Each indication has its own data and readiness checks. We can surface incomplete data or unresolved provenance before a prediction is requested.” |
+| 1:10–2:00 | GPT + RAG Assistant, then report history | “This is a labeled test fixture. It demonstrates how the application generates, saves, and retrieves a report. Here’s the same report ID in history.” |
+| 2:00–3:00 | Validation and limits | “When a report contains retrieved passages, a reviewer can trace citations to those passages. The checks validate the quoted text and report the available support. Our clean checkout needs the separate expression artifacts, a populated evidence index, and a reachable provider for the corresponding live workflows.” |
+
+A mock report may contain zero sources. To show the citation UI with populated
+sources, use a previously verified saved report or clearly labeled fixture
+from your team. Keep any real report’s provenance and limitations visible.
+Live model ranking requires a validated model bundle and an indication that
+passes the backend readiness checks.
+
+## Questions to rehearse
+
+- **What did you build?** Name your specific contribution, explain one decision
+  you made, and point to a test or demonstrated result.
+- **Why is the demo labeled mock?** “It lets us verify report persistence and
+  the application workflow with a repeatable input. A live evidence demo has
+  additional prerequisites.”
+- **What would you improve next?** “Package the versioned analysis artifacts,
+  reproduce the full workflow on a fresh machine, and review retrieval quality
+  against human judgments.”

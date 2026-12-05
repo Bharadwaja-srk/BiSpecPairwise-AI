@@ -203,7 +203,8 @@ submit a research question, and open the saved report in history. The report
 is marked as a fixture. This mode requires no provider credentials, trained
 model, or populated corpus. Keep the prototype local and use test queries.
 Existing installations should follow the [volume upgrade note](docs/docker_compose.md)
-before recreating PostgreSQL.
+before recreating PostgreSQL. Use the [three-minute review walkthrough](docs/review_demo.md)
+for the demo check and rehearsal.
 
 ### Evidence-backed research
 
