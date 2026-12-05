@@ -105,6 +105,15 @@ def test_research_returns_labelled_mock_report(client):
     assert body["claims_and_citations"] == []
 
 
+def test_research_rejects_query_indication_that_conflicts_with_selection(client):
+    r = client.post(
+        "/api/research",
+        json={"query": "CD274 + CTLA4 evidence in HCC", "cancer_type": "PDAC", "target1": "CD274", "target2": "CTLA4"},
+    )
+    assert r.status_code == 422
+    assert "conflict" in r.text
+
+
 def test_research_requires_both_targets(client):
     r = client.post(
         "/api/research",

@@ -8,7 +8,7 @@ import httpx
 import pytest
 import respx
 
-from rag.config import RAGConfig
+from rag.config import RAGConfig, get_config
 from rag.llm.llm_client import (
     LLMError,
     MockLLMClient,
@@ -208,6 +208,19 @@ def test_ollama_payload_disables_qwen_thinking_and_uses_schema():
     assert payload["stream"] is False
 
 
+def test_llm_max_tokens_config_reaches_ollama_num_predict(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("LLM_MODEL", "qwen3:8b")
+    monkeypatch.setenv("LLM_MAX_TOKENS", "3072")
+
+    config = get_config()
+    client = build_client(config)
+    payload = client._payload([{"role": "user", "content": "test"}], None)
+
+    assert config.llm_max_tokens == 3072
+    assert payload["options"]["num_predict"] == 3072
+
+
 @respx.mock
 def test_ollama_truncated_response_is_explicit():
     respx.post("http://localhost:11434/api/chat").mock(
@@ -224,6 +237,7 @@ def test_ollama_truncated_response_is_explicit():
     with pytest.raises(LLMError) as exc:
         client.generate("hello", json_schema=SCHEMA)
     assert exc.value.code == "truncated_response"
+    assert "increase LLM_MAX_TOKENS" in str(exc.value)
 
 
 @respx.mock

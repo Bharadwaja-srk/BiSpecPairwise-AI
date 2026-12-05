@@ -141,8 +141,11 @@ SAMPLE_METADATA_CONFIG: dict[str, dict[str, str]] = {
         "dataset_file": "data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad",
         "identifier_column": "patient_tumorsection",
         "identifier_label": "Specimen ID",
-        "metadata_column": "patient_id",
-        "metadata_label": "Patient ID",
+        # `patient_id` is a library-level identifier (58 values); the source
+        # patient labels are preserved in `patientno` (15 values including
+        # the HN1 normal-control group).
+        "metadata_column": "patientno",
+        "metadata_label": "Patient/group label",
         "record_label": "specimen",
     },
 }

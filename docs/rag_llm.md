@@ -79,7 +79,7 @@ keys in production.
 | `LLM_TIMEOUT` | `60` | seconds per request |
 | `LLM_MAX_RETRIES` | `2` | retries only on timeout/connect/429/5xx |
 | `LLM_RETRY_BACKOFF` | `0.5` | exponential backoff base (honours `Retry-After`) |
-| `LLM_MAX_TOKENS` | `1200` | check `truncated_response` errors if too low |
+| `LLM_MAX_TOKENS` | `3072` | output-token ceiling; fit within the active Ollama context budget |
 | `LLM_STRUCTURED_OUTPUT` | `auto` | `auto`, `json_schema`, `json_object`, `text` |
 | `OPENAI_API_KEY` | — | required for `openai` (or `LLM_API_KEY`) |
 | `OPENROUTER_API_KEY` | — | required for `openrouter` |

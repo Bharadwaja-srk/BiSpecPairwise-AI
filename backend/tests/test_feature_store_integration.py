@@ -202,10 +202,10 @@ def test_ranking_blocks_hnscc_and_pdac_before_ml(monkeypatch):
     ("indication", "endpoint"),
     [("NSCLC", "analyze"), ("NSCLC", "ranking")],
 )
-def test_complete_route_to_ml_api_returns_structured_model_unavailable(
+def test_complete_route_blocks_review_required_indication_before_ml_api(
     monkeypatch, tmp_path, indication, endpoint
 ):
-    """Exercise route -> store -> backend ML client -> actual ML API handler."""
+    """A review-required NSCLC route must stop before ML or RAG calls."""
     import httpx
 
     import app.services.ml_service as ml_service_module
@@ -277,17 +277,9 @@ def test_complete_route_to_ml_api_returns_structured_model_unavailable(
         ml_app._bundle = None
 
     assert exc.value.status_code == 503
-    assert exc.value.detail["code"] == "model_unavailable"
+    assert exc.value.detail["code"] == "feature_provenance_review_required"
     assert exc.value.detail["indication"] == "NSCLC"
-    assert "model artifact not found" in exc.value.detail["message"]
-    assert len(transport_calls) == 1
-    path, payload = transport_calls[0]
-    assert path == ("/predict" if endpoint == "analyze" else "/rank")
-    candidate = payload if path == "/predict" else payload["candidates"][0]
-    assert candidate["indication"] == indication
-    assert list(candidate["features"]) == FEATURE_ORDER
-    expected = resolve_feature_record("CD274", "CTLA4", indication=indication)
-    assert candidate["features"] == expected["features"]
+    assert transport_calls == []
     assert rag_calls == []
 
 

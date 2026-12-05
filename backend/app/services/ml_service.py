@@ -306,12 +306,19 @@ async def close_ml_service() -> None:
 
 
 def _require_ready_indication(indication: Optional[str], op: str) -> None:
-    """Fail closed where no indication-specific complete store is available."""
+    """Fail closed until the indication passes the current scientific gate."""
     if indication not in {"HCC", "HNSCC", "NSCLC", "PDAC"}:
         raise MLServiceError(f"Valid indication (HCC, HNSCC, NSCLC, PDAC) is required for {op}", 503,
                              "indication_required")
-    if indication == "HNSCC":
-        raise MLServiceError("HNSCC feature rows are incomplete (safety_score unavailable)", 503,
-                             "features_incomplete")
-    if indication == "PDAC":
-        raise MLServiceError("PDAC feature store is unavailable", 503, "feature_store_unavailable")
+    blockers = {
+        "NSCLC": ("feature_provenance_review_required",
+                  "NSCLC expression methodology, provenance, and clinical-label policy require review"),
+        "PDAC": ("feature_store_unavailable",
+                 "PDAC feature store is unavailable pending preprocessing and annotation validation"),
+        "HNSCC": ("features_incomplete",
+                  "HNSCC features and cell annotation/PBL provenance are incomplete"),
+        "HCC": ("feature_provenance_review_required",
+                "HCC population annotation and specimen/patient provenance require review"),
+    }
+    code, message = blockers[indication]
+    raise MLServiceError(f"{message} ({op})", 503, code)

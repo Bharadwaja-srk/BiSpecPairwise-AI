@@ -132,7 +132,7 @@ export interface DatasetSampleMetadata {
   metadata_label: string
   records: Array<{ identifier: string; metadata: string | null }>
   record_count: number
-  /** HCC patient count; null when patient count is not provided for the indication. */
+  /** HCC source patient/group-label count from `patientno` (includes HN1 control); null otherwise. */
   unique_patient_count: number | null
   missing_identifier_rows: number
   missing_metadata_count: number
@@ -171,6 +171,50 @@ export interface AnalysisResponse {
   rag_error?: string | null
 }
 
+export interface PatientExpressionRecord {
+  biological_group_id: string
+  tumor_specimens: string[]
+  reference_specimens: string[]
+  tumor_geo_accessions: string[]
+  reference_geo_accessions: string[]
+  tumor_cell_count: number | null
+  reference_cell_count: number | null
+  target_expression: Array<{
+    gene: string
+    tumor_mean_log1p: number | null
+    reference_mean_log1p: number | null
+    tumor_minus_reference_log1p: number | null
+  }>
+  coexpression_fraction: number | null
+  missing_measurements: string[]
+}
+
+export interface ExpressionAnalysisResponse {
+  status: 'available' | 'unavailable'
+  readiness_status: 'review_required' | 'blocked'
+  disclaimer: string
+  indication: Indication
+  dataset_accession: string
+  target1: string
+  target2: string
+  population_context: string
+  expression_unit: string
+  coexpression_definition?: string | null
+  biological_group_unit: string
+  biological_group_count: number
+  specimen_count: number
+  source_specimen_count: number | null
+  excluded_specimen_count: number | null
+  available_analyses: Array<'expression' | 'coexpression' | 'tumor_reference'>
+  unavailable_analyses: Array<{
+    analysis: 'expression' | 'coexpression' | 'tumor_reference'
+    reason: string
+  }>
+  provenance: Record<string, string>
+  patient_records: PatientExpressionRecord[]
+  limitations: string[]
+}
+
 export interface RankingItem {
   rank: number
   target1: string
@@ -202,6 +246,14 @@ export interface ResearchSource {
   publication_date?: string | null
   snippet: string
   relevance_score?: number
+  indication_relevance?: 'direct' | 'indirect' | 'unclear'
+  target_pair_relevance?: 'direct' | 'indirect' | 'unclear'
+  evidence_directness?: 'direct' | 'indirect' | 'unclear'
+  evidence_scope?: 'direct' | 'indirect' | 'unclear'
+  evidence_type?: 'clinical_trial' | 'in_vitro' | 'animal' | 'ex_vivo' | 'review' | 'regulatory' | 'mixed' | 'other' | 'unclear'
+  evidence_types?: string[]
+  trial_status_as_of?: string | null
+  trial_status_freshness?: 'recent' | 'stale' | 'unavailable' | string | null
 }
 
 export interface ResearchClaim {
@@ -209,6 +261,13 @@ export interface ResearchClaim {
   section?: string
   claim: string
   nature?: 'evidence' | 'inference' | 'hypothesis'
+  evidence_scope?: 'direct' | 'indirect' | 'unclear'
+  model_evidence_scope?: 'direct' | 'indirect' | 'unclear' | null
+  indication_relevance?: 'direct' | 'indirect' | 'unclear'
+  target_pair_relevance?: 'direct' | 'indirect' | 'unclear'
+  evidence_directness?: 'direct' | 'indirect' | 'unclear'
+  evidence_type?: string
+  evidence_types?: string[]
   source_ids?: string[]
   quotes?: Array<{ source_id: string; quote?: string }>
   support_status?: string | null
@@ -219,6 +278,7 @@ export interface ResearchResponse {
   report_id: string
   query: string
   cancer_type?: string | null
+  requested_cancer_type?: string | null
   target_pair?: { target1: string; target2: string } | null
   evidence_summary?: string
   clinical_evidence?: string
@@ -270,6 +330,14 @@ export interface ResearchReportHistoryItem {
   report_id: string
   query: string
   cancer_type?: string | null
+  requested_cancer_type?: string | null
+  indication_consistency?: {
+    status: 'consistent' | 'mismatch' | 'unknown'
+    requested?: string | null
+    stored?: string | null
+    report?: string | null
+    query_mentions?: string[]
+  }
   created_at: string | null
   is_test_fixture: boolean
   provider?: string | null
@@ -289,6 +357,8 @@ export interface StoredResearchReport {
   report_id: string
   query: string
   cancer_type?: string | null
+  requested_cancer_type?: string | null
+  indication_consistency?: ResearchReportHistoryItem['indication_consistency']
   created_at: string | null
   is_test_fixture: boolean
   provider?: string | null
@@ -381,6 +451,18 @@ export function getIndicationAvailability(
 
 export function analyzeTargetPair(payload: AnalysisRequest, baseUrl?: string): Promise<AnalysisResponse> {
   return request<AnalysisResponse>('/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }, baseUrl)
+}
+
+export function analyzeExpression(payload: {
+  indication: Indication
+  target1: string
+  target2: string
+}, baseUrl?: string): Promise<ExpressionAnalysisResponse> {
+  return request<ExpressionAnalysisResponse>('/expression-analysis', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

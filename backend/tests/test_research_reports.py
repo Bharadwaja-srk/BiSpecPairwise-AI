@@ -68,6 +68,7 @@ def report_payload(report_id="report-001", fixture=False):
         "report_id": report_id,
         "query": "Evidence for the requested target combination",
         "cancer_type": "NSCLC",
+        "requested_cancer_type": "NSCLC",
         "target_pair": {"target1": "CD274", "target2": "CTLA4"},
         "evidence_summary": "Only the returned source evidence is summarized.",
         "biological_rationale": "Interpretation from the configured service.",
@@ -125,6 +126,7 @@ def test_research_persists_full_report_using_original_id_and_fixture_flag(monkey
     assert saved.provider == "ollama" and saved.model_name == "qwen3:8b"
     assert saved.is_test_fixture is True
     assert saved.report_data["final_summary"] == payload["final_summary"]
+    assert saved.report_data["requested_cancer_type"] == "NSCLC"
 
 
 def test_history_lists_saved_research_reports(monkeypatch):
@@ -164,6 +166,8 @@ def test_research_report_detail_and_unknown_ids(monkeypatch):
     response = asyncio.run(get_research_report("detail-1"))
     assert response["report_id"] == "detail-1"
     assert response["report"]["final_summary"] == report["final_summary"]
+    assert response["requested_cancer_type"] == "NSCLC"
+    assert response["indication_consistency"]["status"] == "consistent"
     assert response["supporting_sources"][0]["source_id"] == "PMID:123"
 
     install_session(monkeypatch, FakeSession([Result(scalar=None)]))
@@ -171,6 +175,45 @@ def test_research_report_detail_and_unknown_ids(monkeypatch):
         asyncio.run(get_research_report("not-found"))
     assert error.value.status_code == 404
     assert error.value.detail["code"] == "research_report_not_found"
+
+
+def test_legacy_report_with_query_indication_conflict_is_flagged_on_retrieval(monkeypatch):
+    from app.api.routes.research_reports import get_research_report
+    from app.models.database import ResearchReport
+
+    report = report_payload("legacy-indication-mismatch")
+    report["query"] = "Investigate CD274 + CTLA4 in HCC"
+    report.pop("requested_cancer_type")
+    row = ResearchReport(
+        report_id="legacy-indication-mismatch", query=report["query"], cancer_type="PDAC", report_data=report,
+        source_references=report["supporting_sources"], citation_validation={}, provider="ollama",
+        model_name="qwen3:8b", is_test_fixture=False,
+    )
+    row.created_at = datetime.now(timezone.utc)
+    install_session(monkeypatch, FakeSession([Result(scalar=row)]))
+
+    response = asyncio.run(get_research_report("legacy-indication-mismatch"))
+    assert response["indication_consistency"]["status"] == "mismatch"
+    assert response["indication_consistency"]["query_mentions"] == ["HCC"]
+    assert response["requested_cancer_type"] is None
+
+
+def test_generated_indication_mismatch_is_rejected_before_persistence(monkeypatch):
+    from app.api.routes.research import research
+    from app.schemas.research import ResearchRequest
+
+    payload = report_payload("mismatched-report")
+    payload["cancer_type"] = "PDAC"
+    install_rag(monkeypatch, payload)
+    session = FakeSession([Result()])
+    install_session(monkeypatch, session)
+
+    request = ResearchRequest(query="CD274 + CTLA4 evidence", cancer_type="HCC")
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(research(request))
+    assert error.value.status_code == 502
+    assert error.value.detail["code"] == "rag_indication_mismatch"
+    assert session.added == []
 
 
 def test_database_failure_is_explicit_for_persistence_and_history(monkeypatch):

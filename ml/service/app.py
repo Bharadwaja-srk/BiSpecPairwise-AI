@@ -120,17 +120,31 @@ def bundle() -> dict:
 
 
 def _require_indication_ready(indication: str) -> None:
-    """Block real inference for indications without complete current stores."""
-    if indication == "HNSCC":
-        raise HTTPException(
-            status_code=503,
-            detail={"code": "features_incomplete", "message": "HNSCC feature rows are incomplete (safety_score unavailable)"},
-        )
-    if indication == "PDAC":
-        raise HTTPException(
-            status_code=503,
-            detail={"code": "feature_store_unavailable", "message": "PDAC feature store is unavailable"},
-        )
+    """Fail closed until each indication passes its current scientific gate."""
+    blockers = {
+        "NSCLC": (
+            "feature_provenance_review_required",
+            "NSCLC inference is blocked pending review of expression scale, "
+            "tumor/normal selection, provenance, and clinical-label policy.",
+        ),
+        "PDAC": (
+            "feature_store_unavailable",
+            "PDAC feature store is unavailable; preprocessing and biological "
+            "annotation have not passed validation.",
+        ),
+        "HNSCC": (
+            "features_incomplete",
+            "HNSCC feature rows are incomplete and cell annotation/PBL "
+            "provenance remain under review.",
+        ),
+        "HCC": (
+            "feature_provenance_review_required",
+            "HCC inference is blocked pending review of population annotation "
+            "and specimen/patient provenance.",
+        ),
+    }
+    code, message = blockers[indication]
+    raise HTTPException(status_code=503, detail={"code": code, "message": message})
 
 
 @app.get("/health")

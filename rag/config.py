@@ -59,7 +59,7 @@ class RAGConfig:
     llm_timeout: float = 60.0
     llm_max_retries: int = 2
     llm_retry_backoff: float = 0.5
-    llm_max_tokens: int = 1200
+    llm_max_tokens: int = 3072
     llm_temperature: float = 0.2
     llm_structured_output: str = "auto"
 
@@ -192,7 +192,7 @@ def get_config() -> RAGConfig:
         llm_timeout=_env_float("LLM_TIMEOUT", 60.0, 1.0, 600.0),
         llm_max_retries=_env_int("LLM_MAX_RETRIES", 2, 0, 5),
         llm_retry_backoff=_env_float("LLM_RETRY_BACKOFF", 0.5, 0.0, 30.0),
-        llm_max_tokens=_env_int("LLM_MAX_TOKENS", 1200, 64, 16000),
+        llm_max_tokens=_env_int("LLM_MAX_TOKENS", 3072, 64, 16000),
         llm_temperature=_env_float("LLM_TEMPERATURE", 0.2, 0.0, 2.0),
         llm_structured_output=_env("LLM_STRUCTURED_OUTPUT", "auto").lower(),
         openai_api_key=_env("OPENAI_API_KEY"),

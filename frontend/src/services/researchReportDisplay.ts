@@ -34,8 +34,8 @@ export function classifyResearchClaim(claim: ResearchClaim): Pick<DisplayClaim, 
   }
   if (status === 'verified') {
     return nature === 'inference'
-      ? { validation_label: 'Verified inference', validation_state: 'verified' }
-      : { validation_label: 'Verified claim', validation_state: 'verified' }
+      ? { validation_label: 'Citation verified · inference', validation_state: 'verified' }
+      : { validation_label: 'Citation verified', validation_state: 'verified' }
   }
   if (nature === 'inference' && !status) {
     return { validation_label: 'Inference · not citation-verified', validation_state: 'inference' }

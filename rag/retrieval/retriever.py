@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from rag.embeddings.embedder import EmbeddingModel, get_embedder
+from rag.retrieval.relevance import assess_source_relevance, rank_evidence
 from rag.retrieval.vector_store import VectorStore, VectorStoreError
 
 _store: VectorStore | None = None
@@ -50,6 +51,10 @@ def retrieve_query(
     top_k: int = 5,
     embedder: EmbeddingModel | None = None,
     store: VectorStore | None = None,
+    *,
+    cancer_type: str | None = None,
+    target1: str | None = None,
+    target2: str | None = None,
 ) -> list[dict[str, Any]]:
     """Return ranked evidence for a free-text query, or [] when the store is empty."""
     store = store or get_store()
@@ -64,8 +69,15 @@ def retrieve_query(
             f"(stored={stored}, active={active}); re-ingest the corpus with --reset"
         )
     query_vector = embedder.embed(query)
-    hits = store.search(query_vector, top_k=top_k)
-    return [_hit_to_evidence(hit) for hit in hits]
+    # Fetch a bounded semantic candidate pool for reranking, then return the
+    # requested top_k. This does not change the output count or add a cutoff.
+    candidate_k = min(store.count(), max(top_k, top_k * 3))
+    hits = store.search(query_vector, top_k=candidate_k)
+    candidates = [_hit_to_evidence(hit) for hit in hits]
+    ranked = rank_evidence(
+        candidates, cancer_type=cancer_type, target1=target1, target2=target2
+    )
+    return ranked[:top_k]
 
 
 def retrieve(
@@ -89,7 +101,7 @@ def _hit_to_evidence(hit: dict[str, Any]) -> dict[str, Any]:
     metadata = hit.get("metadata", {}) or {}
     source_id = hit.get("source_id") or metadata.get("source_id")
     chunk_id = hit.get("chunk_id") or metadata.get("chunk_id") or hit.get("id")
-    return {
+    evidence = {
         "text": hit.get("text", ""),
         "title": hit.get("title", metadata.get("title", "untitled")),
         "source": hit.get("source", metadata.get("source", "unknown")),
@@ -100,3 +112,9 @@ def _hit_to_evidence(hit: dict[str, Any]) -> dict[str, Any]:
         "metadata": metadata,
         "score": round(float(hit.get("score", 0.0)), 4),
     }
+    return {**evidence, **assess_source_relevance(
+        evidence,
+        cancer_type=None,
+        target1=None,
+        target2=None,
+    )}

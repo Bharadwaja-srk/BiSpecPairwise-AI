@@ -8,14 +8,12 @@ import {
   ArrowUpRight, Clock3, CheckCircle2, CircleDashed,
   FileText, Bell, Layers3
 } from 'lucide-react'
-import {
-  Area, AreaChart, CartesianGrid, ResponsiveContainer,
-  Tooltip, XAxis, YAxis, BarChart, Bar
-} from 'recharts'
 import { ModelEvaluation } from './pages/ModelEvaluation.tsx'
 import { TargetAnalysis } from './pages/TargetAnalysis.tsx'
+import { ExpressionAnalysis } from './pages/ExpressionAnalysis.tsx'
 import { RAGAssistant } from './pages/RAGAssistant.tsx'
 import { ResearchReports } from './pages/ResearchReports.tsx'
+import { ModelAvailabilityNotice } from './components/ModelAvailabilityNotice.tsx'
 import {
   ApiError,
   getFeatureStores,
@@ -36,6 +34,7 @@ const navigation = [
     { name: 'Dataset Explorer', icon: Database },
     { name: 'Preprocessing', icon: Workflow },
     { name: 'Feature Engineering', icon: Dna },
+    { name: 'Expression Analysis', icon: Activity },
   ]},
   { title: 'MACHINE LEARNING', items: [
     { name: 'Pairwise Learning', icon: Network },
@@ -46,23 +45,6 @@ const navigation = [
     { name: 'GPT + RAG Assistant', icon: BrainCircuit },
     { name: 'Research Reports', icon: FileText },
   ]},
-]
-
-const expressionData = [
-  { name: 'Jan', expression: 32 },
-  { name: 'Feb', expression: 45 },
-  { name: 'Mar', expression: 39 },
-  { name: 'Apr', expression: 58 },
-  { name: 'May', expression: 51 },
-  { name: 'Jun', expression: 72 },
-  { name: 'Jul', expression: 64 },
-]
-
-const modelData = [
-  { name: 'LR', score: 72 },
-  { name: 'RF', score: 81 },
-  { name: 'GBDT', score: 85 },
-  { name: 'XGBoost', score: 89 },
 ]
 
 const PROCESSING_LABELS: Record<string, string> = {
@@ -385,7 +367,7 @@ function DatasetExplorer({ indication, metadata, loading, error, sampleMetadata,
               : !sampleMetadata ? <p>Sample metadata unavailable.</p>
                 : <>
                   <div className="status-row"><span>{sampleMetadata.record_label === 'specimen' ? 'Unique specimens' : 'Unique samples'}</span><strong>{sampleMetadata.record_count}</strong></div>
-                  {sampleMetadata.unique_patient_count !== null && <div className="status-row"><span>Unique patients</span><strong>{sampleMetadata.unique_patient_count}</strong></div>}
+                  {sampleMetadata.unique_patient_count !== null && <div className="status-row"><span>Unique {sampleMetadata.metadata_label.toLowerCase()}s</span><strong>{sampleMetadata.unique_patient_count}</strong></div>}
                   {(sampleMetadata.missing_identifier_rows > 0 || sampleMetadata.missing_metadata_count > 0) && (
                     <p role="status">Incomplete metadata: {sampleMetadata.missing_identifier_rows} rows have no identifier; {sampleMetadata.missing_metadata_count} identifiers have at least one missing {sampleMetadata.metadata_label.toLowerCase()} value.</p>
                   )}
@@ -528,8 +510,9 @@ function App() {
     Preprocessing: 'Quality control, normalization, HVG selection and PCA.',
     'Feature Engineering': 'Biological features used for target-pair evaluation.',
     'Pairwise Learning': 'Pairwise label generation and model training.',
-    'Model Evaluation': 'Rank target pairs using the selected indication and backend model.',
+    'Model Evaluation': 'Submit explicit, readiness-gated ML ranking requests; no ranking or training runs automatically.',
     'Target Analysis': 'Investigate candidate bispecific antibody target pairs.',
+    'Expression Analysis': 'Patient-level expression and co-expression measurements; descriptive, not a clinical prediction.',
     'GPT + RAG Assistant': 'Evidence-grounded research interpretation.',
     'Research Reports': 'Review and export research findings.',
   }
@@ -703,22 +686,10 @@ function App() {
                 <div className="right-column">
                   <div className="panel chart-panel">
                     <div className="panel-heading">
-                      <div><div className="panel-kicker">DATA EXPLORATION</div><h3>Expression profile</h3></div>
-                      <span className="demo-label">DEMO DATA</span>
+                      <div><div className="panel-kicker">DESCRIPTIVE ANALYSIS</div><h3>Persisted expression results</h3></div>
                     </div>
-                    <p className="chart-description">Illustrative expression trend · not experimental results</p>
-                    <div className="chart-area">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={expressionData} margin={{ top: 12, right: 4, left: -22, bottom: 0 }}>
-                          <defs><linearGradient id="expressionFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#48d6c0" stopOpacity={0.25} /><stop offset="95%" stopColor="#48d6c0" stopOpacity={0} /></linearGradient></defs>
-                          <CartesianGrid stroke="#243342" strokeDasharray="3 5" vertical={false} />
-                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#8293a5', fontSize: 11 }} />
-                          <YAxis axisLine={false} tickLine={false} tick={{ fill: '#8293a5', fontSize: 11 }} />
-                          <Tooltip contentStyle={{ background: '#142333', border: '1px solid #2c4255', borderRadius: 9, color: '#fff' }} />
-                          <Area type="monotone" dataKey="expression" stroke="#48d6c0" strokeWidth={2.5} fill="url(#expressionFill)" />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
+                    <p className="chart-description">The overview does not substitute illustrative values for persisted measurements. Open Expression Analysis to view supported patient-level records or indication-specific blockers.</p>
+                    <button className="text-button" onClick={() => selectPage('Expression Analysis')}>Open Expression Analysis <ArrowUpRight size={14} /></button>
                   </div>
 
                   <div className="panel insight-panel">
@@ -731,20 +702,10 @@ function App() {
               <section className="bottom-grid">
                 <div className="panel model-panel">
                   <div className="panel-heading">
-                    <div><div className="panel-kicker">MODEL LANDSCAPE</div><h3>Model comparison</h3><p>Illustrative values — not project results</p></div>
-                    <button className="text-button" onClick={() => selectPage('Model Evaluation')}>View evaluation <ArrowUpRight size={14} /></button>
+                    <div><div className="panel-kicker">MODEL AVAILABILITY</div><h3>Model evaluation status</h3></div>
+                    <button className="text-button" onClick={() => selectPage('Model Evaluation')}>View readiness <ArrowUpRight size={14} /></button>
                   </div>
-                  <div className="model-chart">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={modelData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid stroke="#243342" strokeDasharray="3 5" vertical={false} />
-                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9aabba', fontSize: 11 }} />
-                        <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: '#8293a5', fontSize: 11 }} />
-                        <Tooltip contentStyle={{ background: '#142333', border: '1px solid #2c4255', borderRadius: 9, color: '#fff' }} />
-                        <Bar dataKey="score" fill="#4bcdbb" radius={[5, 5, 0, 0]} barSize={27} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <ModelAvailabilityNotice />
                 </div>
                 <div className="panel status-panel">
                   <div className="panel-heading"><div><div className="panel-kicker">PROJECT STATUS</div><h3>Current checkpoints</h3></div></div>
@@ -777,6 +738,8 @@ function App() {
               storesError={storesError}
               onRetry={() => void refreshStores()}
             />
+          ) : activePage === 'Expression Analysis' ? (
+            <ExpressionAnalysis indication={selectedIndication} />
           ) : activePage === 'Model Evaluation' ? (
             <ModelEvaluation
               key={selectedIndication}

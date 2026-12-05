@@ -18,6 +18,7 @@ from rag.embeddings.embedder import EmbeddingModel, EmbeddingConfigError, get_em
 from rag.llm.llm_client import LLMClient, LLMError, get_llm_client, parse_json_payload
 from rag.prompts.prompt_builder import REPORT_JSON_SCHEMA, build_messages, PROMPT_TEMPLATE_VERSION
 from rag.retrieval import retriever
+from rag.retrieval.relevance import aggregate_claim_relevance
 from rag.schemas import (
     EvidenceItem,
     GenerateReportRequest,
@@ -78,6 +79,14 @@ def _evidence_items(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 publication_date=item.get("publication_date"),
                 snippet=str(item.get("text", ""))[:1000],
                 relevance_score=float(item.get("score", 0.0) or 0.0),
+                indication_relevance=item.get("indication_relevance", "unclear"),
+                target_pair_relevance=item.get("target_pair_relevance", "unclear"),
+                evidence_directness=item.get("evidence_directness", "unclear"),
+                evidence_scope=item.get("evidence_scope", "unclear"),
+                evidence_type=item.get("evidence_type", "unclear"),
+                evidence_types=item.get("evidence_types", []),
+                trial_status_as_of=item.get("trial_status_as_of"),
+                trial_status_freshness=item.get("trial_status_freshness"),
                 metadata={
                     "source_id": item.get("source_id"),
                     "chunk_id": item.get("chunk_id"),
@@ -133,7 +142,13 @@ def _run(
     )
 
     evidence = retriever.retrieve_query(
-        retrieval_query, top_k=top_k, embedder=embedder, store=store
+        retrieval_query,
+        top_k=top_k,
+        embedder=embedder,
+        store=store,
+        cancer_type=cancer_type,
+        target1=target1,
+        target2=target2,
     )
     evidence_ids = [source_id_of(e) for e in evidence]
     injection_flags = scan_evidence(evidence)
@@ -179,6 +194,26 @@ def _run(
             limitations.append(_insufficiency_limitation())
 
     claims = [c.model_dump() for c in validated.claims]
+    for claim in claims:
+        llm_scope = claim.get("evidence_scope")
+        relevance = aggregate_claim_relevance(claim, evidence)
+        if llm_scope and llm_scope != relevance["evidence_directness"]:
+            claim["model_evidence_scope"] = llm_scope
+        claim.update(relevance)
+
+    if target_pair and cancer_type:
+        relevant_preclinical = any(
+            item.get("indication_relevance") == "direct"
+            and item.get("target_pair_relevance") == "direct"
+            and bool(set(item.get("evidence_types", [])) & {"in_vitro", "animal", "ex_vivo", "mixed"})
+            for item in evidence
+        )
+        preclinical_note = (
+            "No relevant in-vitro, animal, or ex-vivo source was identified among the retrieved documents for this indication and target pair. "
+            "This describes the retrieved set, not the entirety of published research."
+        )
+        if not relevant_preclinical and not any("preclinical" in note.lower() for note in limitations):
+            limitations.append(preclinical_note)
     citation_embedder: EmbeddingModel | None = embedder
     embedder_note = "provided"
     if claims and any(c.get("source_ids") for c in claims) and citation_embedder is None:
@@ -221,6 +256,7 @@ def _run(
         "report_id": str(uuid4()),
         "query": query,
         "cancer_type": cancer_type,
+        "requested_cancer_type": cancer_type,
         "target_pair": target_pair,
         "prediction_information": prediction,
         "evidence_summary": validated.supporting_evidence,
@@ -250,6 +286,19 @@ def _run(
                 "store_fingerprints": store.fingerprints() if store is not None else None,
                 "retrieved_count": len(evidence),
                 "scores": [round(float(e.get("score", 0.0)), 4) for e in evidence],
+                "reranked_scores": [e.get("retrieval_rank_score") for e in evidence],
+                "relevance_dimensions": [
+                    {
+                        "source_id": source_id_of(e),
+                        "indication": e.get("indication_relevance"),
+                        "target_pair": e.get("target_pair_relevance"),
+                        "directness": e.get("evidence_directness"),
+                        "evidence_type": e.get("evidence_type"),
+                        "trial_status_as_of": e.get("trial_status_as_of"),
+                        "trial_status_freshness": e.get("trial_status_freshness"),
+                    }
+                    for e in evidence
+                ],
             },
             "retrieved_source_ids": evidence_ids,
             "retrieved_count": len(evidence),

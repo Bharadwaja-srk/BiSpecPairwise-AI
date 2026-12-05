@@ -1,0 +1,27 @@
+{
+  "decision": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+  "phase_maturity": {
+    "interpretation": "program development maturity at a fixed cutoff, not clinical efficacy",
+    "status": "descriptive_program_level_only",
+    "limitation": "current feature unit is target pair; multiple distinct programs share pairs, so phase cannot be attached to each pair without losing program identity or creating pseudo-replication"
+  },
+  "disposition": {
+    "interpretation": "recruitment/termination/discontinuation status",
+    "status": "not_an_ordinal_label",
+    "limitation": "termination may reflect futility, portfolio decisions, or other causes; disposition must not be converted to a lower phase or assumed efficacy outcome"
+  },
+  "efficacy": {
+    "status": "not_harmonized",
+    "missing_dimensions": [
+      "comparator",
+      "endpoint definition",
+      "population and line",
+      "timepoint/follow-up",
+      "regimen attribution",
+      "results source/verification"
+    ]
+  },
+  "binary_success": "unsupported: no common prespecified success criterion and outcomes are not consistently available",
+  "pairwise_comparison_count": 0,
+  "reason": "no labels assigned; evidence is retained at program level without manufacturing target-pair rankings"
+}

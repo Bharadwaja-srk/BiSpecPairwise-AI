@@ -128,6 +128,7 @@ export function ResearchReports() {
                 isFixture={fixtureFlag(selectedReport)}
                 citationValidation={validation}
                 savedAt={displayDate(selectedReport.created_at)}
+                indicationConsistency={selectedReport.indication_consistency}
               /> : <div className="empty-state"><FileText size={19} /><span>Select a saved research report to inspect its full content.</span></div>}
           </div>
         </div>}

@@ -9,16 +9,27 @@ function safeHttpUrl(value?: string | null): string | null {
   } catch { return null }
 }
 
+function evidenceTypeLabel(source: { evidence_types?: string[]; evidence_type?: string }): string {
+  const types = source.evidence_types?.length ? source.evidence_types : [source.evidence_type ?? 'not assessed (legacy)']
+  return types.map((value) => value.replaceAll('_', ' ')).join(', ')
+}
+
+function relevanceLabel(value?: string | null): string {
+  return value ? value : 'not assessed (legacy)'
+}
+
 export function ResearchReportDisplay({
   report,
   isFixture = false,
   citationValidation,
   savedAt,
+  indicationConsistency,
 }: {
   report: ResearchReportData
   isFixture?: boolean
   citationValidation?: Record<string, unknown> | null
   savedAt?: string | null
+  indicationConsistency?: { status: 'consistent' | 'mismatch' | 'unknown'; requested?: string | null; stored?: string | null; report?: string | null; query_mentions?: string[] }
 }) {
   const view = buildResearchReportDisplay(report, citationValidation)
   const fixture = isFixture || report.is_test_fixture
@@ -35,6 +46,14 @@ export function ResearchReportDisplay({
       <div className="form-context"><span>Report ID</span><strong>{report.report_id}</strong></div>
       {savedAt !== undefined && <div className="form-context"><span>Saved</span><strong>{savedAt || 'Date unavailable'}</strong></div>}
     </div>
+    {indicationConsistency?.status === 'mismatch' && <div className="api-alert error" role="alert">
+      <strong>Indication mismatch</strong>
+      <span>Stored indication, report indication, and/or explicit indication in the saved query do not agree. Treat cancer-specific relevance as unresolved.</span>
+    </div>}
+    {indicationConsistency?.status === 'unknown' && <div className="api-alert" role="status">
+      <strong>Request indication unavailable</strong>
+      <span>This legacy report does not preserve the requested indication, so consistency with the original request cannot be verified.</span>
+    </div>}
     <div className="prediction-meta"><span>Provider: {view.provider}</span><span>Model: {view.model}</span><span>Supporting sources: {view.sourceCount}</span></div>
 
     {view.sections.map((section) => <section className="report-summary" key={section.id}>
@@ -50,6 +69,14 @@ export function ResearchReportDisplay({
         return <article className="research-source" key={`${source.source_id ?? source.source_title}-${index}`}>
           <strong>{source.source_title}</strong>
           <span>{source.source_type ?? 'Source'}{source.source_id ? ` · ${source.source_id}` : ''}{source.publication_date ? ` · ${source.publication_date}` : ''}</span>
+          <div className="evidence-assessments" aria-label="Source relevance assessment">
+            <span>Indication: {relevanceLabel(source.indication_relevance)}</span>
+            <span>Target pair: {relevanceLabel(source.target_pair_relevance)}</span>
+            <span>Directness: {relevanceLabel(source.evidence_directness ?? source.evidence_scope)}</span>
+            <span>Evidence type: {evidenceTypeLabel(source)}</span>
+            {source.trial_status_freshness === 'stale' && <span>Registry status historical · as of {source.trial_status_as_of ?? 'date unavailable'}</span>}
+            {source.trial_status_freshness === 'unavailable' && <span>Registry status currency unavailable</span>}
+          </div>
           <p>{source.snippet}</p>
           {href && <a href={href} target="_blank" rel="noreferrer">Open source <ExternalLink size={12} /></a>}
         </article>
@@ -60,6 +87,12 @@ export function ResearchReportDisplay({
       <strong>Claims and citations</strong>
       {view.claims.length ? <div className="research-claims">{view.claims.map((claim, index) => <article className="research-claim" key={claim.claim_id ?? index}>
         <span className={`claim-kind claim-kind-${claim.validation_state}`}>{claim.validation_label}</span>
+        <div className="evidence-assessments" aria-label="Claim relevance assessment">
+          <span>Indication: {relevanceLabel(claim.indication_relevance)}</span>
+          <span>Target pair: {relevanceLabel(claim.target_pair_relevance)}</span>
+          <span>Directness: {relevanceLabel(claim.evidence_directness ?? claim.evidence_scope)}</span>
+          <span>Evidence type: {evidenceTypeLabel(claim)}</span>
+        </div>
         {claim.section && <small>Section: {claim.section}</small>}
         <p>{claim.claim}</p>
         {claim.source_ids?.length ? <small>Source IDs: {claim.source_ids.join(', ')}</small> : <small>No linked source IDs supplied.</small>}

@@ -84,6 +84,7 @@ def test_short_quote_cannot_be_verified():
         min_quote_chars=25,
     )
     assert out["claims"][0]["support_status"] == "quote_missing"
+    assert out["claims"][0]["support_detail"] == "quote too short to verify"
 
 
 def test_low_semantic_support_is_unsupported():

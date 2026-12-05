@@ -9,6 +9,7 @@ import {
   type Indication,
   type AnalysisResponse,
 } from '../services/api.ts'
+import { describeMlReadinessError } from '../services/mlReadiness.ts'
 
 interface Props {
   indication: Indication
@@ -63,6 +64,7 @@ export function TargetAnalysis({
   )
   const score = prediction?.prediction_score
   const reportSummary = result?.report?.summary
+  const readinessMessage = error ? describeMlReadinessError(error, indication, 'analysis') : null
 
   return (
     <div className="integration-page">
@@ -76,10 +78,10 @@ export function TargetAnalysis({
       />
 
       <section className="panel integration-form-panel">
-        <div className="panel-kicker">BACKEND ANALYSIS</div>
-        <h2>Analyze a target pair</h2>
+        <div className="panel-kicker">ML TARGET ANALYSIS</div>
+        <h2>Run readiness-gated ML analysis</h2>
         <p className="integration-description">
-          The backend retrieves the selected indication’s verified feature vector and checks model availability.
+          This explicit action requests a model prediction and evidence report. It may be blocked by the selected dataset’s scientific readiness gate. Descriptive measurements are separate under Expression Analysis and do not call ML.
         </p>
         <form className="integration-form" onSubmit={submit}>
           <label>
@@ -100,7 +102,7 @@ export function TargetAnalysis({
           </div>
           <button className="primary-button submit-button" type="submit" disabled={loading}>
             {loading ? <LoaderCircle className="spin" size={16} /> : <Search size={16} />}
-            {loading ? 'Checking analysis…' : 'Run analysis'}
+            {loading ? 'Checking ML readiness…' : 'Run ML analysis'}
           </button>
         </form>
       </section>
@@ -115,12 +117,13 @@ export function TargetAnalysis({
         </div>
 
         {loading ? (
-          <div className="empty-state"><LoaderCircle className="spin" /><span>Waiting for the backend and ML service.</span></div>
+          <div className="empty-state"><LoaderCircle className="spin" /><span>Waiting for ML readiness and the model service.</span></div>
         ) : error ? (
           <div className="api-alert error result-error" role="alert">
-            <strong>{error.code}</strong>
-            <span>{error.message}</span>
-            {error.status > 0 && <small>HTTP {error.status}</small>}
+            <strong>{readinessMessage?.title}</strong>
+            <span>{readinessMessage?.reason}</span>
+            <span>{readinessMessage?.resultStatement}</span>
+            <span>{readinessMessage?.descriptiveAccess}</span>
           </div>
         ) : result ? (
           <div className="result-content">

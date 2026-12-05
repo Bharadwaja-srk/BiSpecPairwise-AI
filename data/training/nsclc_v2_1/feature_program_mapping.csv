@@ -1,0 +1,16 @@
+program_id,drug,clinical_trial_ids,clinical_indication,source_target1,source_target2,canonical_target_pair,feature_row_id,feature_target1,feature_target2,match_type,source_eligible_training_flag,endpoint_label,attachment_status
+NSCLC-PROG-940b3246bf6f,amivantamab,,NSCLC (EGFR exon 20 insertion),EGFR,MET,EGFR__MET,NSCLC-FEAT-004,EGFR,MET,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-00c822e3f701,zenocutuzumab,,NSCLC (NRG1 fusion-positive),ERBB2,ERBB3,ERBB2__ERBB3,NSCLC-FEAT-005,ERBB2,ERBB3,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-9a34fde5ceee,ivonescimab,NCT05899608,NSCLC metastatic 1L PD-L1+,PDCD1,VEGFA,PDCD1__VEGFA,NSCLC-FEAT-008,PDCD1,VEGFA,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-074fc6f6eb46,KN046,,NSCLC (EGFR-TKI progressed; ENREACH-LUNG-01 1L),CD274,CTLA4,CD274__CTLA4,NSCLC-FEAT-001,CD274,CTLA4,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-e578a41c9d17,rilvegostomig,NCT06692738,NSCLC squamous (ARTEMIDE-Lung02 NCT06692738),PDCD1,TIGIT,PDCD1__TIGIT,NSCLC-FEAT-007,PDCD1,TIGIT,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-4f697ff41aab,rilvegostomig,NCT06627647,NSCLC non-squamous (ARTEMIDE-Lung03 NCT06627647),PDCD1,TIGIT,PDCD1__TIGIT,NSCLC-FEAT-007,PDCD1,TIGIT,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-8c7b3a71d2be,volrustomig,NCT05984277,NSCLC 1L metastatic (eVOLVE-Lung02),PDCD1,CTLA4,CTLA4__PDCD1,NSCLC-FEAT-003,CTLA4,PDCD1,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-dc3675704523,acasunlimab,NCT06635824,NSCLC post-ICI (ABBIL1TY NSCLC-06 NCT06635824),CD274,TNFRSF9,CD274__TNFRSF9,NSCLC-FEAT-002,CD274,TNFRSF9,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-1733513d496b,SHR-1701,NCT05812066;NCT07619911,NSCLC stage III (NCT07619911 Ph2),CD274,TGFB1,CD274__TGFB1,,,,no_exact_feature_pair,no,,feature_missing_source_ineligible_or_unmatched
+NSCLC-PROG-4df419d52a6b,IBI363,NCT07217301,NSCLC squamous PD-1-refractory (MarsLight-11 NCT07217301),PDCD1,IL2,IL2__PDCD1,,,,no_exact_feature_pair,no,,feature_missing_source_ineligible_or_unmatched
+NSCLC-PROG-0b11899ef105,cibisatamab,NCT02650713,solid tumors incl NSCLC/CRC (NCT02650713 Ph1/2),CEACAM5,CD3E,CD3E__CEACAM5,,,,no_exact_feature_pair,no,,feature_missing_source_ineligible_or_unmatched
+NSCLC-PROG-785a6f11c0eb,opamtistomig,,NSCLC (company-reported pivotal/Ph2 program),CD274,TNFRSF9,CD274__TNFRSF9,NSCLC-FEAT-002,CD274,TNFRSF9,exact_canonical_symbol_pair,no,,feature_attached_source_ineligible
+NSCLC-PROG-1466f111faa7,tobemstomig (sabestomig),NCT04140500,NSCLC (expansion cohort; solid-tumor Ph1 NCT04140500),PDCD1,LAG3,LAG3__PDCD1,NSCLC-FEAT-006,LAG3,PDCD1,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved
+NSCLC-PROG-695b0c41d2ed,bintrafusp alfa,,NSCLC stage IV PD-L1-high 1L (INTR@PID Lung 037),CD274,TGFB-pathway,CD274__TGFB-PATHWAY,,,,no_exact_feature_pair,no,,feature_missing_source_ineligible_or_unmatched
+NSCLC-PROG-4f56a39d80a3,cadonilimab+anlotinib,NCT04646330,NSCLC PD-L1 TPS>=1% (NCT04646330 Ph1b/2),PDCD1,CTLA4,CTLA4__PDCD1,NSCLC-FEAT-003,CTLA4,PDCD1,exact_canonical_symbol_pair,yes,,feature_attached_endpoint_unresolved

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BarChart3, LoaderCircle, Trophy } from 'lucide-react'
 import { IndicationAvailability } from '../components/IndicationAvailability.tsx'
+import { ModelAvailabilityNotice } from '../components/ModelAvailabilityNotice.tsx'
 import {
   ApiError,
   isTestFixture,
@@ -9,6 +10,7 @@ import {
   type Indication,
   type RankingResponse,
 } from '../services/api.ts'
+import { describeMlReadinessError } from '../services/mlReadiness.ts'
 
 interface Props {
   indication: Indication
@@ -32,6 +34,7 @@ export function ModelEvaluation({
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<RankingResponse | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
+  const readinessMessage = error ? describeMlReadinessError(error, indication, 'ranking') : null
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -74,8 +77,9 @@ export function ModelEvaluation({
         <div className="panel-kicker">BACKEND RANKING</div>
         <h2>Rank target pairs</h2>
         <p className="integration-description">
-          Candidate pairs are sent to the existing ranking endpoint with the selected indication.
+          Ranking is an explicit ML request; opening this page does not rank candidates or train a model. The selected indication’s scientific readiness gate applies to each submission.
         </p>
+        <ModelAvailabilityNotice />
         <form className="integration-form ranking-form" onSubmit={submit}>
           <label className="full-width">
             <span>Candidate pairs <small>(one TARGET1:TARGET2 pair per line)</small></span>
@@ -106,12 +110,13 @@ export function ModelEvaluation({
         </div>
 
         {loading ? (
-          <div className="empty-state"><LoaderCircle className="spin" /><span>Waiting for the backend and ML service.</span></div>
+          <div className="empty-state"><LoaderCircle className="spin" /><span>Waiting for ranking readiness and the model service.</span></div>
         ) : error ? (
           <div className="api-alert error result-error" role="alert">
-            <strong>{error.code}</strong>
-            <span>{error.message}</span>
-            {error.status > 0 && <small>HTTP {error.status}</small>}
+            <strong>{readinessMessage?.title}</strong>
+            <span>{readinessMessage?.reason}</span>
+            <span>{readinessMessage?.resultStatement}</span>
+            <span>{readinessMessage?.descriptiveAccess}</span>
           </div>
         ) : result ? result.items.length ? (
           <div className="ranking-results">

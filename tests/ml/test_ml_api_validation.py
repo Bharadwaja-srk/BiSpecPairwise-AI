@@ -59,6 +59,8 @@ def test_valid_feature_payload_accepted_by_predict_and_rank_schemas():
 @pytest.mark.parametrize("endpoint", ["/predict", "/rank"])
 def test_missing_model_returns_explicit_unavailable_response(tmp_path, monkeypatch, endpoint):
     monkeypatch.setenv("MODEL_PATH", str(tmp_path / "missing-model.pkl"))
+    # Exercise the artifact check independently of the readiness gate.
+    monkeypatch.setattr(ml_app, "_require_indication_ready", lambda _indication: None)
     body = _predict_payload()
     if endpoint == "/rank":
         body = {"candidates": [body], "top_k": 1}
@@ -75,7 +77,12 @@ def test_missing_model_returns_explicit_unavailable_response(tmp_path, monkeypat
 
 @pytest.mark.parametrize(
     ("indication", "code"),
-    [("HNSCC", "features_incomplete"), ("PDAC", "feature_store_unavailable")],
+    [
+        ("NSCLC", "feature_provenance_review_required"),
+        ("PDAC", "feature_store_unavailable"),
+        ("HNSCC", "features_incomplete"),
+        ("HCC", "feature_provenance_review_required"),
+    ],
 )
 def test_incomplete_or_unavailable_indication_is_blocked(indication, code, monkeypatch, tmp_path):
     monkeypatch.setenv("MODEL_PATH", str(tmp_path / "must-not-be-loaded.pkl"))
@@ -90,7 +97,12 @@ def test_incomplete_or_unavailable_indication_is_blocked(indication, code, monke
 
 @pytest.mark.parametrize(
     ("indication", "code"),
-    [("HNSCC", "features_incomplete"), ("PDAC", "feature_store_unavailable")],
+    [
+        ("NSCLC", "feature_provenance_review_required"),
+        ("PDAC", "feature_store_unavailable"),
+        ("HNSCC", "features_incomplete"),
+        ("HCC", "feature_provenance_review_required"),
+    ],
 )
 def test_ranking_blocks_incomplete_or_unavailable_indications(indication, code):
     request = RankRequest.model_validate(
@@ -166,7 +178,9 @@ def test_backend_validation_still_rejects_incomplete_inputs_and_indications():
         _require_ready_indication("HNSCC", "test")
     with pytest.raises(MLServiceError, match="PDAC"):
         _require_ready_indication("PDAC", "test")
+    with pytest.raises(MLServiceError, match="NSCLC"):
+        _require_ready_indication("NSCLC", "test")
+    with pytest.raises(MLServiceError, match="HCC"):
+        _require_ready_indication("HCC", "test")
 
     _require_finite_features(_features(), "test")
-    _require_ready_indication("HCC", "test")
-    _require_ready_indication("NSCLC", "test")

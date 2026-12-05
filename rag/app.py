@@ -210,10 +210,17 @@ def retrieve(req: RetrieveRequest) -> dict:
     config = get_config()
     top_k = max(1, min(req.top_k, config.max_top_k))
     query = build_query(
-        req.target1 or "", req.target2 or "", req.context, query=req.query or ""
+        req.target1 or "", req.target2 or "", req.context,
+        cancer_type=req.cancer_type or "", query=req.query or ""
     )
     return {
-        "results": retrieve_query(query, top_k=top_k),
+        "results": retrieve_query(
+            query,
+            top_k=top_k,
+            cancer_type=req.cancer_type,
+            target1=req.target1,
+            target2=req.target2,
+        ),
         "query": query,
         "top_k": top_k,
     }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import {
   analyzeTargetPair,
+  analyzeExpression,
   ApiError,
   getFeatureStores,
   getDatasetMetadata,
@@ -17,6 +18,7 @@ import {
   type FeatureStoresResponse,
 } from './api.ts'
 import { buildResearchReportDisplay, classifyResearchClaim } from './researchReportDisplay.ts'
+import { describeMlReadinessError } from './mlReadiness.ts'
 
 const originalFetch = globalThis.fetch
 
@@ -177,6 +179,94 @@ test('analysis posts the backend schema and preserves cancer_type', async () => 
   const result = await analyzeTargetPair(payload, 'http://backend/api')
   assert.equal(result.prediction?.indication, 'NSCLC')
   assert.equal(result.is_test_fixture, false)
+})
+
+test('expression analysis uses a separate endpoint and preserves unavailable states', async () => {
+  const payload = { indication: 'PDAC' as const, target1: 'CD274', target2: 'CTLA4' }
+  globalThis.fetch = async (input, init) => {
+    assert.equal(String(input), 'http://backend/api/expression-analysis')
+    assert.equal(init?.method, 'POST')
+    assert.deepEqual(JSON.parse(String(init?.body)), payload)
+    return jsonResponse({
+      status: 'unavailable',
+      readiness_status: 'blocked',
+      disclaimer: 'Descriptive biological analysis — not a clinical prediction.',
+      indication: 'PDAC',
+      dataset_accession: 'GSE205013',
+      target1: 'CD274',
+      target2: 'CTLA4',
+      population_context: 'Unavailable',
+      expression_unit: 'mean log1p normalized expression',
+      biological_group_unit: 'patient',
+      biological_group_count: 0,
+      specimen_count: 0,
+      source_specimen_count: null,
+      excluded_specimen_count: null,
+      available_analyses: [],
+      unavailable_analyses: [{ analysis: 'expression', reason: 'No validated sample manifest.' }],
+      provenance: {},
+      patient_records: [],
+      limitations: ['No values were fabricated.'],
+    })
+  }
+  const result = await analyzeExpression(payload, 'http://backend/api')
+  assert.equal(result.status, 'unavailable')
+  assert.equal(result.readiness_status, 'blocked')
+  assert.equal(result.patient_records.length, 0)
+  assert.match(result.unavailable_analyses[0].reason, /manifest/)
+})
+
+test('HCC and NSCLC descriptive expression requests use no ML or ranking endpoint', async () => {
+  for (const indication of ['HCC', 'NSCLC'] as const) {
+    let calls = 0
+    globalThis.fetch = async (input, init) => {
+      calls += 1
+      assert.equal(new URL(String(input), 'http://frontend').pathname, '/api/expression-analysis')
+      assert.equal(init?.method, 'POST')
+      const body = JSON.parse(String(init?.body))
+      assert.equal(body.indication, indication)
+      return jsonResponse({
+        status: 'available', readiness_status: 'review_required', indication,
+        dataset_accession: indication === 'HCC' ? 'GSE156625' : 'GSE131907',
+        target1: 'CD274', target2: 'CTLA4', population_context: 'Persisted source mask',
+        expression_unit: 'log1p normalized expression', biological_group_unit: 'patient',
+        biological_group_count: 1, specimen_count: 2, source_specimen_count: 2,
+        excluded_specimen_count: 0, available_analyses: ['expression'], unavailable_analyses: [],
+        provenance: {}, patient_records: [], limitations: [],
+      })
+    }
+    const result = await analyzeExpression({ indication, target1: 'CD274', target2: 'CTLA4' }, '/api')
+    assert.equal(result.status, 'available')
+    assert.equal(calls, 1)
+  }
+})
+
+test('ML readiness errors explain dataset blockers without exposing internal codes', () => {
+  const result = describeMlReadinessError(
+    new ApiError('internal machine code', 'feature_provenance_review_required', 503),
+    'HCC',
+    'ranking',
+  )
+  assert.match(result.title, /HCC ranking: review required/)
+  assert.match(result.reason, /population annotations and specimen-to-patient provenance/)
+  assert.equal(result.resultStatement, 'No model ranking was generated.')
+  assert.match(result.descriptiveAccess, /separate descriptive workflow/)
+  assert.doesNotMatch(`${result.title} ${result.reason}`, /feature_provenance_review_required|internal machine code/)
+})
+
+test('ML readiness summaries distinguish blocked dataset reasons for all indications', () => {
+  const cases = [
+    ['NSCLC', 'feature_provenance_review_required', /clinical-label policy/],
+    ['PDAC', 'feature_store_unavailable', /normal-pancreas reference/],
+    ['HNSCC', 'features_incomplete', /safety_score is missing/],
+    ['HCC', 'feature_provenance_review_required', /specimen-to-patient provenance/],
+  ] as const
+  for (const [indication, code, reason] of cases) {
+    const result = describeMlReadinessError(new ApiError('private detail', code, 503), indication, 'ranking')
+    assert.match(result.title, new RegExp(indication))
+    assert.match(result.reason, reason)
+    assert.equal(result.resultStatement, 'No model ranking was generated.')
+  }
 })
 
 test('analysis errors preserve model and feature readiness codes', async () => {
@@ -340,9 +430,9 @@ test('research report display includes report sections, source links and validat
     final_summary: 'Executive summary.', evidence_summary: 'Supporting evidence.',
     biological_rationale: 'Biology.', mechanism: 'Mechanism.', clinical_evidence: 'Clinical evidence.',
     safety_considerations: 'Safety notes.', limitations: ['Study limitation.'],
-    supporting_sources: [{ source_id: 'PMID:1', source_title: 'Study title', source_type: 'paper', source_url: 'https://example.org/study', snippet: 'A source snippet.' }],
+    supporting_sources: [{ source_id: 'PMID:1', source_title: 'Study title', source_type: 'paper', source_url: 'https://example.org/study', snippet: 'A source snippet.', indication_relevance: 'direct', target_pair_relevance: 'direct', evidence_directness: 'direct', evidence_type: 'clinical_trial', evidence_types: ['clinical_trial'] }],
     claims_and_citations: [
-      { claim_id: 'c1', claim: 'Supported evidence claim.', nature: 'evidence', support_status: 'verified', source_ids: ['PMID:1'] },
+      { claim_id: 'c1', claim: 'Supported evidence claim.', nature: 'evidence', evidence_scope: 'direct', indication_relevance: 'direct', target_pair_relevance: 'direct', evidence_directness: 'direct', evidence_type: 'clinical_trial', evidence_types: ['clinical_trial'], support_status: 'verified', source_ids: ['PMID:1'] },
       { claim_id: 'c2', claim: 'A quote mismatch.', nature: 'evidence', support_status: 'quote_mismatch', support_detail: 'Returned quote does not match.' },
       { claim_id: 'c3', claim: 'Possible explanation.', nature: 'hypothesis', support_status: 'unsupported' },
     ],
@@ -359,14 +449,44 @@ test('research report display includes report sections, source links and validat
     'Executive summary', 'Supporting evidence', 'Biological rationale', 'Mechanism', 'Clinical evidence', 'Safety considerations',
   ])
   assert.equal(view.sources[0].source_url, 'https://example.org/study')
+  assert.equal(view.sources[0].indication_relevance, 'direct')
   assert.equal(view.citationWarning, true)
   assert.ok(view.citationWarningDetails.some((message) => message.includes('quote mismatch')))
   assert.ok(view.citationWarningDetails.some((message) => message.includes('does not match')))
-  assert.equal(view.claims[0].validation_label, 'Verified claim')
+  assert.equal(view.claims[0].validation_label, 'Citation verified')
+  assert.equal(view.claims[0].indication_relevance, 'direct')
+  assert.equal(view.claims[0].target_pair_relevance, 'direct')
+  assert.equal(view.claims[0].evidence_directness, 'direct')
+  assert.equal(view.claims[0].evidence_type, 'clinical_trial')
   assert.equal(view.claims[1].validation_state, 'unverified')
   assert.match(view.claims[1].validation_label, /quote mismatch/i)
   assert.equal(view.claims[2].validation_state, 'hypothesis')
   assert.equal(view.hasMlPrediction, false)
+})
+
+test('legacy research reports without relevance and registry fields remain readable', () => {
+  const view = buildResearchReportDisplay({
+    report_id: 'legacy-1', query: 'PD-L1 + CTLA4', cancer_type: 'PDAC',
+    final_summary: 'Saved report.', supporting_sources: [{
+      source_id: 'NCT05149326', source_title: 'ENREACH-PDAC-01', source_type: 'trial-registry', snippet: 'Historical registry record.',
+    }], claims_and_citations: [], limitations: [], generation_metadata: {},
+  })
+  assert.equal(view.sources[0].trial_status_as_of, undefined)
+  assert.equal(view.sources[0].target_pair_relevance, undefined)
+  assert.equal(view.query, 'PD-L1 + CTLA4')
+  assert.equal(view.indication, 'PDAC')
+})
+
+test('saved report history carries and displays indication mismatch status', async () => {
+  globalThis.fetch = async () => jsonResponse({ items: [{
+    report_id: 'mismatch-1', query: 'CD274 + CTLA4 in HCC', cancer_type: 'PDAC',
+    requested_cancer_type: 'PDAC', indication_consistency: {
+      status: 'mismatch', requested: 'PDAC', stored: 'PDAC', report: 'PDAC', query_mentions: ['HCC'],
+    }, created_at: null, is_test_fixture: false, source_count: 0,
+  }], limit: 5, offset: 0 })
+  const history = await getResearchReports(5, 0, '/api')
+  assert.equal(history.items[0].indication_consistency?.status, 'mismatch')
+  assert.deepEqual(history.items[0].indication_consistency?.query_mentions, ['HCC'])
 })
 
 test('research report display never exposes a partial ML prediction as complete', () => {

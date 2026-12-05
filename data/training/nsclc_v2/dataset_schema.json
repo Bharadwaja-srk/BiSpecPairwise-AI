@@ -1,0 +1,49 @@
+{
+  "dataset_version": "nsclc_pairwise_training/2.0.0",
+  "comparison_artifact": "pairwise_comparisons.csv",
+  "columns": {
+    "comparison_id": "string",
+    "endpoint_id": "string",
+    "target_pair_1": "string",
+    "target_pair_2": "string",
+    "program_id_1": "string",
+    "program_id_2": "string",
+    "label": "string",
+    "comparison_direction": "string",
+    "feature_row_id_1": "string",
+    "feature_row_id_2": "string",
+    "group_id": "string",
+    "source_url_1": "string",
+    "source_url_2": "string",
+    "exclusion_reason": "string"
+  },
+  "row_count": 0,
+  "empty_reason": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+  "counts": {
+    "program_records": 15,
+    "source_marked_eligible_program_records": 10,
+    "source_marked_ineligible_program_records": 5,
+    "distinct_clinical_target_pairs": 12,
+    "exact_feature_pair_groups": 8,
+    "programs_with_exact_feature_attachment": 11,
+    "valid_unequal_label_comparisons": 0,
+    "independent_comparison_groups": 0,
+    "grouped_folds_feasible": false,
+    "grouped_fold_reason": "zero labeled comparisons; eight attached target-pair groups cannot compensate for the absent validated endpoint"
+  },
+  "feature_order": [
+    "target_activity_1",
+    "target_activity_2",
+    "single_ratio_max",
+    "single_ratio_min",
+    "double_positive",
+    "safety_score",
+    "pathway_similarity",
+    "pathway_shared_count",
+    "gene_embedding_similarity",
+    "gene_embedding_distance",
+    "pearson_correlation"
+  ],
+  "feature_store_version": "nsclc_feature_store/2.0.0",
+  "training_ready": false
+}

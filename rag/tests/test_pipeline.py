@@ -34,7 +34,11 @@ class FakeEmbedder:
     provider = "fake"
     dim = 2
 
+    def __init__(self):
+        self.seen_texts = []
+
     def embed(self, text):
+        self.seen_texts.append(text)
         return [1.0, 0.0]
 
     def config_fingerprint(self):
@@ -120,6 +124,7 @@ def test_research_pipeline_validates_claims_and_preserves_prediction():
         "feature_importance": {"safety_score": 0.2},
     }
     llm = FakeLLM(_payload())
+    embedder = FakeEmbedder()
     report = research(
         ResearchRequest(
             query="CD274 CTLA4 hepatocellular carcinoma evidence",
@@ -130,7 +135,7 @@ def test_research_pipeline_validates_claims_and_preserves_prediction():
             is_test_fixture=True,
         ),
         llm=llm,
-        embedder=FakeEmbedder(),
+        embedder=embedder,
         store=FakeStore(_hits()),
         config=_config(),
     )
@@ -138,13 +143,50 @@ def test_research_pipeline_validates_claims_and_preserves_prediction():
     assert report["is_test_fixture"] is True
     assert report["generation_metadata"]["is_test_fixture"] is True
     assert report["claims_and_citations"][0]["support_status"] == "verified"
+    assert report["claims_and_citations"][0]["indication_relevance"] == "direct"
+    assert report["claims_and_citations"][0]["target_pair_relevance"] == "direct"
+    assert report["claims_and_citations"][0]["evidence_directness"] == "direct"
+    assert report["claims_and_citations"][0]["evidence_type"] == "clinical_trial"
     assert report["supporting_sources"][0]["source_id"] == "PMID:111"
+    assert report["supporting_sources"][0]["target_pair_relevance"] == "direct"
+    assert any("No relevant in-vitro, animal, or ex-vivo source" in item for item in report["limitations"])
+    assert report["cancer_type"] == report["requested_cancer_type"] == "HCC"
+    retrieval_query = embedder.seen_texts[0]
+    assert "cancer type HCC" in retrieval_query
+    assert "targets CD274 CTLA4" in retrieval_query
     assert report["generation_metadata"]["retrieved_source_ids"] == ["PMID:111"]
     assert report["generation_metadata"]["validation"]["status"] == "passed"
     assert "UNTRUSTED_EVIDENCE" in llm.seen_messages[1]["content"]
     # Legacy aliases remain populated.
     assert report["summary"] == report["final_summary"]
     assert report["clinical_evidence"] == report["evidence_summary"]
+
+
+def test_indirect_evidence_scope_is_preserved_without_overriding_citation_status():
+    payload = _payload()
+    payload["claims"][0]["evidence_scope"] = "indirect"
+    text = "A pancreatic cancer study examined CTLA4 alone in a different treatment program."
+    report = research(
+        ResearchRequest(
+            query="CD274 + CTLA4 evidence in HCC", cancer_type="HCC", target1="CD274", target2="CTLA4"
+        ),
+        llm=FakeLLM(payload),
+        embedder=FakeEmbedder(),
+        store=FakeStore(_hits(text)),
+        config=_config(),
+    )
+    claim = report["claims_and_citations"][0]
+    assert claim["evidence_scope"] == "indirect"
+    assert claim["indication_relevance"] == "direct"
+    assert claim["target_pair_relevance"] == "indirect"
+    assert claim["evidence_directness"] == "indirect"
+    # Scope is separate from quote/source validation; no citation threshold was relaxed.
+    assert claim["support_status"] == "quote_mismatch"
+
+
+def test_rag_request_rejects_query_indication_conflicting_with_selected_indication():
+    with pytest.raises(ValueError, match="conflict"):
+        ResearchRequest(query="CD274 + CTLA4 evidence in HCC", cancer_type="PDAC")
 
 
 def test_no_evidence_produces_explicit_insufficiency_not_citations():

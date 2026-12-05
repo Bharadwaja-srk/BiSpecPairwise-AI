@@ -111,6 +111,21 @@ def test_research_unset_provider_is_explicit_503(client, monkeypatch):
     assert "LLM_PROVIDER" in error["message"]
 
 
+def test_truncated_llm_error_maps_to_structured_502():
+    from rag.llm.llm_client import LLMError
+
+    error = LLMError(
+        "Ollama response was truncated at num_predict; increase LLM_MAX_TOKENS",
+        "truncated_response",
+    )
+    response = rag_app._error(rag_app._LLM_STATUS[error.code], error.code, str(error))
+
+    assert response.status_code == 502
+    assert response.body.decode("utf-8") == (
+        '{"error":{"code":"truncated_response","message":"Ollama response was truncated at num_predict; increase LLM_MAX_TOKENS"}}'
+    )
+
+
 def test_too_many_documents_is_structured_413(client):
     documents = [{"text": "x", "title": f"d{i}"} for i in range(51)]
     r = client.post("/ingest", json={"documents": documents})
@@ -129,13 +144,16 @@ def test_retrieve_uses_target_pair_query(client):
         json={
             "documents": [
                 {
-                    "text": "Bispecific antibody CD274 CTLA4 clinical trial in cancer.",
-                    "title": "trial",
+                    "text": "A Phase II clinical trial of a CD274/CTLA4 bispecific in hepatocellular carcinoma.",
+                    "title": "HCC CD274/CTLA4 bispecific trial",
                     "source": "trial-registry",
                     "source_id": "NCT1",
                 }
             ]
         },
     )
-    body = client.post("/retrieve", json={"target1": "CD274", "target2": "CTLA4"}).json()
+    body = client.post("/retrieve", json={"target1": "CD274", "target2": "CTLA4", "cancer_type": "HCC"}).json()
     assert body["results"] and body["results"][0]["source_id"] == "NCT1"
+    assert body["results"][0]["indication_relevance"] == "direct"
+    assert body["results"][0]["target_pair_relevance"] == "direct"
+    assert body["results"][0]["evidence_type"] == "clinical_trial"

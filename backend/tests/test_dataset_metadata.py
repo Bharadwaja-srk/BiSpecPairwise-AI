@@ -151,7 +151,7 @@ def _install_fake_anndata(monkeypatch, obs, *, expected_path=None):
     ("indication", "identifier_column", "metadata_column", "identifier_label", "metadata_label"),
     [
         ("NSCLC", "Sample", "Sample_Origin", "Sample ID", "Sample origin"),
-        ("HCC", "patient_tumorsection", "patient_id", "Specimen ID", "Patient ID"),
+        ("HCC", "patient_tumorsection", "patientno", "Specimen ID", "Patient/group label"),
     ],
 )
 def test_sample_metadata_is_distinct_and_reads_only_backed_obs(
@@ -183,7 +183,7 @@ def test_sample_metadata_is_distinct_and_reads_only_backed_obs(
         assert result["unique_patient_count"] is None
 
 
-def test_sample_metadata_preserves_hcc_specimen_and_patient_identifiers(monkeypatch, tmp_path):
+def test_sample_metadata_preserves_hcc_specimens_and_source_patient_group_labels(monkeypatch, tmp_path):
     config = dataset_metadata.SAMPLE_METADATA_CONFIG["HCC"]
     path = tmp_path / config["dataset_file"]
     path.parent.mkdir(parents=True)
@@ -191,7 +191,8 @@ def test_sample_metadata_preserves_hcc_specimen_and_patient_identifiers(monkeypa
     monkeypatch.setattr(dataset_metadata, "PROJECT_ROOT", tmp_path)
     _install_fake_anndata(monkeypatch, _Obs({
         "patient_tumorsection": ["specimen-1", "specimen-1", "specimen-2"],
-        "patient_id": ["patient-1", "patient-1", "patient-1"],
+        "patientno": ["P1", "P1", "P1"],
+        "patient_id": ["library-1", "library-2", "library-3"],
     }))
 
     result = get_dataset_samples_route("HCC")
@@ -199,8 +200,30 @@ def test_sample_metadata_preserves_hcc_specimen_and_patient_identifiers(monkeypa
     assert result["record_count"] == 2
     assert result["unique_patient_count"] == 1
     assert result["records"] == [
-        {"identifier": "specimen-1", "metadata": "patient-1"},
-        {"identifier": "specimen-2", "metadata": "patient-1"},
+        {"identifier": "specimen-1", "metadata": "P1"},
+        {"identifier": "specimen-2", "metadata": "P1"},
+    ]
+
+
+def test_hcc_patient_group_count_uses_patientno_not_library_ids(monkeypatch, tmp_path):
+    config = dataset_metadata.SAMPLE_METADATA_CONFIG["HCC"]
+    path = tmp_path / config["dataset_file"]
+    path.parent.mkdir(parents=True)
+    path.touch()
+    monkeypatch.setattr(dataset_metadata, "PROJECT_ROOT", tmp_path)
+    _install_fake_anndata(monkeypatch, _Obs({
+        "patient_tumorsection": ["P1_N", "P1_T1", "P2_T1"],
+        "patientno": ["P1", "P1", "P2"],
+        "patient_id": ["library-1", "library-2", "library-3"],
+    }))
+
+    result = get_dataset_samples_route("HCC")
+
+    assert result["unique_patient_count"] == 2
+    assert result["records"] == [
+        {"identifier": "P1_N", "metadata": "P1"},
+        {"identifier": "P1_T1", "metadata": "P1"},
+        {"identifier": "P2_T1", "metadata": "P2"},
     ]
 
 

@@ -433,6 +433,8 @@ button { font: inherit; cursor: pointer; }
 .research-source > a { display: inline-flex; align-items: center; gap: 5px; width: fit-content; color: #78d9c8; font-size: 9px; text-decoration: none; }
 .research-source > a:hover { text-decoration: underline; }
 .claim-kind { width: fit-content; padding: 3px 6px; border: 1px solid #395163; border-radius: 5px; color: #9eb6c5; font-size: 8px; text-transform: uppercase; letter-spacing: .5px; }
+.evidence-assessments { display: flex; flex-wrap: wrap; gap: 4px; }
+.evidence-assessments > span { width: fit-content; padding: 2px 5px; border: 1px solid #304655; border-radius: 4px; color: #a9bdc8; font-size: 8px; line-height: 1.5; text-transform: none; letter-spacing: 0; }
 .result-footnote { color: var(--muted); font-size: 9px; line-height: 1.6; }
 .report-lookup-form { grid-template-columns: minmax(0, 1fr) auto; }
 .report-lookup-form label.full-width { grid-column: 1; }

@@ -233,3 +233,111 @@ def test_synthetic_preprocessing_keeps_target_outside_hvg_and_records_limits():
     assert provenance["dimensions_after"] == {"cells": 6, "genes": 2}
     assert provenance["safety_score_status"] == "unavailable"
     assert provenance["feature_readiness"]["target_activity_1"]["calculated"] is False
+
+
+def test_all_five_pdac_clinical_targets_are_uniquely_mapped_and_preserved_outside_hvg():
+    targets = ["CD274", "CTLA4", "ERBB2", "ERBB3", "PDCD1"]
+    features = [
+        {"gene_id": f"ENSG_PDac_{index}", "gene_symbol": symbol}
+        for index, symbol in enumerate(targets, start=1)
+    ]
+    coverage = inspect_target_coverage(features, targets)
+    selected, selection = target_and_hvg_mask(
+        [row["gene_id"] for row in features],
+        [row["gene_symbol"] for row in features],
+        [False] * len(features),
+        targets,
+    )
+
+    assert coverage["status"] == "complete"
+    assert coverage["uniquely_mapped_count"] == 5
+    assert selection["retained_unique_targets"] == targets
+    assert selected == [True] * 5
+
+
+def test_noncanonical_alias_is_not_silently_mapped_to_a_required_target():
+    coverage = inspect_target_coverage(
+        [{"gene_id": "ENSG_ALIAS", "gene_symbol": "PD-L1"}],
+        ["CD274"],
+    )
+    assert coverage["status"] == "incomplete"
+    assert coverage["missing_symbols"] == ["CD274"]
+    assert coverage["symbol_to_gene_id"] == {}
+
+
+def test_target_preserving_normalization_is_deterministic_and_keeps_patient_provenance():
+    anndata = pytest.importorskip("anndata")
+    targets = ["CD274", "CTLA4", "ERBB2", "ERBB3", "PDCD1"]
+    x = sp.csr_matrix(np.array([
+        [1, 2, 3, 4, 5],
+        [2, 1, 0, 3, 4],
+        [0, 1, 2, 1, 3],
+    ], dtype=np.float32))
+    obs = pd.DataFrame({
+        "sample_id": ["GSM6204109_P01"] * 3,
+        "geo_accession": ["GSM6204109"] * 3,
+        "patient_id": ["P01"] * 3,
+    }, index=[f"P01_cell_{index}" for index in range(3)])
+    var = pd.DataFrame(
+        {"gene_symbol": targets},
+        index=[f"ENSG_PDac_{index}" for index in range(1, 6)],
+    )
+    source = anndata.AnnData(X=x, obs=obs, var=var)
+    sample_metadata = {
+        "status": "verified",
+        "samples": {
+            "GSM6204109_P01": {
+                "geo_accession": "GSM6204109",
+                "patient_id": "P01",
+                "tissue_origin": "primary_pancreatic",
+                "treatment_status": "pre_treatment",
+            }
+        },
+    }
+    selection = {
+        "status": "selected",
+        "policy": "primary_pre_treatment",
+        "criteria": {
+            "tissue_origin": "primary_pancreatic",
+            "treatment_status": "pre_treatment",
+        },
+        "selected_sample_ids": ["GSM6204109_P01"],
+    }
+
+    class FakePP:
+        @staticmethod
+        def calculate_qc_metrics(matrix, qc_vars, percent_top, inplace):
+            matrix.obs["pct_counts_mt"] = 0.0
+
+        @staticmethod
+        def filter_cells(matrix, min_genes):
+            return None
+
+        @staticmethod
+        def normalize_total(matrix, target_sum):
+            totals = np.asarray(matrix.X.sum(axis=1)).ravel()
+            matrix.X = (sp.diags(target_sum / totals) @ matrix.X).tocsr()
+
+        @staticmethod
+        def log1p(matrix):
+            matrix.X.data = np.log1p(matrix.X.data)
+
+        @staticmethod
+        def highly_variable_genes(matrix, n_top_genes, subset):
+            matrix.var["highly_variable"] = False
+
+    fake_scanpy = type("FakeScanpy", (), {"pp": FakePP})
+    outputs = [
+        preprocess_target_preserving_adata(
+            source.copy(), targets, selection, sample_metadata=sample_metadata,
+            n_top_genes=2, min_genes=1, target_sum=1000, scanpy_module=fake_scanpy,
+        )
+        for _ in range(2)
+    ]
+
+    assert list(outputs[0].var["gene_symbol"]) == targets
+    assert list(outputs[0].var["bspai_required_target"]) == [True] * 5
+    assert set(outputs[0].obs["patient_id"]) == {"P01"}
+    assert set(outputs[0].obs["geo_accession"]) == {"GSM6204109"}
+    np.testing.assert_allclose(outputs[0].X.toarray(), outputs[1].X.toarray())
+    np.testing.assert_allclose(outputs[0].X.toarray()[0, 0], np.log1p(1000 / 15))

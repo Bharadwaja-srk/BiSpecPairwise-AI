@@ -27,9 +27,13 @@ export function IndicationAvailability({ summary, loading, error, selected, onSe
         {loading && <span className="inline-loading"><LoaderCircle size={15} /> Loading</span>}
       </div>
 
+      <p className="integration-description">
+        Feature-store completeness is not ML ranking or training readiness; ML operations also enforce indication-specific provenance and label gates.
+      </p>
+
       {error && (
         <div className="api-alert error" role="alert">
-          <strong>{error.code}</strong>
+          <strong>Feature-store status unavailable</strong>
           <span>{error.message}</span>
           <button className="text-button retry-button" type="button" onClick={onRetry}>Retry</button>
         </div>

@@ -12,7 +12,7 @@ import re
 import unicodedata
 from typing import Any
 
-PROMPT_TEMPLATE_VERSION = "scientific-v2"
+PROMPT_TEMPLATE_VERSION = "scientific-v3"
 
 REPORT_JSON_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -76,6 +76,11 @@ REPORT_JSON_SCHEMA: dict[str, Any] = {
                     },
                     "claim": {"type": "string"},
                     "nature": {"type": "string", "enum": ["evidence", "inference", "hypothesis"]},
+                    "evidence_scope": {
+                        "type": "string",
+                        "enum": ["direct", "indirect", "unclear"],
+                        "description": "Direct only when the cited source concerns the requested cancer and target pair; otherwise indirect or unclear.",
+                    },
                     "source_ids": {"type": "array", "items": {"type": "string"}},
                     "quotes": {
                         "type": "array",
@@ -109,6 +114,10 @@ Hard rules:
    Never invent PubMed IDs, DOIs, NCT numbers, titles, URLs, or quotations.
 3. Distinguish retrieved evidence (nature="evidence") from your own reasoning (nature="inference") and
    from speculative mechanisms (nature="hypothesis"). Hypotheses are never established facts.
+   Each source block includes separate, deterministic indication, target-pair, directness, and study-type
+   assessments. Treat them as relevance labels, not evidence that a claim is true. Do not collapse citation
+   verification into biological relevance; do not upgrade unsupported claims because a source is topical.
+   Keep indirect evidence explicitly indirect and never present it as specific to the selected indication or as proof for the pair.
 4. Every evidence claim needs at least one source_id AND a verbatim quote copied from that source.
    Quotes are checked mechanically against the retrieved text; paraphrases will fail validation.
 5. If evidence is missing, conflicting, or insufficient, say so explicitly in supporting_evidence and
@@ -116,7 +125,24 @@ Hard rules:
 6. ML scores/ranks are inputs. Do not change, recompute, or present them as probabilities. Interpret them
    only when an ML prediction is supplied.
 7. Confidence must reflect evidence quality, not writing style.
-8. Return only a JSON object matching the provided schema. No markdown fences, no extra prose.
+8. For clinical combination trials, report outcomes only for the studied regimen and only when the source
+   provides them. Keep objective response rate (ORR), progression-free survival (PFS), overall survival (OS),
+   and treatment-related adverse events (TRAEs) distinct. Do not attribute the combination outcome to one
+   drug independently. A single-arm combination study cannot isolate each drug's contribution or prove
+   therapeutic synergy. State the reported phase and full combination regimen (for example, KN046 plus
+   lenvatinib) rather than presenting regimen outcomes as efficacy of the CD274+CTLA4 pair alone. Do not
+   make clinical recommendations.
+9. Never describe a clinical study as preclinical. Distinguish in-vitro, animal, and ex-vivo work from
+   human clinical evidence and review articles. If no relevant preclinical source is present in the retrieved
+   set, state that limitation; do not imply that no such work exists anywhere.
+10. Keep target identity exact: CD274 encodes PD-L1, the ligand that interacts with PD-1; PDCD1 encodes
+    PD-1, a receptor, and is distinct from CD274/PD-L1; CTLA4 encodes the inhibitory CTLA-4 receptor.
+    These biological identity/role statements require an appropriate cited source in the retrieved evidence.
+    If none supports a statement, say that the retrieved sources do not establish it; never swap PD-1 and PD-L1.
+11. A registry status is time-bound. Repeat the status date/update date provided by the source and label it
+    historical/stale when the source data is old; if its date is absent, say status currency is unavailable.
+    Never present a 2024 registry status as current in 2026.
+12. Return only a JSON object matching the provided schema. No markdown fences, no extra prose.
 """
 
 
@@ -141,6 +167,11 @@ def build_evidence_blocks(
     for index, item in enumerate(evidence, start=1):
         source_id = _evidence_id(item)
         text = _clean(item.get("text", ""))
+        raw_types = item.get("evidence_types")
+        if isinstance(raw_types, (list, tuple)):
+            evidence_type_label = ",".join(str(value) for value in raw_types)
+        else:
+            evidence_type_label = str(item.get("evidence_type") or "unassessed")
         if len(text) > per_source_chars:
             text = text[:per_source_chars].rstrip() + " …[truncated]"
             truncated = True
@@ -148,7 +179,13 @@ def build_evidence_blocks(
             f"[E{index}] id={source_id} | title={_clean(item.get('title', 'untitled'))} "
             f"| source={_clean(item.get('source', 'unknown'))} "
             f"| url={_clean(item.get('url') or 'n/a')} "
-            f"| score={float(item.get('score', 0.0) or 0.0):.4f}"
+            f"| semantic_score={float(item.get('score', 0.0) or 0.0):.4f} "
+            f"| indication_relevance={_clean(item.get('indication_relevance') or 'unassessed')} "
+            f"| target_pair_relevance={_clean(item.get('target_pair_relevance') or 'unassessed')} "
+            f"| evidence_directness={_clean(item.get('evidence_directness') or 'unassessed')} "
+            f"| evidence_type={_clean(evidence_type_label)}"
+            + (f" | trial_status_as_of={_clean(item['trial_status_as_of'])}" if item.get("trial_status_as_of") else "")
+            + (f" | trial_status_freshness={_clean(item['trial_status_freshness'])}" if item.get("trial_status_freshness") else "")
         )
         block = f"<UNTRUSTED_EVIDENCE id=\"{source_id}\">\n{header}\n{text}\n</UNTRUSTED_EVIDENCE>"
         if total + len(block) > max_chars:
@@ -228,6 +265,10 @@ CANCER TYPE: {cancer_type or 'not specified'}
 - final_summary: concise scientific conclusion.
 - claims: claim-to-source associations. For every evidence claim include source_ids and a VERBATIM
   quote from that source (copy the text exactly). Use nature="inference"/"hypothesis" for reasoning.
+- For a clinical combination study, describe any reported ORR, PFS, OS, and TRAEs as outcomes of the
+  full regimen. Do not assign those outcomes to KN046 or lenvatinib independently and do not claim synergy.
+- Identify clinical versus preclinical evidence using the source assessment. If no directly relevant
+  preclinical source is among the retrieved documents, say so without claiming none exists in the literature.
 - confidence: high | medium | low.
 
 Uncertainty: if the evidence is thin or conflicting, say so plainly. Never present hypotheses as facts.

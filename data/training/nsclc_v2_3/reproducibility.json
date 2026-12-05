@@ -1,0 +1,24 @@
+{
+  "dataset_version": "nsclc_pairwise_training/2.2.0",
+  "build_module": "ml/data/nsclc_pairwise_dataset.py",
+  "clinical_source_path": "docs/target_universe/clinical_four_indication_draft_v3.csv",
+  "clinical_source_sha256": "e4947426fcd9304fae983426868d903a9bf466b7f77bb3402e923a83cbf16228",
+  "feature_store_path": "data/features/nsclc_v2/nsclc_feature_store_v2.json",
+  "feature_store_sha256": "13342734264c18c7cc1c2fc0d686a5927f7ab78b415af1a9f34987850fb778c8",
+  "feature_store_declared_version": "nsclc_feature_store/2.0.0",
+  "endpoint_policy": "No phase/status-to-efficacy conversion; no label while endpoint is unapproved.",
+  "overwrite_policy": "refuse if output directory exists",
+  "counts": {
+    "program_records": 15,
+    "source_marked_eligible_program_records": 10,
+    "source_marked_ineligible_program_records": 5,
+    "distinct_clinical_target_pairs": 12,
+    "source_eligible_target_pair_groups": 8,
+    "exact_feature_pair_groups": 8,
+    "programs_with_exact_feature_attachment": 11,
+    "valid_unequal_label_comparisons": 0,
+    "independent_comparison_groups": 0,
+    "grouped_folds_feasible": false,
+    "grouped_fold_reason": "zero labeled comparisons; eight attached target-pair groups cannot compensate for the absent validated endpoint"
+  }
+}

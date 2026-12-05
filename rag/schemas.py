@@ -8,12 +8,19 @@ working while the structured contract is adopted incrementally.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import re
 from typing import Any, Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ClaimNature = Literal["evidence", "inference", "hypothesis"]
+EvidenceScope = Literal["direct", "indirect", "unclear"]
+EvidenceRelevance = Literal["direct", "indirect", "unclear"]
+EvidenceType = Literal[
+    "clinical_trial", "in_vitro", "animal", "ex_vivo", "review", "regulatory",
+    "mixed", "other", "unclear",
+]
 SupportStatus = Literal[
     "verified", "unsupported", "unknown_source", "quote_missing", "quote_mismatch"
 ]
@@ -74,6 +81,21 @@ class ResearchRequest(BaseModel):
 
     @model_validator(mode="after")
     def _pair(self) -> "ResearchRequest":
+        if self.cancer_type is not None:
+            self.cancer_type = self.cancer_type.strip().upper()
+            if self.cancer_type not in {"HCC", "HNSCC", "NSCLC", "PDAC"}:
+                raise ValueError("cancer_type must be HCC, HNSCC, NSCLC, or PDAC")
+            mention_patterns = {
+                "HCC": r"\b(?:HCC|hepatocellular carcinoma)\b",
+                "HNSCC": r"\b(?:HNSCC|head[- ]and[- ]neck squamous cell carcinoma)\b",
+                "NSCLC": r"\b(?:NSCLC|non[- ]small[- ]cell(?: lung)?(?: cancer)?)\b",
+                "PDAC": r"\b(?:PDAC|pancreatic ductal adenocarcinoma)\b",
+            }
+            mentioned = {name for name, pattern in mention_patterns.items() if re.search(pattern, self.query, re.IGNORECASE)}
+            if mentioned and mentioned != {self.cancer_type}:
+                raise ValueError(
+                    f"query indication(s) {', '.join(sorted(mentioned))} conflict with selected indication {self.cancer_type}"
+                )
         if bool(self.target1) != bool(self.target2):
             raise ValueError("provide both target1 and target2, or neither")
         if self.target1 and self.target2:
@@ -112,10 +134,15 @@ class RetrieveRequest(BaseModel):
         description="Optional free-text query; when absent a target-pair query is built",
     )
     context: str = Field(default="", max_length=4000)
+    cancer_type: Optional[str] = Field(default=None, max_length=100)
     top_k: int = Field(default=5, ge=1, le=20)
 
     @model_validator(mode="after")
     def _need_input(self) -> "RetrieveRequest":
+        if self.cancer_type is not None:
+            self.cancer_type = self.cancer_type.strip().upper()
+            if self.cancer_type not in {"HCC", "HNSCC", "NSCLC", "PDAC"}:
+                raise ValueError("cancer_type must be HCC, HNSCC, NSCLC, or PDAC")
         if self.target1 or self.target2:
             if not (self.target1 and self.target2):
                 raise ValueError("provide both target1 and target2, or neither")
@@ -158,6 +185,13 @@ class ClaimCitation(BaseModel):
     section: str = "supporting_evidence"
     claim: str
     nature: ClaimNature = "evidence"
+    evidence_scope: EvidenceScope = "unclear"
+    model_evidence_scope: Optional[EvidenceScope] = None
+    indication_relevance: EvidenceRelevance = "unclear"
+    target_pair_relevance: EvidenceRelevance = "unclear"
+    evidence_directness: EvidenceRelevance = "unclear"
+    evidence_type: EvidenceType = "unclear"
+    evidence_types: list[str] = Field(default_factory=lambda: ["unclear"])
     source_ids: list[str] = Field(default_factory=list)
     quotes: list[ClaimQuote] = Field(default_factory=list)
     support_status: Optional[SupportStatus] = None
@@ -176,6 +210,14 @@ class EvidenceItem(BaseModel):
     publication_date: Optional[str] = None
     snippet: str
     relevance_score: float = 0.0
+    indication_relevance: EvidenceRelevance = "unclear"
+    target_pair_relevance: EvidenceRelevance = "unclear"
+    evidence_directness: EvidenceRelevance = "unclear"
+    evidence_scope: EvidenceScope = "unclear"
+    evidence_type: EvidenceType = "unclear"
+    evidence_types: list[str] = Field(default_factory=list)
+    trial_status_as_of: Optional[str] = None
+    trial_status_freshness: Optional[str] = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 

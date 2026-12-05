@@ -159,7 +159,7 @@ class OpenAICompatibleClient(LLMClient):
         *,
         max_retries: int = 2,
         backoff: float = 0.5,
-        max_tokens: int = 1200,
+        max_tokens: int = 3072,
         temperature: float = 0.2,
         structured: str = "auto",
         extra_headers: dict[str, str] | None = None,
@@ -326,7 +326,7 @@ class OllamaLLMClient(LLMClient):
         *,
         max_retries: int = 2,
         backoff: float = 0.5,
-        max_tokens: int = 1200,
+        max_tokens: int = 3072,
         temperature: float = 0.2,
         structured: str = "auto",
     ):

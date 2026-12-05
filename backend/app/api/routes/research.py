@@ -103,10 +103,31 @@ async def research(req: ResearchRequest) -> dict[str, Any]:
             },
         )
 
-    # Preserve the validated request context as the authoritative question and
-    # indication attached to the saved research response.
+    # Reject an indication contradiction before replacing any generated value
+    # or persisting the report. A silent overwrite would conceal downstream drift.
+    requested_indication = req.cancer_type
+    generated_indication = report.get("cancer_type")
+    if (
+        requested_indication
+        and generated_indication
+        and str(generated_indication).strip().upper() != requested_indication
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code": "rag_indication_mismatch",
+                "message": (
+                    f"RAG returned indication {str(generated_indication).strip().upper()} "
+                    f"for a request scoped to {requested_indication}; report was not saved."
+                ),
+            },
+        )
+
+    # Keep the requested context explicit in the persisted JSON and relational column.
     report["query"] = req.query
-    report["cancer_type"] = req.cancer_type
+    if requested_indication:
+        report["cancer_type"] = requested_indication
+        report["requested_cancer_type"] = requested_indication
 
     # The ML snapshot is authoritative: re-assert it even if a provider echoed
     # something else. The LLM must never alter scores or ranks.
