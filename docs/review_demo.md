@@ -23,9 +23,13 @@
 | 1:10–2:00 | GPT + RAG Assistant, then report history | “This is a labeled test fixture. It demonstrates how the application generates, saves, and retrieves a report. Here’s the same report ID in history.” |
 | 2:00–3:00 | Validation and limits | “When a report contains retrieved passages, a reviewer can trace citations to those passages. The checks validate the quoted text and report the available support. Our clean checkout needs the separate expression artifacts, a populated evidence index, and a reachable provider for the corresponding live workflows.” |
 
-A mock report may contain zero sources. To show the citation UI with populated
-sources, use a previously verified saved report or clearly labeled fixture
-from your team. Keep any real report’s provenance and limitations visible.
+A mock report may contain zero sources. In the RAG Assistant, open **Explore
+a synthetic evidence report** to show three passages from two source IDs and the
+missing direct pair coverage. Open a claim's linked passage to inspect it.
+Then open **Try the citation validator**, check the original quote, change
+`twelve` to `thirteen`, and check again. The real quote validator runs against a
+fixed synthetic passage and needs no language model or corpus.
+
 Live model ranking requires a validated model bundle and an indication that
 passes the backend readiness checks.
 

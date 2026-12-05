@@ -98,6 +98,9 @@ class RAGService:
             "/research", payload, "research", timeout=settings.RAG_RESEARCH_TIMEOUT
         )
 
+    async def citation_challenge(self, quote: str) -> dict[str, Any]:
+        return await self._post("/citation-challenge", {"quote": quote}, "citation-challenge", timeout=5.0)
+
     async def retrieve(self, target1: str, target2: str, top_k: int = 5) -> list[dict[str, Any]]:
         data = await self._post(
             "/retrieve", {"target1": target1, "target2": target2, "top_k": top_k}, "retrieve"

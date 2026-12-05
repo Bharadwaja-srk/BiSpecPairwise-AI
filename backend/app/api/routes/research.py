@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 
 from app.schemas.research import ResearchRequest
@@ -191,3 +192,21 @@ async def research(req: ResearchRequest) -> dict[str, Any]:
         ) from exc
 
     return report
+
+
+
+class CitationChallengeRequest(BaseModel):
+    quote: str = Field(max_length=300)
+
+
+@router.post("/research/citation-challenge")
+async def citation_challenge(req: CitationChallengeRequest) -> dict:
+    from app.services.rag_service import get_rag_service
+
+    rag = get_rag_service()
+    if isinstance(rag, MockRAGService):
+        raise HTTPException(503, detail={"code": "rag_unavailable", "message": "Start the RAG service to run the citation challenge."})
+    try:
+        return await rag.citation_challenge(req.quote)
+    except RAGServiceError as exc:
+        raise HTTPException(exc.status_code, detail={"code": exc.code, "message": str(exc)}) from exc

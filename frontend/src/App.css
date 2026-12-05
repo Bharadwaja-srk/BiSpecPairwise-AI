@@ -507,3 +507,16 @@ button { font: inherit; cursor: pointer; }
 .report-jump-links a, .claim-source-links a { color: #78d9c8; text-underline-offset: 3px; }
 .research-report-display [id] { scroll-margin-top: 16px; }
 .research-source:target { border-color: #78d9c8; }
+
+.citation-challenge { padding: 16px; }
+.citation-challenge > summary { cursor: pointer; color: #78d9c8; font-weight: 650; }
+.citation-challenge > p { color: #a9bdc8; }
+.citation-challenge blockquote {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-left: 2px solid #78d9c8;
+  background: #101f2b;
+}
+.citation-challenge .primary-button { justify-self: start; padding: 8px 12px; }
+.evidence-coverage details > summary, .coverage-gap { margin-top: 8px; }
+.evidence-coverage a { color: #78d9c8; }

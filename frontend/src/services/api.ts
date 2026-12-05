@@ -507,3 +507,18 @@ export function getSavedResearchReport(reportId: string, baseUrl?: string): Prom
 export function isTestFixture(model?: string | null, explicitFlag = false): boolean {
   return explicitFlag || Boolean(model?.toLowerCase().startsWith('mock'))
 }
+
+
+export function checkCitationChallenge(quote: string): Promise<{
+  is_test_fixture: true
+  passage: string
+  status: 'verified' | 'quote_missing' | 'quote_mismatch'
+  detail: string | null
+  method: string
+}> {
+  return request('/research/citation-challenge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ quote }),
+  })
+}

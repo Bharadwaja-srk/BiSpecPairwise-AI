@@ -161,3 +161,16 @@ def test_quote_and_semantic_support_use_matching_chunk_regardless_of_order():
     wrong_chunk = _claim(source_ids=[alias], quotes=[{"source_id": alias, "quote": GOOD_QUOTE}])
     mismatch = validate_claims([wrong_chunk], [quoted, unquoted])
     assert mismatch["claims"][0]["support_status"] == "quote_mismatch"
+
+
+def test_citation_challenge_uses_real_quote_validator():
+    from fastapi.testclient import TestClient
+    from rag.app import app
+
+    client = TestClient(app)
+    quote = "The sample dashboard showed twelve completed tasks on Monday."
+    for candidate, status in ((quote, "verified"), (quote.replace("twelve", "thirteen"), "quote_mismatch")):
+        response = client.post("/citation-challenge", json={"quote": candidate})
+        assert response.status_code == 200
+        assert response.json()["status"] == status
+        assert response.json()["is_test_fixture"] is True

@@ -42,6 +42,16 @@ export function ResearchReportDisplay({
       if (id) sourceLinks.set(id, [...(sourceLinks.get(id) ?? []), sourceAnchor(index)])
     }
   })
+  const identifiedSources = view.sources.filter((source) => source.source_id && !source.source_id.startsWith('chunk:'))
+  const distinctSourceCount = new Set(identifiedSources.map((source) => source.source_id)).size
+  const unidentifiedPassages = view.sourceCount - identifiedSources.length
+  const coverage = [
+    { title: 'Selected indication', matches: view.sources.map((source) => source.indication_relevance === 'direct') },
+    { title: 'Target pair together', matches: view.sources.map((source) => source.target_pair_relevance === 'direct') },
+    { title: 'Indication and pair in one passage', matches: view.sources.map((source) =>
+      source.indication_relevance === 'direct' && source.target_pair_relevance === 'direct',
+    ) },
+  ]
   const fixture = isFixture || report.is_test_fixture
   const safeFullReport = view.hasMlPrediction
     ? report
@@ -64,13 +74,30 @@ export function ResearchReportDisplay({
       <strong>Request indication unavailable</strong>
       <span>This legacy report does not preserve the requested indication, so consistency with the original request cannot be verified.</span>
     </div>}
-    <div className="prediction-meta"><span>Provider: {view.provider}</span><span>Model: {view.model}</span><span>Supporting sources: {view.sourceCount}</span></div>
+    <div className="prediction-meta"><span>Provider: {view.provider}</span><span>Model: {view.model}</span><span>{view.sourceCount} {view.sourceCount === 1 ? 'passage' : 'passages'} · {distinctSourceCount} distinct {distinctSourceCount === 1 ? 'source ID' : 'source IDs'}{unidentifiedPassages > 0 && ` · ${unidentifiedPassages} without a source ID`}</span></div>
 
     <nav className="report-jump-links" aria-label="Jump within report">
       <a href={`#${reportAnchor}-claims`}>Claims ({view.claims.length})</a>
-      <a href={`#${reportAnchor}-sources`}>Sources ({view.sourceCount})</a>
+      <a href={`#${reportAnchor}-sources`}>Passages ({view.sourceCount})</a>
       <a href={`#${reportAnchor}-validation`}>Citation validation</a>
     </nav>
+
+    <section className="report-summary evidence-coverage" aria-label="Evidence coverage">
+      <strong>Evidence coverage</strong>
+      {view.sourceCount === 0 ? <p>No passages were retrieved to assess.</p> : <>
+        <p>Direct matches among retrieved passages. Each passage can count in more than one row.</p>
+        {coverage.map(({ title, matches }) => {
+          const passages = view.sources.flatMap((source, index) => matches[index] ? [{ source, index }] : [])
+          return passages.length ? <details key={title}>
+            <summary>{title} · {passages.length} of {view.sourceCount}</summary>
+            <ul>{passages.map(({ source, index }) =>
+              <li key={index}><a href={`#${sourceAnchor(index)}`}>{source.source_title} · Passage {index + 1}</a></li>,
+            )}</ul>
+          </details> : <div className="coverage-gap" key={title}>{title} · No direct match in this report</div>
+        })}
+        <p>Individual-target and outcome coverage are unassessed.</p>
+      </>}
+    </section>
 
     {view.sections.map((section) => <section className="report-summary" key={section.id}>
       <strong>{section.title}</strong><p>{section.content}</p>
