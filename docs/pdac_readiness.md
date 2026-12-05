@@ -3,6 +3,14 @@
 **Reviewed 2026-12-04. No expression matrix was regenerated, and no PDAC
 feature store was created.**
 
+**PCA status update (verified 2026-12-05):** the 2026-12-01
+`PDAC_200K_PCA` execution is validated against the unchanged active 200k input
+and its separate output at `data/processed/experiments/pdac_200k_pca_test.h5ad`.
+The output contains `obsm/X_pca` with shape `(200000, 50)`. This is a PCA test
+artifact, not a replacement for the canonical checkpoint. Clustering, PDAC
+feature generation, and ML training remain blocked/unavailable as described
+below.
+
 ## Local sources and target-gene coverage
 
 - `data/raw/GSE205013_RAW.tar` is present locally (2,106,501,120 bytes). Its

@@ -1,15 +1,35 @@
-"""Lightweight, read-only metadata for the four configured datasets."""
+"""Read-only metadata and evidence-validated processing status for datasets."""
 
 from __future__ import annotations
 
-import json
 import copy
+import hashlib
+import json
+import math
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from app.services.target_store import FeatureStoreError, get_feature_stores_summary, normalize_indication
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PDAC_PCA_REPORT = "data/processed/experiments/pdac_200k_pca_report.json"
+PDAC_PCA_OUTPUT = "data/processed/experiments/pdac_200k_pca_test.h5ad"
+PDAC_PCA_EXPERIMENT = "PDAC_200K_PCA"
+PDAC_PCA_TIMESTAMP_DATE = "2026-12-01"
+PDAC_PCA_INPUT_REMOTE_PATH = "/content/drive/MyDrive/pdac_200k.h5ad"
+PDAC_PCA_OUTPUT_REMOTE_PATH = "/content/drive/MyDrive/BSPAI/output/pdac_200k_pca_test.h5ad"
+PDAC_PCA_INPUT_SHAPE = [200000, 2000]
+PDAC_PCA_OUTPUT_SHAPE = [200000, 50]
+PDAC_PCA_VALIDATION_FIELDS = (
+    "pca_shape",
+    "pca_finite",
+    "variance_finite",
+    "variance_sum_valid",
+    "hvg_count",
+    "biological_samples",
+    "readback_success",
+)
 PDAC_READINESS = {
     "status": "incomplete",
     "source_matrix": {
@@ -214,7 +234,155 @@ def _metrics(indication: str, metadata: dict[str, Any]) -> dict[str, int | str]:
     return result
 
 
-def _processing_stages(indication: str, metadata: dict[str, Any]) -> dict[str, str]:
+def _file_signature(path: Path) -> tuple[int, int, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _h5ad_has_expected_pca(path: Path, expected_variance_ratio_sum: float) -> tuple[bool, str]:
+    try:
+        import h5py
+        import numpy as np
+
+        with h5py.File(path, "r") as handle:
+            embedding = handle.get("obsm/X_pca")
+            if not isinstance(embedding, h5py.Dataset):
+                return False, "PCA artifact has no obsm/X_pca dataset."
+            if tuple(int(value) for value in embedding.shape) != tuple(PDAC_PCA_OUTPUT_SHAPE):
+                return False, "PCA embedding dimensions do not match (200000, 50)."
+            if not np.issubdtype(embedding.dtype, np.floating):
+                return False, "PCA embedding is not stored as floating-point values."
+            for row_start in range(0, embedding.shape[0], 8192):
+                row_end = min(row_start + 8192, embedding.shape[0])
+                if not np.isfinite(embedding[row_start:row_end, :]).all():
+                    return False, "PCA embedding contains non-finite values."
+            pca = handle.get("uns/pca")
+            if pca is None or "variance_ratio" not in pca or "variance" not in pca:
+                return False, "PCA artifact is missing recorded variance metadata."
+            if tuple(int(value) for value in pca["variance_ratio"].shape) != (50,):
+                return False, "PCA variance-ratio metadata does not contain 50 components."
+            if tuple(int(value) for value in pca["variance"].shape) != (50,):
+                return False, "PCA variance metadata does not contain 50 components."
+            variance_ratio = pca["variance_ratio"][:]
+            variance = pca["variance"][:]
+            if not np.isfinite(variance_ratio).all() or not np.isfinite(variance).all():
+                return False, "PCA variance metadata contains non-finite values."
+            actual_variance_ratio_sum = float(np.sum(variance_ratio))
+            if not math.isclose(actual_variance_ratio_sum, expected_variance_ratio_sum, rel_tol=1e-9, abs_tol=1e-12):
+                return False, "PCA artifact variance-ratio sum does not match the execution report."
+    except (OSError, ImportError, KeyError, TypeError, ValueError) as exc:
+        return False, f"PCA artifact could not be structurally validated ({type(exc).__name__})."
+    return True, "PCA embedding and variance metadata validated."
+
+
+@lru_cache(maxsize=32)
+def _validate_pdac_pca_artifacts_cached(
+    report_name: str,
+    input_name: str,
+    output_name: str,
+    report_signature: tuple[int, int, int] | None,
+    input_signature: tuple[int, int, int] | None,
+    output_signature: tuple[int, int, int] | None,
+) -> tuple[bool, str]:
+    report_path, input_path, output_path = map(Path, (report_name, input_name, output_name))
+    if report_signature is None:
+        return False, "PCA execution report is missing."
+    if input_signature is None:
+        return False, "Active PDAC checkpoint is missing."
+    if output_signature is None:
+        return False, "Versioned PCA output artifact is missing."
+
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False, "PCA execution report is unreadable."
+    if not isinstance(report, dict):
+        return False, "PCA execution report has an invalid structure."
+    if report.get("status") != "success" or report.get("experiment") != PDAC_PCA_EXPERIMENT:
+        return False, "PCA report does not identify a successful PDAC_200K_PCA execution."
+    if str(report.get("timestamp_utc", ""))[:10] != PDAC_PCA_TIMESTAMP_DATE:
+        return False, "PCA report is not the validated December 1 execution record."
+    if report.get("input_path") != PDAC_PCA_INPUT_REMOTE_PATH:
+        return False, "PCA report input path is not associated with the active PDAC checkpoint."
+    if report.get("output_path") != PDAC_PCA_OUTPUT_REMOTE_PATH:
+        return False, "PCA report output path is not associated with the versioned PDAC test artifact."
+    if report.get("input_dimensions") != PDAC_PCA_INPUT_SHAPE:
+        return False, "PCA report input dimensions do not match the active PDAC checkpoint."
+    if report.get("output_dimensions") != PDAC_PCA_OUTPUT_SHAPE:
+        return False, "PCA report output dimensions do not match the expected embedding."
+    if report.get("biological_samples") != 27 or report.get("hvg_count") != 2000:
+        return False, "PCA report sample or HVG counts do not match the active PDAC dataset."
+    pca_parameters = report.get("pca")
+    if not isinstance(pca_parameters, dict) or pca_parameters.get("n_components") != 50:
+        return False, "PCA report does not specify 50 components."
+    variance_sum = pca_parameters.get("variance_ratio_sum")
+    if isinstance(variance_sum, bool) or not isinstance(variance_sum, (float, int)) or not math.isfinite(variance_sum) or not 0 < variance_sum <= 1:
+        return False, "PCA report variance-ratio sum is invalid."
+    validation = report.get("validation")
+    if not isinstance(validation, dict) or any(validation.get(field) is not True for field in PDAC_PCA_VALIDATION_FIELDS):
+        return False, "One or more required PCA execution validations did not pass."
+
+    for path, expected_signature, hash_field in (
+        (input_path, input_signature, "input_sha256"),
+        (output_path, output_signature, "output_sha256"),
+    ):
+        expected_hash = report.get(hash_field)
+        if not isinstance(expected_hash, str) or len(expected_hash) != 64 or any(char not in "0123456789abcdefABCDEF" for char in expected_hash):
+            return False, f"PCA report has an invalid {hash_field} value."
+        try:
+            actual_hash = _sha256(path)
+        except OSError:
+            return False, f"Could not hash {path.name}."
+        if _file_signature(path) != expected_signature:
+            return False, f"{path.name} changed during PCA artifact validation."
+        if actual_hash.lower() != expected_hash.lower():
+            return False, f"{hash_field} does not match the corresponding local artifact."
+
+    shape_valid, reason = _h5ad_has_expected_pca(output_path, float(variance_sum))
+    if not shape_valid:
+        return False, reason
+    if (
+        _file_signature(report_path) != report_signature
+        or _file_signature(input_path) != input_signature
+        or _file_signature(output_path) != output_signature
+    ):
+        return False, "A PCA report or dataset artifact changed during validation."
+    return True, reason
+
+
+def _validate_pdac_pca_artifacts(project_root: Path, active_checkpoint: str) -> tuple[bool, str]:
+    """Verify the recorded PCA run is tied to the active PDAC checkpoint and output."""
+    report_path = project_root / PDAC_PCA_REPORT
+    input_path = project_root / active_checkpoint
+    output_path = project_root / PDAC_PCA_OUTPUT
+    return _validate_pdac_pca_artifacts_cached(
+        str(report_path),
+        str(input_path),
+        str(output_path),
+        _file_signature(report_path),
+        _file_signature(input_path),
+        _file_signature(output_path),
+    )
+
+
+def _processing_stages(
+    indication: str,
+    metadata: dict[str, Any],
+    *,
+    project_root: Path | None = None,
+    active_checkpoint: str | None = None,
+) -> dict[str, str]:
     """Map recorded pipeline markers to UI-safe status labels."""
     stage_markers = {
         "quality_control": "bspai_qc",
@@ -230,14 +398,19 @@ def _processing_stages(indication: str, metadata: dict[str, Any]) -> dict[str, s
         for stage, marker in stage_markers.items():
             value = markers.get(marker)
             stages[stage] = "completed" if value is True else "pending" if value is False else "unverified"
-        return stages
 
     if indication == "PDAC":
         if _int_or_none(metadata.get("hvgs_preserved")):
             stages["hvg_selection"] = "completed"
-        # The current dataset inventory explicitly records both stages as pending.
-        stages["pca"] = "pending"
+        root = project_root or PROJECT_ROOT
+        checkpoint = active_checkpoint or DATASETS["PDAC"]["dataset_file"]
+        pca_valid, _ = _validate_pdac_pca_artifacts(root, checkpoint)
+        stages["pca"] = "completed" if pca_valid else "pending"
+        # No separately verified PDAC clustering artifact is currently recorded.
         stages["clustering"] = "pending"
+        return stages
+
+    if markers:
         return stages
 
     # The canonical HCC QC report records these outputs explicitly.
@@ -327,12 +500,18 @@ def get_dataset_metadata(indication: str) -> dict[str, Any]:
         "dataset_file_status": dataset_file_status,
         "metadata_source": config["metadata_file"] if metadata_available else None,
         "processing_status_source": (
-            "docs/dataset_inventory.md" if normalized == "PDAC" and metadata_available
+            f"{config['metadata_file']}; {PDAC_PCA_REPORT}; {PDAC_PCA_OUTPUT}"
+            if normalized == "PDAC" and metadata_available
             else config["metadata_file"] if metadata_available else None
         ),
         "metadata_available": metadata_available,
         "metrics": _metrics(normalized, metadata) if metadata else {},
-        "processing_stages": _processing_stages(normalized, metadata) if metadata else {},
+        "processing_stages": _processing_stages(
+            normalized,
+            metadata,
+            project_root=PROJECT_ROOT,
+            active_checkpoint=config["dataset_file"],
+        ) if metadata else {},
         "feature_store": {
             "status": feature_store["status"],
             "available": feature_store["available"],

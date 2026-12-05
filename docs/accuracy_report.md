@@ -37,15 +37,18 @@ assembly.
 Under the adopted indication-matched policy, HNSCC features attach only to the
 2 HNSCC clinical rows — same pair (PDCD1–CTLA4), single rank → **zero valid
 comparisons**. The remaining 14 rows have no indication-matched expression
-features (NSCLC/HCC unprocessed; PDAC has only a 200k HVG checkpoint, with no
-PCA/clusters or feature store — Docker-gated). Training a ranker on
+features (NSCLC/HCC unprocessed; PDAC has a 200k HVG input and a separate
+verified PCA test output, but no verified clustering or feature store —
+Docker-gated). Training a ranker on
 mismatched-tumor features would violate policy and produce a misleading number,
 so no real model was fitted and no real accuracy exists to report.
 
 ## What accuracy testing requires (in order)
 
-1. Docker re-enabled; PDAC PCA/clustering on the 200k checkpoint plus HCC/NSCLC
-   processing with QC reports.
+1. Docker re-enabled; separately versioned PDAC clustering, plus HCC/NSCLC
+   processing with QC reports. The verified PDAC PCA test output is documented
+   in `data/processed/experiments/pdac_200k_pca_report.json`; do not rerun PCA
+   just to refresh status or overwrite the canonical input.
 2. Indication-matched feature rows for all 16 eligible rows (+GMT decision).
 3. Leave-one-pair-out pilot per `docs/pilot_readiness.md` (exploratory only).
 4. Only then do concordance/AUC numbers become legitimate — reported with

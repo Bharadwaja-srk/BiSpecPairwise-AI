@@ -52,7 +52,8 @@ Genes are grouped in strata (see `stratum` column):
 - Coverage columns: real join results, never filled. `hnscc_coverage` from
   `data/processed/hnscc_raw.h5ad` var index (33,545 symbols, read 2026-10-11).
   NSCLC/pancreatic/liver are `pending` with reasons (NSCLC RDS needs R mapping;
-  pancreatic has a 200k HVG checkpoint but no PCA/clusters or feature store;
+  pancreatic has a 200k HVG checkpoint plus a verified separate 200k PCA test
+  output; clustering and the feature store remain pending;
   HCC h5ad.gz is unprocessed). The four-tumor coverage check has NOT passed.
 - `gene2vec_coverage` from the staged vocab
   (`data/embeddings/gene2vec_dim_200_iter_9.txt`, SHA256 in

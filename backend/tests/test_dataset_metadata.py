@@ -1,11 +1,13 @@
-"""Read-only dataset-metadata API tests; no database or matrix files are opened."""
+"""Read-only dataset-metadata API tests; AnnData values are never loaded."""
 
 from __future__ import annotations
 
 import builtins
+import hashlib
 import json
 import os
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
@@ -38,6 +40,59 @@ def local_dataset_metadata(monkeypatch, tmp_path):
     return tmp_path
 
 
+def _write_pdac_pca_fixture(tmp_path: Path, *, embedding_shape=(200000, 50)) -> tuple[Path, str]:
+    import h5py
+
+    input_relative = "data/processed/experiments/pdac_200k.h5ad"
+    input_path = tmp_path / input_relative
+    input_path.parent.mkdir(parents=True, exist_ok=True)
+    input_path.write_bytes(b"active PDAC checkpoint test fixture")
+
+    output_relative = dataset_metadata.PDAC_PCA_OUTPUT
+    output_path = tmp_path / output_relative
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with h5py.File(output_path, "w") as output:
+        embedding = output.create_group("obsm")
+        embedding.create_dataset(
+            "X_pca", shape=embedding_shape, dtype="float32",
+            chunks=(min(1000, embedding_shape[0]), embedding_shape[1]), fillvalue=0,
+        )
+        pca = output.create_group("uns").create_group("pca")
+        pca.create_dataset("variance", data=[1.0] * 50)
+        pca.create_dataset("variance_ratio", data=[0.01] * 50)
+
+    def sha256(path: Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    report = {
+        "status": "success",
+        "experiment": dataset_metadata.PDAC_PCA_EXPERIMENT,
+        "timestamp_utc": "2026-12-01T17:52:23.998663+00:00",
+        "input_path": dataset_metadata.PDAC_PCA_INPUT_REMOTE_PATH,
+        "output_path": dataset_metadata.PDAC_PCA_OUTPUT_REMOTE_PATH,
+        "input_sha256": sha256(input_path),
+        "output_sha256": sha256(output_path),
+        "input_dimensions": [200000, 2000],
+        "output_dimensions": [200000, 50],
+        "biological_samples": 27,
+        "hvg_count": 2000,
+        "pca": {"n_components": 50, "variance_ratio_sum": 0.5},
+        "validation": {field: True for field in dataset_metadata.PDAC_PCA_VALIDATION_FIELDS},
+    }
+    report_path = tmp_path / dataset_metadata.PDAC_PCA_REPORT
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    return tmp_path, input_relative
+
+
+@pytest.fixture
+def pdac_pca_endpoint_fixture(local_dataset_metadata):
+    """Provide a temp metadata root plus validated PDAC PCA artifacts."""
+    _write_pdac_pca_fixture(local_dataset_metadata)
+    dataset_metadata._validate_pdac_pca_artifacts_cached.cache_clear()
+    return local_dataset_metadata
+
+
 @pytest.mark.parametrize(
     ("indication", "dataset_id"),
     [("NSCLC", "GSE131907"), ("PDAC", "GSE205013"),
@@ -61,6 +116,8 @@ def test_dataset_metrics_are_indication_specific_and_pdac_values_do_not_leak(loc
     assert pdac["metrics"]["sample_count"] == 3
     assert pdac["processing_stages"]["pca"] == "pending"
     assert pdac["processing_stages"]["clustering"] == "pending"
+    assert dataset_metadata.PDAC_PCA_REPORT in pdac["processing_status_source"]
+    assert dataset_metadata.PDAC_PCA_OUTPUT in pdac["processing_status_source"]
     assert nsclc["metrics"]["cell_count"] == 120
     assert nsclc["metrics"]["cell_count"] != pdac["metrics"]["cell_count"]
     assert hnscc["metrics"]["cell_count"] == 90
@@ -102,17 +159,129 @@ def test_missing_metadata_is_reported_without_fabricated_metrics(local_dataset_m
     assert body["processing_stages"] == {}
 
 
-def test_endpoint_does_not_import_or_load_anndata_matrices(monkeypatch):
+def test_pdac_pca_completion_is_based_on_the_validated_separate_artifact(tmp_path):
+    root, active_checkpoint = _write_pdac_pca_fixture(tmp_path)
+
+    stages = dataset_metadata._processing_stages(
+        "PDAC", {"hvgs_preserved": 2000},
+        project_root=root, active_checkpoint=active_checkpoint,
+    )
+
+    assert stages["hvg_selection"] == "completed"
+    assert stages["pca"] == "completed"
+    assert stages["clustering"] == "pending"
+
+
+@pytest.mark.parametrize("missing", ["report", "input", "output"])
+def test_pdac_pca_remains_pending_when_any_required_artifact_is_missing(tmp_path, missing):
+    root, active_checkpoint = _write_pdac_pca_fixture(tmp_path)
+    paths = {
+        "report": root / dataset_metadata.PDAC_PCA_REPORT,
+        "input": root / active_checkpoint,
+        "output": root / dataset_metadata.PDAC_PCA_OUTPUT,
+    }
+    paths[missing].unlink()
+
+    stages = dataset_metadata._processing_stages(
+        "PDAC", {"hvgs_preserved": 2000},
+        project_root=root, active_checkpoint=active_checkpoint,
+    )
+    assert stages["pca"] == "pending"
+    assert stages["clustering"] == "pending"
+
+
+@pytest.mark.parametrize("artifact", ["input", "output"])
+def test_pdac_pca_remains_pending_when_artifact_hash_does_not_match_report(tmp_path, artifact):
+    root, active_checkpoint = _write_pdac_pca_fixture(tmp_path)
+    path = root / (active_checkpoint if artifact == "input" else dataset_metadata.PDAC_PCA_OUTPUT)
+    with path.open("ab") as handle:
+        handle.write(b"hash mismatch")
+
+    stages = dataset_metadata._processing_stages(
+        "PDAC", {"hvgs_preserved": 2000},
+        project_root=root, active_checkpoint=active_checkpoint,
+    )
+    assert stages["pca"] == "pending"
+
+
+@pytest.mark.parametrize("association_field,value", [
+    ("experiment", "HCC_200K_PCA"),
+    ("input_path", "/content/drive/MyDrive/hcc_200k.h5ad"),
+    ("output_path", "/content/drive/MyDrive/BSPAI/output/hcc_pca.h5ad"),
+])
+def test_pdac_pca_remains_pending_when_report_dataset_or_experiment_is_wrong(tmp_path, association_field, value):
+    root, active_checkpoint = _write_pdac_pca_fixture(tmp_path)
+    report_path = root / dataset_metadata.PDAC_PCA_REPORT
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report[association_field] = value
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+
+    stages = dataset_metadata._processing_stages(
+        "PDAC", {"hvgs_preserved": 2000},
+        project_root=root, active_checkpoint=active_checkpoint,
+    )
+    assert stages["pca"] == "pending"
+
+
+def test_pdac_pca_remains_pending_when_report_or_h5ad_dimensions_are_invalid(tmp_path):
+    root, active_checkpoint = _write_pdac_pca_fixture(tmp_path, embedding_shape=(199999, 50))
+
+    stages = dataset_metadata._processing_stages(
+        "PDAC", {"hvgs_preserved": 2000},
+        project_root=root, active_checkpoint=active_checkpoint,
+    )
+    assert stages["pca"] == "pending"
+
+    report_path = root / dataset_metadata.PDAC_PCA_REPORT
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["output_dimensions"] = [199999, 50]
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    stages = dataset_metadata._processing_stages(
+        "PDAC", {"hvgs_preserved": 2000},
+        project_root=root, active_checkpoint=active_checkpoint,
+    )
+    assert stages["pca"] == "pending"
+
+
+def test_pdac_pca_remains_pending_when_a_validation_check_failed(tmp_path):
+    root, active_checkpoint = _write_pdac_pca_fixture(tmp_path)
+    report_path = root / dataset_metadata.PDAC_PCA_REPORT
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["validation"]["pca_finite"] = False
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+
+    stages = dataset_metadata._processing_stages(
+        "PDAC", {"hvgs_preserved": 2000},
+        project_root=root, active_checkpoint=active_checkpoint,
+    )
+    assert stages["pca"] == "pending"
+
+
+def test_endpoint_inspects_h5ad_in_bounded_chunks_without_loading_anndata_or_scanpy(
+    monkeypatch, pdac_pca_endpoint_fixture,
+):
+    import h5py
+
     original_import = builtins.__import__
+    original_getitem = h5py.Dataset.__getitem__
 
     def guarded_import(name, *args, **kwargs):
-        if name.split(".", 1)[0] in {"anndata", "h5py", "scanpy"}:
-            raise AssertionError("dataset metadata endpoint must not load AnnData matrices")
+        if name.split(".", 1)[0] in {"anndata", "scanpy"}:
+            raise AssertionError("dataset metadata endpoint must not import AnnData or Scanpy")
         return original_import(name, *args, **kwargs)
 
+    def guarded_dataset_read(self, key):
+        if self.name == "/obsm/X_pca":
+            assert isinstance(key, tuple) and isinstance(key[0], slice)
+            assert key[0].stop - key[0].start <= 8192
+        return original_getitem(self, key)
+
     monkeypatch.setattr(builtins, "__import__", guarded_import)
+    monkeypatch.setattr(h5py.Dataset, "__getitem__", guarded_dataset_read)
+    dataset_metadata._validate_pdac_pca_artifacts_cached.cache_clear()
     body = get_dataset_metadata_route("PDAC")
     assert body["indication"] == "PDAC"
+    assert body["processing_stages"]["pca"] == "completed"
 
 
 def test_unknown_indication_is_rejected():

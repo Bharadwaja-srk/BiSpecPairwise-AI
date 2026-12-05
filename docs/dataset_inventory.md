@@ -1,16 +1,17 @@
-# Dataset Inventory — current status (raw archives verified 2026-11-30)
+# Dataset Inventory — processing status updated 2026-12-05
 
 Scope: exactly four tumor datasets. Raw archives were integrity-verified in place
 on 2026-11-30 (size + SHA-256 + full gzip CRC / TAR payload read); no raw file
-was copied, extracted, or modified. Processing status below is current as of
-2026-11-30. **PDAC PCA, clustering, and feature-store generation remain PENDING.**
+was copied, extracted, or modified. PDAC PCA execution evidence was verified
+on 2026-12-05. The separate PCA test output is verified; clustering and
+feature-store generation remain pending.
 
 ## 1. Verified identity table
 
 | Accession | Tumor / subtype | Species | Design (per GEO) | Local archive | Size | Format | Status |
 |---|---|---|---|---|---|---|---|
 | GSE131907 | NSCLC as lung adenocarcinoma (LUAD); Kim et al. 2020 Nat Commun PMID 32385277 | Homo sapiens | 208,506 cells; 58 samples; 44 pts; primary tumor, LN, brain-mets, pleural effusion + normal lung/LN | `GSE131907_Lung_Cancer_cell_annotation.txt.gz` (1.9 MB) + `..._normalized_log2TPM_matrix.rds.gz` (866 MB) | 0.81 GB | gzipped annotation TSV (verified: 208,506 rows; origins nLung/tLung/tL/B/nLN/mLN/PE/mBrain) + double-gzipped R RDS matrix (magic verified; needs R/pyreadr double-gunzip) | NOT processed (raw verified 2026-11-30); 63-gene coverage check pending |
-| GSE205013 | Pancreatic ductal adenocarcinoma (PDAC), primary + liver-metastatic, pre/post-chemo; Werba et al., PMID 36781852 | Homo sapiens | 27 samples (81 files = 27 x barcodes/features/matrix MTX triplets, P01–P27) | `GSE205013_RAW.tar` | 1.96 GB | TAR of 10x MTX (CellRanger-filtered despite "RAW" name, per GEO) | HVG checkpoint built for the 200k subset (2026-11-30; canonical `data/processed/experiments/pdac_200k.h5ad`); **PCA/clustering + feature store PENDING**; full 282,767 preserved in backup |
+| GSE205013 | Pancreatic ductal adenocarcinoma (PDAC), primary + liver-metastatic, pre/post-chemo; Werba et al., PMID 36781852 | Homo sapiens | 27 samples (81 files = 27 x barcodes/features/matrix MTX triplets, P01–P27) | `GSE205013_RAW.tar` | 1.96 GB | TAR of 10x MTX (CellRanger-filtered despite "RAW" name, per GEO) | Canonical 200k HVG input remains `data/processed/experiments/pdac_200k.h5ad`; verified 2026-12-01 PCA test output is `data/processed/experiments/pdac_200k_pca_test.h5ad`; **clustering and feature store pending**; full 282,767 preserved in backup |
 | GSE164690 | HNSCC, 6 HPV+ / 12 HPV- treatment-naive + matched PBL; Kurten/Ferris | Homo sapiens | 51 samples (153 files = 51 x triplets; HN01+ PBL/CD45p/CD45n fractions); 134,606 cells per GEO | `GSE164690_RAW.tar` | 0.70 GB | TAR of 10x MTX | PROCESSED, PASS (raw verified 2026-11-30) |
 | GSE156625 | HCC (hepatocellular carcinoma); Sharma et al. 2020 | Homo sapiens (+fetal/mouse in series — EXCLUDED) | 43 tumor + 14 adjacent (14 HCC pts) per secondary use; file is a scanpy object, not raw counts | `GSE156625_HCCscanpyobj.h5ad.gz` | 0.78 GB | gzipped HDF5 AnnData (inner magic verified) | NOT processed (raw verified 2026-11-30); 63-gene coverage check pending |
 
@@ -20,7 +21,8 @@ GEO sources: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE131907 (and G
 
 - `data/processed/hnscc_raw.h5ad` (1.45 GB): 151,680 cells x 33,545 genes, 51/51 samples kept.
 - `data/processed/hnscc.h5ad` (2.23 GB): 143,441 cells x 2,000 HVG, 27 clusters, full `bspai_*` markers — VALID, keep.
-- **Active PDAC checkpoint (canonical): `data/processed/experiments/pdac_200k.h5ad`** (2026-11-30): verified via h5py as `(200000, 2000)` CSR float32, 27 `obs["sample_id"]` categories, SHA256 `0754ff5c2b68fd344740494f31d1d1e4e10b35d5d498c5323e01027fcb137edf`. Markers present: `bspai_qc`, `bspai_filtered`, `bspai_normalized`, `bspai_hvg`; **no `bspai_pca` or `bspai_clustered`** — PCA and clustering have NOT run.
+- **Active PDAC checkpoint (canonical input): `data/processed/experiments/pdac_200k.h5ad`** (2026-11-30): verified via h5py as `(200000, 2000)` CSR float32, 27 `obs["sample_id"]` categories, SHA256 `0754ff5c2b68fd344740494f31d1d1e4e10b35d5d498c5323e01027fcb137edf`. Its contents remain unchanged, with markers `bspai_qc`, `bspai_filtered`, `bspai_normalized`, `bspai_hvg`.
+- **Separate verified PDAC PCA test output:** `data/processed/experiments/pdac_200k_pca_test.h5ad`; paired report `data/processed/experiments/pdac_200k_pca_report.json`. The report's input hash matches the canonical input; output hash matches the test artifact; `obsm/X_pca` is `(200000, 50)` and all seven recorded PCA validations pass. The output is not promoted over the canonical checkpoint and contains no verified clustering result; clustering remains pending.
 - `data/processed/pancreatic_f32.stage_hvg.h5ad` is retained as a byte-identical compatibility copy of the active 200k checkpoint (same SHA256), not a second dataset.
 - Full 282,767 x 2,000 PDAC source checkpoint preserved at `data/processed/backups/pancreatic_f32.stage_hvg.full_282767_pre_pdac200k.h5ad` (SHA256 `a6086fea168d64d936f4d3208ab180c1203c295dd66937d09199ed011d25ac8b`).
 - Raw-to-200k provenance and per-sample counts: `data/processed/experiments/pdac_200k_report.json`. Its recorded `source_checkpoint` path predates promotion; the recorded source SHA256 matches the full backup above.
