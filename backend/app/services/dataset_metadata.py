@@ -268,7 +268,7 @@ def _dataset_file_status(path: Path) -> str:
     return "present"
 
 
-def _pdac_preprocessing_readiness() -> dict[str, Any]:
+def _pdac_preprocessing_readiness(metadata: dict[str, Any]) -> dict[str, Any]:
     readiness = copy.deepcopy(PDAC_READINESS)
     readiness["source_matrix"]["archive_available"] = (
         PROJECT_ROOT / readiness["source_matrix"]["archive"]
@@ -276,6 +276,29 @@ def _pdac_preprocessing_readiness() -> dict[str, Any]:
     readiness["source_matrix"]["active_hvg_checkpoint"] = "data/processed/experiments/pdac_200k.h5ad"
     checkpoint = PROJECT_ROOT / readiness["source_matrix"]["active_hvg_checkpoint"]
     readiness["source_matrix"]["active_hvg_checkpoint_available"] = _dataset_file_status(checkpoint) == "present"
+    classification = metadata.get("geo_sample_classification", {})
+    samples = classification.get("samples") if isinstance(classification, dict) else None
+    checkpoint_samples = metadata.get("sample_counts")
+    if (
+        isinstance(samples, dict)
+        and isinstance(checkpoint_samples, dict)
+        and samples.keys() == checkpoint_samples.keys()
+        and len(samples) == readiness["sample_metadata"]["sample_ids_present"]
+        and all(
+            isinstance(record, dict)
+            and record.get("tissue") in ("Primary PDAC", "PDAC liver met")
+            and record.get("treatment") in ("Untreated", "Treated")
+            for record in samples.values()
+        )
+    ):
+        readiness["sample_metadata"].update(
+            status="completed",
+            sample_ids_classified_locally=len(samples),
+            reason="All checkpoint sample IDs match GEO GSE205013 tissue and treatment records. The current checkpoint still includes all samples.",
+        )
+        readiness["next_dependencies"][0] = (
+            "Validate patient identifiers and apply the sample selection policy during full-gene preprocessing."
+        )
     return readiness
 
 
@@ -319,7 +342,7 @@ def get_dataset_metadata(indication: str) -> dict[str, Any]:
             "missing_features": feature_store["missing_features"],
             "error": feature_store.get("error"),
         },
-        **({"preprocessing_readiness": _pdac_preprocessing_readiness()} if normalized == "PDAC" else {}),
+        **({"preprocessing_readiness": _pdac_preprocessing_readiness(metadata or {})} if normalized == "PDAC" else {}),
     }
 
 

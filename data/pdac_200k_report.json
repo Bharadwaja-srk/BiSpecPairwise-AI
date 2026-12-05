@@ -239,6 +239,119 @@
     "checkpoint_sha256": "0754ff5c2b68fd344740494f31d1d1e4e10b35d5d498c5323e01027fcb137edf",
     "note": "True markers were read from the checkpoint's HDF5 uns group and inherited from the source checkpoint. PCA and clustering outputs were absent. These statuses describe the checkpoint and do not imply those stages were rerun during downsampling."
   },
+  "geo_sample_classification": {
+    "source": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE205013",
+    "samples": {
+      "GSM6204109_P01": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204110_P02": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204111_P03": {
+        "tissue": "Primary PDAC",
+        "treatment": "Treated"
+      },
+      "GSM6204112_P04": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204113_P05": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204114_P06": {
+        "tissue": "Primary PDAC",
+        "treatment": "Treated"
+      },
+      "GSM6204115_P07": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204116_P08": {
+        "tissue": "Primary PDAC",
+        "treatment": "Treated"
+      },
+      "GSM6204117_P09": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204118_P10": {
+        "tissue": "Primary PDAC",
+        "treatment": "Treated"
+      },
+      "GSM6204119_P11": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204120_P12": {
+        "tissue": "Primary PDAC",
+        "treatment": "Treated"
+      },
+      "GSM6204121_P13": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204122_P14": {
+        "tissue": "Primary PDAC",
+        "treatment": "Treated"
+      },
+      "GSM6204123_P15": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204124_P16": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204125_P17": {
+        "tissue": "PDAC liver met",
+        "treatment": "Treated"
+      },
+      "GSM6204126_P18": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204127_P19": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204128_P20": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204129_P21": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204130_P22": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204131_P23": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204132_P24": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204133_P25": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      },
+      "GSM6204134_P26": {
+        "tissue": "Primary PDAC",
+        "treatment": "Untreated"
+      },
+      "GSM6204135_P27": {
+        "tissue": "PDAC liver met",
+        "treatment": "Untreated"
+      }
+    }
+  },
   "warnings": [
     "var-level aggregate statistics (n_cells, mean_counts, etc.) are inherited unchanged from the source checkpoint; they were NOT recomputed for this 200k subset.",
     "obs['sample'] remains the original 3 processing batches; use obs['sample_id'] for the 27 biological samples.",
