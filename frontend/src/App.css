@@ -74,7 +74,21 @@ button { font: inherit; cursor: pointer; }
 
 .sidebar-bottom { margin-top: auto; }
 .help-card:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.help-card { text-decoration: none; display: flex; align-items: center; gap: 9px; padding: 12px 8px; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 14px; color: #a9bac8; }
+.help-card { display: flex; align-items: center; gap: 9px; width: 100%; padding: 12px 8px; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 14px; background: transparent; color: #a9bac8; text-align: left; }
+.help-card:hover, .profile:hover, .sidebar-bottom [aria-current="page"] { background: var(--panel-hover); }
+.research-paper .secondary-button { display: inline-flex; text-decoration: none; }
+.research-paper iframe { display: block; width: 100%; height: 72vh; margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; }
+.research-team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.research-team-card { position: relative; overflow: hidden; padding: 20px; }
+.research-team-card::after { position: absolute; inset: auto -28px -54px auto; width: 120px; height: 120px; border: 1px solid rgba(103, 205, 191, .12); border-radius: 50%; content: ''; pointer-events: none; }
+.research-team-card-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.research-team-number { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.research-team-avatar { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(103, 205, 191, .24); border-radius: 13px; background: rgba(103, 205, 191, .1); color: #78d6c8; font-size: 13px; font-weight: 700; }
+.research-team-card h2 { margin: 20px 0 18px; color: var(--text); font-size: 18px; font-weight: 650; letter-spacing: -.3px; }
+.research-team-roll { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 13px; border-top: 1px solid var(--border); }
+.research-team-roll span { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.research-team-roll strong { padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; background: rgba(255, 255, 255, .025); color: #b7c8d4; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+
 .help-icon { color: var(--teal); }
 .help-card div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .help-card strong { font-size: 11px; color: #e5edf3; }
