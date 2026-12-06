@@ -1,0 +1,173 @@
+{
+  "schema_version": "bspai_clustering_v1",
+  "generator": "four_dataset_clustering_v1",
+  "created_utc": "2026-12-06T12:13:55.415772+00:00",
+  "indication": "NSCLC",
+  "dataset_accession": "GSE131907",
+  "input_artifact": "data/processed/nsclc.h5ad",
+  "input_sha256": "99fae24111be4ffa2d6ec6afad80b605186aa9523f703b212dcd276c08aafea0",
+  "input_size_bytes": 3482003494,
+  "input_shape": [
+    208505,
+    2000
+  ],
+  "canonical_checkpoint": "data/processed/nsclc.h5ad",
+  "canonical_checkpoint_sha256": "99fae24111be4ffa2d6ec6afad80b605186aa9523f703b212dcd276c08aafea0",
+  "representation": {
+    "key": "X_pca",
+    "n_components": 50,
+    "dtype": "float32",
+    "variance_ratio_sum": 0.39397237573271005,
+    "note": "Stored obsm['X_pca'] (50 components) from the canonical 208,505-cell NSCLC checkpoint."
+  },
+  "population_note": "All 208,505 cells across the source sample origins (nLung, tLung, tL/B, nLN, mLN, PE, mBrain) are included; no origin or cell-type selection was applied.",
+  "reuse": true,
+  "existing_cluster_column": "leiden",
+  "existing_parameters": {
+    "neighbors": {
+      "method": "umap",
+      "metric": "euclidean",
+      "n_neighbors": 15,
+      "random_state": 0
+    },
+    "leiden": {
+      "n_iterations": -1,
+      "random_state": 0,
+      "resolution": 0.5
+    },
+    "clustered_marker": true
+  },
+  "graph": {
+    "method": "stored Scanpy neighbors graph",
+    "n_neighbors": 15,
+    "metric": "euclidean",
+    "random_state": 0,
+    "connectivities_key": "connectivities",
+    "n_edges": 4837910
+  },
+  "algorithm": {
+    "name": "leiden",
+    "implementation": "stored Scanpy Leiden assignments; validated with Scanpy tl.leiden",
+    "flavor": "leidenalg (stored assignments); igraph backend used for stability re-run",
+    "resolution": 0.5,
+    "random_state": 0,
+    "n_iterations": -1,
+    "directed": true,
+    "use_weights": true,
+    "cluster_key": "leiden"
+  },
+  "parameters": {
+    "n_neighbors": 15,
+    "resolution": 0.5,
+    "random_state": 0,
+    "n_iterations": -1,
+    "directed": true,
+    "use_weights": true,
+    "representation": "X_pca"
+  },
+  "software": {
+    "python": "3.14.4",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "pandas": "3.1.2",
+    "anndata": "0.13.4",
+    "scanpy": "1.11.5",
+    "leidenalg": "0.12.0",
+    "igraph": "1.0.0"
+  },
+  "observation_alignment": {
+    "input_n_obs": 208505,
+    "output_n_obs": 208505,
+    "unique_input_obs_names": true,
+    "obs_names_sha256": "d0d13e754b6ee1f7768b81d61d56f4e396259431a5189cba5c06438514cdba80",
+    "missing_labels": 0,
+    "label_set_count": 29,
+    "all_cells_labeled": true,
+    "sample_id_count": 58
+  },
+  "clusters": {
+    "count": 29,
+    "sizes": {
+      "0": 38577,
+      "1": 23162,
+      "10": 5393,
+      "11": 5193,
+      "12": 4623,
+      "13": 4133,
+      "14": 3826,
+      "15": 3652,
+      "16": 3614,
+      "17": 2832,
+      "18": 2718,
+      "19": 2433,
+      "2": 19126,
+      "20": 2265,
+      "21": 2206,
+      "22": 1962,
+      "23": 1686,
+      "24": 1368,
+      "25": 1290,
+      "26": 960,
+      "27": 890,
+      "28": 723,
+      "3": 17048,
+      "4": 14755,
+      "5": 13733,
+      "6": 10216,
+      "7": 7142,
+      "8": 6577,
+      "9": 6402
+    },
+    "size_summary": {
+      "min": 723,
+      "median": 3826.0,
+      "max": 38577,
+      "clusters_lt_10_cells": 0,
+      "singleton_clusters": 0
+    }
+  },
+  "validation": {
+    "status": "validated_computational",
+    "checks": {
+      "input_hash_valid": true,
+      "graph_present": true,
+      "output_hash_valid": true
+    },
+    "metrics": {
+      "determinism_ari": 1.0,
+      "seed_stability_ari": 0.6793616889552432,
+      "alternate_backend_stability_ari": 0.736337652435573,
+      "existing_label_subsample_stability_ari": 0.1923057688430163,
+      "silhouette_score": 0.21972200274467468,
+      "modularity": 0.8876052244218764,
+      "neighbor_label_agreement": 0.9694348684328563,
+      "cluster_sample_ami": 0.32681585596995233,
+      "n_clusters": 29,
+      "n_cells": 208505
+    },
+    "thresholds": {
+      "min_determinism_ari": 0.99,
+      "min_stability_ari": 0.6,
+      "silhouette_sample_size": 5000,
+      "subsample_validation_size": 20000
+    },
+    "failures": [],
+    "note": "Computational validation only: structural alignment, determinism, stability, silhouette, modularity, and graph agreement. It is not biological validation."
+  },
+  "biological_interpretation": {
+    "status": "not_independently_validated",
+    "cell_type_labels_provided": false,
+    "note": "Cluster IDs are arbitrary computational assignments. No independent marker, histology, or cell-type validation was performed."
+  },
+  "output_artifact": "data/processed/experiments/clustering_v1/nsclc_clusters_v1.csv.gz",
+  "output_sha256": "106fe83a6b57d63336f1639a143330f842ed474bc6c0b0efeaa19e5332f29b0f",
+  "assignment_sha256": "cef2a74ee08436cdb966fb5bf8baeda278e1dff8dca0b8dedb6411b774f245f0",
+  "output_size_bytes": 1286755,
+  "limitations": [
+    "Each indication was clustered independently; no datasets or expression values were merged or compared.",
+    "Clusters are exploratory computational groupings, not validated biological cell types, target activity, efficacy, safety, or clinical labels.",
+    "No supervised target-pair ranking model or synthetic clinical label was used.",
+    "Author-provided Cell_type columns exist in the source artifact but were not used to build or name these clusters.",
+    "Clusters may reflect sample, origin, dissociation, or other technical structure; biological cell types are not assigned."
+  ]
+}
