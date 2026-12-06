@@ -49,3 +49,15 @@ No persisted pairwise comparison records were found; formal statuses are accepte
 ## Independence and limitations
 
 No duplicate label IDs. Six target-pair groups repeat within an indication (three NSCLC, one HCC, two HNSCC). Shared source URLs include cross-indication candidates. Patient-group IDs are absent, and study IDs are incomplete. No split was made. No independent evaluation cohort is represented. Registry status is a dated snapshot; partial and missing source dates remain provenance failures. Secondary-only or pipeline-only sources are called out per row.
+
+## Primary-source check of the closest HCC comparison
+
+Both publications measured objective response rate using RECIST v1.1 in first-line advanced HCC with lenvatinib. The endpoint definition matches at this level. The estimates apply to the entire regimen in each enrolled cohort.
+
+| Study and regimen | Cohort enrolled | Reported response rate (95% confidence interval) |
+|---|---:|---:|
+| [NCT04542837, KN046 plus lenvatinib](https://pubmed.ncbi.nlm.nih.gov/39920148/) | 55 | 45.5% (31.97–59.45) |
+| [NCT04444167, cadonilimab plus lenvatinib, cohort A](https://pubmed.ncbi.nlm.nih.gov/37942328/) | 31 | 35.5% (19.2–54.6) |
+| [NCT04444167, cadonilimab plus lenvatinib, cohort B](https://pubmed.ncbi.nlm.nih.gov/37942328/) | 28 | 35.7% (18.6–55.9) |
+
+These two studies did not randomize patients between the two bispecific regimens. Cohorts A and B share a study and target pair. Differences in observed response rates cannot establish a target-pair preference. The three rows support descriptive reporting only. A clinical ranking dataset would need defensible comparative estimates for distinct pairs and independent comparisons reserved for evaluation.
