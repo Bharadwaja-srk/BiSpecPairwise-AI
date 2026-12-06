@@ -27,7 +27,18 @@ def local_dataset_metadata(monkeypatch, tmp_path):
         "PDAC": {"selected_cell_count": 200, "hvgs_preserved": 20, "n_samples_selected": 3},
         "NSCLC": {"output": {"n_obs": 120}},
         "HNSCC": {"output": {"n_obs": 90}},
-        "HCC": {"counts": {"retained_cells_for_pca": 75, "pca_components": 5}},
+        "HCC": {
+            "counts": {"retained_cells_for_pca": 75, "pca_components": 5},
+            "markers": {
+                "bspai_qc": True, "bspai_filtered": True, "bspai_normalized": True,
+                "bspai_hvg": True, "bspai_pca": True,
+            },
+            "output": {"obs_columns": ["patientno"], "uns_keys": ["pca"], "obsp_keys": []},
+            "validation": {
+                "no_clustering_or_neighbors": True,
+                "author_pca_umap_louvain_not_reused": True,
+            },
+        },
     }
     for indication, metadata in metadata_by_indication.items():
         config = dataset_metadata.DATASETS[indication]
@@ -37,6 +48,33 @@ def local_dataset_metadata(monkeypatch, tmp_path):
         metadata_path.parent.mkdir(parents=True, exist_ok=True)
         dataset_path.touch()
         metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+    hcc_source = tmp_path / "data/processed/hcc.h5ad"
+    hcc_source.parent.mkdir(parents=True, exist_ok=True)
+    hcc_source.write_bytes(b"test-only artifact presence")
+    (tmp_path / "data/processed/qc_hcc.json").write_text(json.dumps({
+        "accession": "GSE156625",
+        "generator": "hcc-prep/1.0",
+        "source": "data/raw/GSE156625_HCCscanpyobj.h5ad.gz (untouched)",
+        "output": {"file": "data/processed/hcc.h5ad"},
+        "validity": {"author_louvain_clusters": 29},
+        "pipeline_disposition": {"normalize_HVG_PCA_cluster": "skipped; author artifacts retained"},
+    }), encoding="utf-8")
+    hcc_v2 = tmp_path / "data/processed/hcc_v2"
+    hcc_v2.mkdir(parents=True, exist_ok=True)
+    (hcc_v2 / "artifact_manifest.json").write_text(json.dumps({
+        "generator": "hcc_v2_pipeline/1.0",
+        "inputs": {
+            "data\\processed\\hcc_logcounts.h5ad": {"sha256": "a" * 64},
+            "data\\precomputed_features_hcc.json": {"sha256": "b" * 64},
+        },
+        "counts": {"cells": 73589, "patient_groups": 14, "specimens": 58, "pairs": 9},
+        "readiness": {
+            "feature": "REVIEW_REQUIRED",
+            "training": "BLOCKED",
+            "training_reason": "the two eligible HCC target-pair groups both have stage_rank 2; there are zero unequal-rank comparisons",
+        },
+        "note": "Feature candidates only; no clinical labels, pairwise training table, or model was generated.",
+    }), encoding="utf-8")
     return tmp_path
 
 
@@ -139,6 +177,177 @@ def test_pdac_dataset_and_feature_readiness_are_reported_independently(local_dat
     assert readiness["cell_annotations"]["status"] == "review_required"
     assert readiness["normal_reference"]["safety_score_status"] == "unavailable"
     assert readiness["feature_store"]["code"] == "feature_store_unavailable"
+
+
+def test_hcc_clustering_marker_alone_does_not_complete_the_canonical_stage():
+    metadata = {
+        "markers": {"bspai_clustered": True},
+        "output": {
+            "obs_columns": ["patientno"],
+            "uns_keys": ["pca"],
+            "obsp_keys": [],
+        },
+        "validation": {"no_clustering_or_neighbors": True},
+    }
+
+    assert dataset_metadata._processing_stages("HCC", metadata)["clustering"] == "unverified"
+
+
+def test_hcc_clustering_requires_validated_graph_assignments_and_provenance():
+    metadata = {
+        "markers": {"bspai_clustered": True},
+        "output": {
+            "obs_columns": ["louvain"],
+            "uns_keys": ["neighbors", "louvain"],
+            "obsp_keys": ["connectivities", "distances"],
+        },
+        "clustering": {
+            "status": "success",
+            "algorithm": "louvain",
+            "cluster_column": "louvain",
+            "parameters": {"n_neighbors": 15, "resolution": 1.0},
+            "input_sha256": "a" * 64,
+            "output_sha256": "b" * 64,
+            "validation": {
+                "neighbor_graph_valid": True,
+                "cluster_assignments_valid": True,
+                "readback_success": True,
+            },
+        },
+        "validation": {
+            "clustering_artifact_hash_valid": True,
+            "clustering_input_hash_valid": True,
+        },
+    }
+
+    assert dataset_metadata._processing_stages("HCC", metadata)["clustering"] == "completed"
+    metadata["clustering"]["output_sha256"] = "invalid"
+    assert dataset_metadata._processing_stages("HCC", metadata)["clustering"] == "unverified"
+
+
+def test_hcc_legacy_source_cluster_record_is_exposed_separately_from_canonical(tmp_path):
+    source_artifact = tmp_path / "data/processed/hcc.h5ad"
+    source_artifact.parent.mkdir(parents=True)
+    source_artifact.write_bytes(b"test-only artifact presence")
+    qc_path = tmp_path / "data/processed/qc_hcc.json"
+    qc_path.write_text(json.dumps({
+        "accession": "GSE156625",
+        "generator": "hcc-prep/1.0",
+        "source": "data/raw/GSE156625_HCCscanpyobj.h5ad.gz (untouched)",
+        "output": {"file": "data/processed/hcc.h5ad"},
+        "validity": {"author_louvain_clusters": 29},
+        "pipeline_disposition": {"normalize_HVG_PCA_cluster": "skipped; author artifacts retained"},
+    }), encoding="utf-8")
+
+    evidence = dataset_metadata._hcc_source_clustering_evidence(tmp_path)
+
+    assert evidence["status"] == "source_recorded"
+    assert evidence["algorithm"] == "author-provided Louvain"
+    assert evidence["cluster_count"] == 29
+    assert evidence["reused_in_canonical_artifact"] is False
+
+
+def test_hcc_metadata_endpoint_explains_canonical_and_source_clustering_separately(local_dataset_metadata):
+    body = get_dataset_metadata_route("HCC")
+
+    assert body["processing_stages"]["clustering"] == "unverified"
+    assert "no clustering or neighbors" in body["processing_stage_details"]["clustering"]
+    assert "29 author-provided Louvain clusters" in body["processing_stage_details"]["clustering"]
+    assert body["clustering_source_evidence"]["status"] == "source_recorded"
+    assert body["clustering_source_evidence"]["reused_in_canonical_artifact"] is False
+    assert body["feature_store"]["technical_completeness_status"] == "complete"
+    assert body["feature_store"]["complete_rows"] == 9
+    assert body["feature_store"]["scientific_validation_status"] == "review_required"
+    assert body["feature_store"]["population_annotation_status"] == "source_mapped"
+    assert body["feature_store"]["review_reasons"]
+    assert body["pairwise_evaluation"]["status"] == "unverified"
+    assert body["pairwise_evaluation"]["evaluation_available"] is False
+    assert body["pairwise_evaluation"]["feature_pair_row_count"] == 9
+    assert "zero unequal-rank comparisons" in body["pairwise_evaluation"]["reason"]
+    assert "no clinical labels, pairwise training table, or model" in body["pairwise_evaluation"]["reason"]
+
+
+def test_hcc_metadata_endpoint_exposes_validated_clustering_without_upgrading_canonical_detail(
+    monkeypatch, local_dataset_metadata,
+):
+    summary = {
+        "report_present": True,
+        "status": "validated_computational",
+        "cluster_count": 21,
+        "cell_count": 73589,
+        "reused_existing_labels": False,
+        "metrics": {
+            "determinism_ari": 1.0,
+            "seed_stability_ari": 0.741,
+            "modularity": 0.869,
+            "silhouette_score": -0.001,
+        },
+        "validation_failures": [],
+    }
+    monkeypatch.setattr(
+        dataset_metadata,
+        "get_clustering_summary",
+        lambda indication, project_root=None: summary,
+    )
+
+    body = get_dataset_metadata_route("HCC")
+
+    assert body["clustering"]["status"] == "validated_computational"
+    assert body["processing_stages"]["clustering"] == "validated_computational"
+    detail = body["processing_stage_details"]["clustering"]
+    assert "no clustering or neighbors" in detail
+    assert "29 author-provided Louvain clusters" in detail
+    assert "Separate reproducible clustering artifact" in detail
+    assert "biological interpretation not independently validated" in detail
+
+
+def test_computed_unvalidated_clustering_is_not_shown_as_complete(monkeypatch, local_dataset_metadata):
+    summary = {
+        "report_present": True,
+        "status": "computed_unvalidated",
+        "cluster_count": 4,
+        "cell_count": 100,
+        "reused_existing_labels": False,
+        "metrics": {"determinism_ari": 0.5, "seed_stability_ari": 0.2},
+        "validation_failures": ["Same-seed determinism ARI is below 0.99."],
+    }
+    monkeypatch.setattr(
+        dataset_metadata,
+        "get_clustering_summary",
+        lambda indication, project_root=None: summary,
+    )
+
+    body = get_dataset_metadata_route("NSCLC")
+
+    assert body["processing_stages"]["clustering"] == "computed_unvalidated"
+    assert "Computed but not validated" in body["processing_stage_details"]["clustering"]
+
+
+def test_hcc_pairwise_evaluation_evidence_requires_matching_dataset_and_training_block(tmp_path):
+    manifest = tmp_path / "data/processed/hcc_v2/artifact_manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(json.dumps({
+        "generator": "pdac_v2_pipeline/1.0",
+        "inputs": {
+            "data\\processed\\hcc_logcounts.h5ad": {"sha256": "a" * 64},
+            "data\\precomputed_features_hcc.json": {"sha256": "b" * 64},
+        },
+        "counts": {"cells": 73589, "patient_groups": 14, "specimens": 58, "pairs": 9},
+        "readiness": {
+            "feature": "REVIEW_REQUIRED",
+            "training": "BLOCKED",
+            "training_reason": "the two eligible HCC target-pair groups both have stage_rank 2; there are zero unequal-rank comparisons",
+        },
+        "note": "Feature candidates only; no clinical labels, pairwise training table, or model was generated.",
+    }), encoding="utf-8")
+
+    evidence = dataset_metadata._hcc_pairwise_evaluation_evidence(tmp_path)
+
+    assert evidence["status"] == "unverified"
+    assert evidence["evaluation_available"] is False
+    assert evidence["artifact"] is None
+    assert evidence["feature_pair_row_count"] is None
+    assert evidence["reason"] == "No validated HCC-specific pairwise evaluation record is available."
 
 
 def test_incomplete_feature_store_is_not_reported_as_complete(local_dataset_metadata):
@@ -414,6 +623,94 @@ def test_hcc_patient_group_count_uses_patientno_not_library_ids(monkeypatch, tmp
     ]
 
 
+def test_pdac_sample_endpoint_uses_sample_id_and_reports_processing_batches(monkeypatch, tmp_path):
+    config = dataset_metadata.SAMPLE_METADATA_CONFIG["PDAC"]
+    path = tmp_path / config["dataset_file"]
+    path.parent.mkdir(parents=True)
+    path.touch()
+    monkeypatch.setattr(dataset_metadata, "PROJECT_ROOT", tmp_path)
+    _install_fake_anndata(monkeypatch, _Obs({
+        "sample_id": ["GSM1", "GSM1", "GSM2"],
+        "sample": ["batch-a", "batch-a", "batch-b"],
+    }))
+
+    result = get_dataset_samples_route("PDAC")
+
+    assert result["source_artifact"] == "data/processed/experiments/pdac_200k.h5ad"
+    assert result["record_label"] == "sample"
+    assert result["record_count"] == 2
+    assert result["metadata_value_count"] == 2
+    assert result["records"] == [
+        {"identifier": "GSM1", "metadata": "batch-a"},
+        {"identifier": "GSM2", "metadata": "batch-b"},
+    ]
+    assert result["unique_patient_count"] is None
+    assert "not patient, tissue, or treatment" in result["record_note"]
+
+
+def test_hnscc_sample_endpoint_returns_libraries_without_inventing_tissue_metadata(monkeypatch, tmp_path):
+    config = dataset_metadata.SAMPLE_METADATA_CONFIG["HNSCC"]
+    path = tmp_path / config["dataset_file"]
+    path.parent.mkdir(parents=True)
+    path.touch()
+    monkeypatch.setattr(dataset_metadata, "PROJECT_ROOT", tmp_path)
+    _install_fake_anndata(monkeypatch, _Obs({
+        "sample": ["GSM1", "GSM1", "GSM2"],
+    }))
+
+    result = get_dataset_samples_route("HNSCC")
+
+    assert result["source_artifact"] == "data/processed/hnscc.h5ad"
+    assert result["record_label"] == "library"
+    assert result["record_count"] == 2
+    assert result["metadata_available"] is False
+    assert result["metadata_value_count"] is None
+    assert result["missing_metadata_count"] == 0
+    assert result["unique_patient_count"] is None
+    assert result["status"] == "complete"
+    assert all(record["metadata"] is None for record in result["records"])
+    assert "not tumor/normal labels" in result["record_note"]
+
+
+@pytest.mark.external_artifact
+def test_hcc_sample_endpoint_counts_canonical_specimens_from_obs():
+    result = get_dataset_samples_route("HCC")
+
+    assert result["source_artifact"] == (
+        "data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad"
+    )
+    assert result["record_label"] == "specimen"
+    assert result["identifier_label"] == "Specimen ID"
+    assert result["metadata_label"] == "Patient/group label"
+    assert result["record_count"] == 58
+    assert result["unique_patient_count"] == 15
+    assert result["missing_identifier_rows"] == 0
+    assert result["missing_metadata_count"] == 0
+    assert result["status"] == "complete"
+    assert any(record["identifier"] == "HN1" for record in result["records"])
+
+
+@pytest.mark.external_artifact
+@pytest.mark.parametrize(("indication", "expected_count", "expected_metadata_count"), [
+    ("PDAC", 27, 3),
+    ("HNSCC", 51, None),
+])
+def test_pdac_hnscc_sample_endpoints_count_actual_artifact_groups(
+    indication, expected_count, expected_metadata_count,
+):
+    result = get_dataset_samples_route(indication)
+
+    assert result["record_count"] == expected_count
+    assert result["metadata_value_count"] == expected_metadata_count
+    assert result["missing_identifier_rows"] == 0
+    assert result["unique_patient_count"] is None
+    assert result["status"] == "complete"
+    assert result["source_artifact"] == dataset_metadata.SAMPLE_METADATA_CONFIG[indication]["dataset_file"]
+    if indication == "HNSCC":
+        assert result["metadata_available"] is False
+        assert all(record["metadata"] is None for record in result["records"])
+
+
 def test_sample_metadata_reports_missing_identifiers_and_metadata(monkeypatch, tmp_path):
     config = dataset_metadata.SAMPLE_METADATA_CONFIG["NSCLC"]
     path = tmp_path / config["dataset_file"]
@@ -451,12 +748,6 @@ def test_sample_metadata_fails_safely_for_invalid_source(monkeypatch, tmp_path, 
     with pytest.raises(HTTPException) as error:
         get_dataset_samples_route("NSCLC")
     assert error.value.status_code in (409, 503)
-
-
-def test_pdac_sample_metadata_remains_unavailable():
-    with pytest.raises(HTTPException) as error:
-        get_dataset_samples_route("PDAC")
-    assert error.value.status_code == 404
 
 
 def test_lfs_pointer_preserves_recorded_counts_without_claiming_checkpoint_is_available(local_dataset_metadata):

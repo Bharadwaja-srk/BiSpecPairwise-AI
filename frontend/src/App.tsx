@@ -14,11 +14,14 @@ import { ExpressionAnalysis } from './pages/ExpressionAnalysis.tsx'
 import { RAGAssistant } from './pages/RAGAssistant.tsx'
 import { ResearchReports } from './pages/ResearchReports.tsx'
 import { ModelAvailabilityNotice } from './components/ModelAvailabilityNotice.tsx'
+import { DatasetSampleMetric } from './components/DatasetSampleMetric.tsx'
+import { overviewPipeline, PROCESSING_LABELS, statusLabel } from './services/datasetReadiness.ts'
 import {
   ApiError,
   getFeatureStores,
   getDatasetMetadata,
   getDatasetSampleMetadata,
+  filterDatasetSampleRecords,
   selectDatasetMetadata,
   INDICATIONS,
   type DatasetMetadata,
@@ -35,11 +38,11 @@ const navigation = [
     { name: 'Preprocessing', icon: Workflow },
     { name: 'Feature Engineering', icon: Dna },
     { name: 'Expression Analysis', icon: Activity },
+    { name: 'Target Pair Explorer', icon: Target },
   ]},
   { title: 'MACHINE LEARNING', items: [
     { name: 'Pairwise Learning', icon: Network },
     { name: 'Model Evaluation', icon: ChartNoAxesCombined },
-    { name: 'Target Analysis', icon: Target },
   ]},
   { title: 'INTELLIGENCE', items: [
     { name: 'GPT + RAG Assistant', icon: BrainCircuit },
@@ -47,51 +50,22 @@ const navigation = [
   ]},
 ]
 
-const PROCESSING_LABELS: Record<string, string> = {
-  quality_control: 'Quality control',
-  filtering: 'Data filtering',
-  normalization: 'Normalization',
-  hvg_selection: 'HVG selection',
-  pca: 'PCA',
-  clustering: 'Clustering',
-}
-
 function datasetCheckpointMessage(dataset: DatasetMetadata | null) {
   if (dataset?.dataset_file_status === 'lfs_pointer') return 'The checkpoint is tracked in Git LFS and needs to be downloaded.'
   if (dataset?.dataset_file_status === 'unreadable') return 'The backend could not read the checkpoint.'
   return 'The processed checkpoint is missing from this installation.'
 }
 
-function statusLabel(status: string): string {
-  return ({ completed: 'Completed', complete: 'Complete', pending: 'Pending', incomplete: 'Incomplete', unavailable: 'Unavailable', unverified: 'Unverified', review_required: 'Review required', available: 'Available' } as Record<string, string>)[status] ?? 'Unverified'
-}
-
 function statusClass(status: string): string {
-  return status === 'completed' || status === 'complete' || status === 'available' ? 'complete' : status === 'pending' ? 'pending' : 'unverified'
+  if (status === 'completed' || status === 'complete' || status === 'available' || status === 'validated_computational') return 'complete'
+  if (status === 'pending' || status === 'unavailable') return 'pending'
+  if (status === 'computed_unvalidated' || status === 'not_independently_validated') return 'progress'
+  return 'unverified'
 }
 
-function overviewPipeline(indication: Indication, metadata: DatasetMetadata | null) {
-  const current = selectDatasetMetadata(indication, metadata)
-  const processing = current?.processing_stages ?? {}
-  const entries = Object.entries(PROCESSING_LABELS).map(([key, name]) => ({
-    name,
-    detail: current ? `${current.name} · ${statusLabel(processing[key] ?? 'unverified')}` : 'Dataset metadata unavailable.',
-    status: processing[key] ?? 'unverified',
-  }))
-  const storeStatus = current?.feature_store.status ?? 'unavailable'
-  const pdac = current?.preprocessing_readiness
-  return [
-    { name: `${indication} dataset checkpoint`, detail: current ? `${current.dataset_id} · ${current.dataset_file}` : 'Dataset metadata unavailable.', status: current?.dataset_available ? 'completed' : 'unavailable' },
-    ...entries,
-    ...(pdac ? [
-      { name: 'PDAC target-preserving input', detail: `${pdac.target_genes.source_feature_symbol_coverage}/${pdac.target_genes.required_target_count} symbols in source metadata; ${pdac.target_genes.current_2000_hvg_checkpoint_retained}/${pdac.target_genes.required_target_count} retained in current HVGs`, status: 'incomplete' },
-      { name: 'PDAC sample classification', detail: `${pdac.sample_metadata.sample_ids_classified_locally}/${pdac.sample_metadata.sample_ids_present} samples mapped to tissue origin and treatment`, status: pdac.sample_metadata.status },
-      { name: 'PDAC cell annotation', detail: pdac.cell_annotations.reason, status: pdac.cell_annotations.status },
-      { name: 'Normal-pancreas reference', detail: pdac.normal_reference.reason, status: pdac.normal_reference.status },
-    ] : []),
-    { name: 'Indication-specific feature store', detail: current ? `${current.feature_store.complete_rows}/${current.feature_store.row_count} complete rows${current.feature_store.missing_features.length ? ` · missing ${current.feature_store.missing_features.join(', ')}` : ''}` : 'Dataset metadata unavailable.', status: storeStatus },
-    { name: 'Pairwise model evaluation', detail: 'Status not verified for this indication.', status: 'unverified' },
-  ]
+function clusteringMetric(metrics: Record<string, number | null> | undefined, key: string): string {
+  const value = metrics?.[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(3) : 'Unavailable'
 }
 
 function Preprocessing({ indication, metadata }: { indication: Indication; metadata: DatasetMetadata | null }) {
@@ -99,7 +73,9 @@ function Preprocessing({ indication, metadata }: { indication: Indication; metad
   const pdac = current?.preprocessing_readiness
   const stages = Object.entries(PROCESSING_LABELS).map(([key, name]) => ({
     name,
-    detail: current ? `Status from ${current.processing_status_source ?? current.metadata_source ?? 'dataset metadata'}: ${statusLabel(current.processing_stages[key] ?? 'unverified')}` : 'Dataset metadata unavailable.',
+    detail: current
+      ? current.processing_stage_details?.[key] ?? `Status from ${current.processing_status_source ?? current.metadata_source ?? 'dataset metadata'}: ${statusLabel(current.processing_stages[key] ?? 'unverified')}`
+      : 'Dataset metadata unavailable.',
     status: current?.processing_stages[key] ?? 'unverified',
   }))
 
@@ -316,7 +292,12 @@ function DatasetExplorer({ indication, metadata, loading, error, sampleMetadata,
   sampleLoading: boolean
   sampleError: ApiError | null
 }) {
+  const [sampleSearch, setSampleSearch] = useState('')
   const current = selectDatasetMetadata(indication, metadata)
+  const normalizedSearch = sampleSearch.trim()
+  const visibleSamples = sampleMetadata
+    ? filterDatasetSampleRecords(sampleMetadata.records, normalizedSearch)
+    : []
   const metricDefinitions = [
     { key: 'cell_count', label: 'Total cells', icon: Database },
     { key: 'gene_count', label: 'Genes / HVGs', icon: Dna },
@@ -368,26 +349,39 @@ function DatasetExplorer({ indication, metadata, loading, error, sampleMetadata,
         <p className="panel">The counts above come from the saved processing report. {datasetCheckpointMessage(current)}</p>
       )}
 
-      {(indication === 'NSCLC' || indication === 'HCC') && (
+      {(
         <section className="panel dataset-file-panel" aria-label={`${indication} sample metadata`}>
-          <div className="panel-kicker">VERIFIED SAMPLE METADATA</div>
-          <h3>{indication === 'HCC' ? 'Specimens and patients' : 'Samples and origins'}</h3>
+          <div className="panel-kicker">SOURCE SAMPLE METADATA</div>
+          <h3>{indication === 'HCC' ? 'Specimens and source groups' : 'Samples, libraries, and annotations'}</h3>
           {sampleLoading ? <p>Loading sample metadata…</p>
             : sampleError ? <div className="api-alert error" role="alert"><strong>{sampleError.code}</strong><span>{sampleError.message}</span></div>
               : !sampleMetadata ? <p>Sample metadata unavailable.</p>
                 : <>
-                  <div className="status-row"><span>{sampleMetadata.record_label === 'specimen' ? 'Unique specimens' : 'Unique samples'}</span><strong>{sampleMetadata.record_count}</strong></div>
+                  <div className="status-row"><span>Distinct {sampleMetadata.record_label === 'specimen' ? 'specimens' : sampleMetadata.record_label === 'library' ? 'libraries' : 'samples'}</span><strong>{sampleMetadata.record_count}</strong></div>
                   {sampleMetadata.unique_patient_count !== null && <div className="status-row"><span>Unique {sampleMetadata.metadata_label.toLowerCase()}s</span><strong>{sampleMetadata.unique_patient_count}</strong></div>}
+                  {sampleMetadata.metadata_value_count !== null && sampleMetadata.metadata_value_count !== undefined && <div className="status-row"><span>Distinct {sampleMetadata.metadata_label.toLowerCase()} values</span><strong>{sampleMetadata.metadata_value_count}</strong></div>}
+                  {sampleMetadata.record_note && <p className="integration-description">{sampleMetadata.record_note}</p>}
                   {(sampleMetadata.missing_identifier_rows > 0 || sampleMetadata.missing_metadata_count > 0) && (
                     <p role="status">Incomplete metadata: {sampleMetadata.missing_identifier_rows} rows have no identifier; {sampleMetadata.missing_metadata_count} identifiers have at least one missing {sampleMetadata.metadata_label.toLowerCase()} value.</p>
                   )}
+                  {sampleMetadata.records.length > 0 && <label className="sample-filter">
+                    <span>Filter by {sampleMetadata.record_label} ID or available metadata</span>
+                    <input
+                      type="search"
+                      value={sampleSearch}
+                      onChange={(event) => setSampleSearch(event.target.value)}
+                      placeholder="Search source IDs or metadata"
+                      aria-label={`Filter ${indication} ${sampleMetadata.record_label} records`}
+                    />
+                  </label>}
                   <div className="sample-metadata-list">
-                    {sampleMetadata.records.map((record) => (
+                    {visibleSamples.map((record) => (
                       <div className="status-row" key={record.identifier}>
                         <span>{record.identifier}</span>
                         <strong>{record.metadata ?? 'Metadata unavailable'}</strong>
                       </div>
                     ))}
+                    {normalizedSearch && visibleSamples.length === 0 && <p role="status">No source records match this filter.</p>}
                   </div>
                 </>}
         </section>
@@ -410,6 +404,40 @@ function DatasetExplorer({ indication, metadata, loading, error, sampleMetadata,
         {current?.processing_stages.pca && <div className="status-row"><span>PCA</span><strong>{statusLabel(current.processing_stages.pca)}</strong></div>}
       </section>
 
+      {current?.clustering && (
+        <section className="panel dataset-file-panel" aria-label={`${indication} clustering results`}>
+          <div className="panel-kicker">CELL-LEVEL CLUSTERING</div>
+          <h3>Exploratory clustering results</h3>
+          <div className="status-row"><span>Computational status</span><strong>{statusLabel(current.clustering.status)}</strong></div>
+          {current.clustering.available ? <>
+            <div className="status-row"><span>Clusters</span><strong>{current.clustering.cluster_count ?? 'Unavailable'} over {current.clustering.cell_count?.toLocaleString() ?? 'Unavailable'} cells</strong></div>
+            <div className="status-row"><span>Cluster size range</span><strong>{current.clustering.cluster_size_summary
+              ? `${current.clustering.cluster_size_summary.min ?? '?'}–${current.clustering.cluster_size_summary.max ?? '?'} cells (median ${current.clustering.cluster_size_summary.median ?? '?'})`
+              : 'Unavailable'}</strong></div>
+            <div className="status-row"><span>Label source</span><strong>{current.clustering.reused_existing_labels
+              ? `Reused stored ${current.clustering.existing_cluster_column ?? 'canonical'} labels`
+              : 'Newly computed from the stored X_pca representation'}</strong></div>
+            <div className="status-row"><span>Algorithm</span><strong>{current.clustering.algorithm?.name
+              ? `${current.clustering.algorithm.name}${current.clustering.algorithm.flavor ? ` (${current.clustering.algorithm.flavor})` : ''}${current.clustering.algorithm.resolution !== undefined ? ` · resolution ${current.clustering.algorithm.resolution}` : ''}`
+              : 'Unavailable'}</strong></div>
+            <div className="status-row"><span>Same-seed determinism ARI</span><strong>{clusteringMetric(current.clustering.metrics, 'determinism_ari')}</strong></div>
+            <div className="status-row"><span>Seed-stability ARI</span><strong>{clusteringMetric(current.clustering.metrics, 'seed_stability_ari')}</strong></div>
+            <div className="status-row"><span>Graph modularity</span><strong>{clusteringMetric(current.clustering.metrics, 'modularity')}</strong></div>
+            <div className="status-row"><span>Silhouette (sampled)</span><strong>{clusteringMetric(current.clustering.metrics, 'silhouette_score')}</strong></div>
+            {current.clustering.artifacts?.labels && <div className="status-row"><span>Label table</span><strong>{current.clustering.artifacts.labels}</strong></div>}
+            {current.clustering.artifacts?.input_artifact && <div className="status-row"><span>Input artifact</span><strong>{current.clustering.artifacts.input_artifact}</strong></div>}
+            {current.clustering.validation_failures && current.clustering.validation_failures.length > 0 && (
+              <p role="status">Validation failures: {current.clustering.validation_failures.join(' ')}</p>
+            )}
+            {current.clustering.warnings && current.clustering.warnings.length > 0 && (
+              <p role="status">Caveats: {current.clustering.warnings.join(' ')}</p>
+            )}
+          </> : <p>{current.clustering.reason ?? 'No validated clustering result is available.'}</p>}
+          <p><strong>Biological interpretation:</strong> {statusLabel(current.clustering.biological_interpretation.status)}. {current.clustering.biological_interpretation.note}</p>
+          {current.clustering.limitations?.[0] && <p>{current.clustering.limitations[0]}</p>}
+        </section>
+      )}
+
       <section className="panel dataset-note">
         <ShieldCheck size={20} />
         <div>
@@ -431,7 +459,7 @@ function App() {
     indication: 'PDAC', metadata: null, error: null, loading: true,
   })
   const [sampleRequest, setSampleRequest] = useState<{
-    indication: 'NSCLC' | 'HCC' | null
+    indication: Indication | null
     metadata: DatasetSampleMetadata | null
     error: ApiError | null
     loading: boolean
@@ -484,9 +512,6 @@ function App() {
 
   useEffect(() => {
     let active = true
-    if (selectedIndication !== 'NSCLC' && selectedIndication !== 'HCC') {
-      return () => { active = false }
-    }
     const indication = selectedIndication
     getDatasetSampleMetadata(indication)
       .then((metadata) => {
@@ -508,6 +533,7 @@ function App() {
   const datasetLoading = !requestMatchesSelection || datasetRequest.loading
   const datasetError = requestMatchesSelection ? datasetRequest.error : null
   const selectedDataset = selectDatasetMetadata(selectedIndication, datasetMetadata)
+  const selectedSampleMetadata = sampleRequest.indication === selectedIndication ? sampleRequest.metadata : null
   const datasetMetric = (name: string): string => {
     if (datasetLoading && !selectedDataset) return 'Loading…'
     const value = selectedDataset?.metrics[name]
@@ -519,9 +545,9 @@ function App() {
     'Dataset Explorer': selectedDataset?.description ?? `Dataset metadata unavailable for ${selectedIndication}.`,
     Preprocessing: 'Quality control, normalization, HVG selection and PCA.',
     'Feature Engineering': 'Biological features used for target-pair evaluation.',
-    'Pairwise Learning': 'Pairwise label generation and model training.',
-    'Model Evaluation': 'Submit explicit, readiness-gated ML ranking requests; no ranking or training runs automatically.',
-    'Target Analysis': 'Investigate candidate bispecific antibody target pairs.',
+    'Pairwise Learning': 'Supervised training is blocked while labels and independent evaluation data remain unvalidated.',
+    'Model Evaluation': 'No validated model artifact or clinical ranking result is available in this workspace.',
+    'Target Pair Explorer': 'Explore persisted patient-level RNA measurements for proposed target pairs; no clinical ranking is produced.',
     'Expression Analysis': 'Patient-level expression and co-expression measurements; descriptive, not a clinical prediction.',
     'GPT + RAG Assistant': 'Evidence-grounded research interpretation.',
     'Research Reports': 'Review and export research findings.',
@@ -633,7 +659,7 @@ function App() {
               <section className="welcome-banner">
                 <div className="banner-content">
                   <div className="banner-tag"><Sparkles size={13} /> RESEARCH PROJECT</div>
-                  <h2>Discovering promising<br /><span>bispecific target combinations.</span></h2>
+                  <h2>Exploring molecular<br /><span>patterns across cancer datasets.</span></h2>
                   <p>{selectedDataset?.description ?? `Dataset metadata unavailable for ${selectedIndication}.`}</p>
                   <button className="banner-button" onClick={() => selectPage('Preprocessing')}>Explore research pipeline <ArrowUpRight size={16} /></button>
                 </div>
@@ -660,11 +686,13 @@ function App() {
                   <div className="metric-value">{datasetMetric('gene_count')}</div>
                   <div className="metric-foot">Reported for {selectedIndication}</div>
                 </div>
-                <div className="metric-card">
-                  <div className="metric-top"><span>SAMPLES</span><div className="metric-icon blue"><Layers3 size={18} /></div></div>
-                  <div className="metric-value">{datasetMetric('sample_count')}</div>
-                  <div className="metric-foot">Not substituted from another dataset</div>
-                </div>
+                <DatasetSampleMetric
+                  indication={selectedIndication}
+                  metadata={selectedSampleMetadata}
+                  loading={sampleRequest.indication !== selectedIndication || sampleRequest.loading}
+                  error={sampleRequest.indication === selectedIndication ? sampleRequest.error : null}
+                  fallbackSampleCount={selectedDataset?.metrics.sample_count}
+                />
                 <div className="metric-card">
                   <div className="metric-top"><span>DATASET STATUS</span><div className="metric-icon amber"><Workflow size={18} /></div></div>
                   <div className="metric-value">{statusLabel(selectedDataset?.status ?? 'unavailable')}</div>
@@ -696,15 +724,15 @@ function App() {
                 <div className="right-column">
                   <div className="panel chart-panel">
                     <div className="panel-heading">
-                      <div><div className="panel-kicker">DESCRIPTIVE ANALYSIS</div><h3>Persisted expression results</h3></div>
+                      <div><div className="panel-kicker">DESCRIPTIVE ANALYSIS</div><h3>Supported expression results</h3></div>
                     </div>
-                    <p className="chart-description">The overview does not substitute illustrative values for persisted measurements. Open Expression Analysis to view supported patient-level records or indication-specific blockers.</p>
+                    <p className="chart-description">Open Expression Analysis to view measurements for supported source samples and patient groups, or indication-specific limitations.</p>
                     <button className="text-button" onClick={() => selectPage('Expression Analysis')}>Open Expression Analysis <ArrowUpRight size={14} /></button>
                   </div>
 
                   <div className="panel insight-panel">
                     <div className="insight-icon"><FlaskConical size={19} /></div>
-                    <div className="insight-copy"><strong>Research methodology</strong><p>Single-cell RNA-seq, feature engineering, pairwise learning and GPT augmentation.</p><button onClick={() => selectPage('Research Reports')}>Explore research basis <ArrowUpRight size={13} /></button></div>
+                    <div className="insight-copy"><strong>Research methodology</strong><p>Single-cell RNA-seq, descriptive target-pair measurements and evidence-grounded research support.</p><button onClick={() => selectPage('Research Reports')}>Explore research basis <ArrowUpRight size={13} /></button></div>
                   </div>
                 </div>
               </section>
@@ -723,14 +751,14 @@ function App() {
                 </div>
               </section>
             </>
-            ) : activePage === 'Dataset Explorer' ? (
+      ) : activePage === 'Dataset Explorer' ? (
             <DatasetExplorer
               indication={selectedIndication}
               metadata={datasetMetadata}
               loading={datasetLoading}
               error={datasetError}
               sampleMetadata={sampleRequest.indication === selectedIndication ? sampleRequest.metadata : null}
-              sampleLoading={sampleRequest.indication !== selectedIndication && (selectedIndication === 'NSCLC' || selectedIndication === 'HCC') || sampleRequest.loading}
+              sampleLoading={sampleRequest.indication !== selectedIndication || sampleRequest.loading}
               sampleError={sampleRequest.indication === selectedIndication ? sampleRequest.error : null}
             />
                     ) : activePage === 'Preprocessing' ? (
@@ -739,17 +767,10 @@ function App() {
             <FeatureEngineering indication={selectedIndication} metadata={datasetMetadata} />
           ) : activePage === 'Pairwise Learning' ? (
             <PairwiseLearning indication={selectedIndication} metadata={datasetMetadata} />
-          ) : activePage === 'Target Analysis' ? (
-            <TargetAnalysis
-              indication={selectedIndication}
-              onIndicationChange={setSelectedIndication}
-              stores={featureStores}
-              storesLoading={storesLoading}
-              storesError={storesError}
-              onRetry={() => void refreshStores()}
-            />
+          ) : activePage === 'Target Pair Explorer' ? (
+            <TargetAnalysis indication={selectedIndication} />
           ) : activePage === 'Expression Analysis' ? (
-            <ExpressionAnalysis indication={selectedIndication} />
+            <ExpressionAnalysis key={selectedIndication} indication={selectedIndication} />
           ) : activePage === 'Model Evaluation' ? (
             <ModelEvaluation
               key={selectedIndication}

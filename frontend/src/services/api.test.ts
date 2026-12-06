@@ -5,8 +5,12 @@ import {
   analyzeExpression,
   ApiError,
   getFeatureStores,
+  getCandidateTargets,
   getDatasetMetadata,
   getDatasetSampleMetadata,
+  getDatasetClustering,
+  filterDatasetSampleRecords,
+  getDatasetGeneCoverage,
   getAnalysisReport,
   getResearchReports,
   getSavedResearchReport,
@@ -68,6 +72,26 @@ test('feature store API rejects an HTML page served by a misrouted proxy', async
     (error: unknown) => error instanceof ApiError && error.code === 'invalid_api_response')
 })
 
+test('candidate target API keeps the draft registry explicitly unapproved', async () => {
+  globalThis.fetch = async (input) => {
+    assert.equal(String(input), 'http://backend/api/target-candidates')
+    return jsonResponse({
+      source: 'docs/target_universe/target_universe_draft_v3.csv',
+      universe_version: 'draft_v3',
+      approval_status: 'pending_scientific_approval',
+      scientifically_approved: false,
+      gene_coverage_verified: false,
+      items: [{ gene_symbol: 'CD274', status: 'proposed_unapproved' }],
+    })
+  }
+
+  const response = await getCandidateTargets('http://backend/api')
+  assert.equal(response.scientifically_approved, false)
+  assert.equal(response.gene_coverage_verified, false)
+  assert.equal(response.items[0]?.status, 'proposed_unapproved')
+  assert.equal(response.universe_version, 'draft_v3')
+})
+
 test('dataset metadata requests and selected-page mapping stay indication-specific', async () => {
   const metrics = { NSCLC: 208505, PDAC: 200000, HNSCC: 143441, HCC: 73589 } as const
   for (const indication of ['NSCLC', 'PDAC', 'HNSCC', 'HCC'] as const) {
@@ -112,6 +136,41 @@ test('dataset metadata requests and selected-page mapping stay indication-specif
   }
 })
 
+test('clustering endpoint exposes computational status without upgrading biological interpretation', async () => {
+  for (const status of ['unavailable', 'computed_unvalidated', 'validated_computational'] as const) {
+    globalThis.fetch = async (input) => {
+      assert.equal(String(input), 'http://backend/api/datasets/HCC/clustering')
+      return jsonResponse({
+        indication: 'HCC',
+        status,
+        status_label: status,
+        available: status !== 'unavailable',
+        report_present: status !== 'unavailable',
+        cluster_count: status === 'unavailable' ? null : 21,
+        cell_count: status === 'unavailable' ? null : 73589,
+        metrics: { determinism_ari: 1.0, seed_stability_ari: 0.741 },
+        biological_interpretation: {
+          status: 'not_independently_validated',
+          cell_type_labels_provided: false,
+          note: 'Cluster IDs are not validated cell types.',
+        },
+        ...(status === 'unavailable' ? { reason: 'No clustering report is available.' } : {}),
+      })
+    }
+
+    const clustering = await getDatasetClustering('HCC', 'http://backend/api')
+    assert.equal(clustering.status, status)
+    assert.equal(clustering.biological_interpretation.status, 'not_independently_validated')
+    assert.equal(clustering.biological_interpretation.cell_type_labels_provided, false)
+    if (status === 'unavailable') {
+      assert.equal(clustering.available, false)
+      assert.match(clustering.reason ?? '', /No clustering report/)
+    } else {
+      assert.equal(clustering.cluster_count, 21)
+    }
+  }
+})
+
 test('selected dataset mapping never reuses metadata from the previous indication', () => {
   const stale = {
     indication: 'PDAC' as const,
@@ -133,30 +192,96 @@ test('selected dataset mapping never reuses metadata from the previous indicatio
   }
 })
 
-test('sample metadata API preserves NSCLC sample origins and HCC specimen-patient mapping', async () => {
+test('sample metadata API preserves verified sample, library, specimen and source-group semantics', async () => {
   const fixtures = {
     NSCLC: {
       indication: 'NSCLC', record_label: 'sample', identifier_label: 'Sample ID', metadata_label: 'Sample origin',
+      source_artifact: 'data/processed/nsclc.h5ad',
       records: [{ identifier: 'sample-1', metadata: 'primary tumor' }], record_count: 58,
       unique_patient_count: null, missing_identifier_rows: 0, missing_metadata_count: 0, status: 'complete',
     },
     HCC: {
-      indication: 'HCC', record_label: 'specimen', identifier_label: 'Specimen ID', metadata_label: 'Patient ID',
+      indication: 'HCC', record_label: 'specimen', identifier_label: 'Specimen ID', metadata_label: 'Patient/group label',
+      source_artifact: 'data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad',
       records: [{ identifier: 'section-1', metadata: 'patient-1' }], record_count: 58,
-      unique_patient_count: 58, missing_identifier_rows: 0, missing_metadata_count: 0, status: 'complete',
+      unique_patient_count: 15, missing_identifier_rows: 0, missing_metadata_count: 0, status: 'complete',
+    },
+    PDAC: {
+      indication: 'PDAC', record_label: 'sample', identifier_label: 'GEO sample ID / study sample',
+      metadata_label: 'Processing batch (`sample` field)', metadata_available: true, metadata_value_count: 3,
+      source_artifact: 'data/processed/experiments/pdac_200k.h5ad',
+      record_note: 'Sample IDs are not patient labels.',
+      records: [{ identifier: 'GSM1', metadata: 'batch-a' }], record_count: 27,
+      unique_patient_count: null, missing_identifier_rows: 0, missing_metadata_count: 0, status: 'complete',
+    },
+    HNSCC: {
+      indication: 'HNSCC', record_label: 'library', identifier_label: 'GEO library/sample ID',
+      metadata_label: 'Tissue/fraction annotation is not stored', metadata_available: false, metadata_value_count: null,
+      source_artifact: 'data/processed/hnscc.h5ad',
+      record_note: 'Library IDs are not tumor/normal labels or patient counts.',
+      records: [{ identifier: 'GSM1', metadata: null }], record_count: 51,
+      unique_patient_count: null, missing_identifier_rows: 0, missing_metadata_count: 0, status: 'complete',
     },
   } as const
-  for (const indication of ['NSCLC', 'HCC'] as const) {
+  for (const indication of ['NSCLC', 'HCC', 'PDAC', 'HNSCC'] as const) {
     globalThis.fetch = async (input) => {
       assert.equal(String(input), `http://backend/api/datasets/${indication}/samples`)
       return jsonResponse(fixtures[indication])
     }
     const response = await getDatasetSampleMetadata(indication, 'http://backend/api')
-    assert.equal(response.record_count, 58)
-    assert.equal(response.records[0].metadata, indication === 'NSCLC' ? 'primary tumor' : 'patient-1')
-    assert.equal(response.record_label, indication === 'NSCLC' ? 'sample' : 'specimen')
-    assert.equal(response.unique_patient_count, indication === 'HCC' ? 58 : null)
+    assert.equal(response.record_count, fixtures[indication].record_count)
+    assert.equal(response.records[0].metadata, fixtures[indication].records[0].metadata)
+    assert.equal(response.record_label, fixtures[indication].record_label)
+    assert.equal(response.unique_patient_count, indication === 'HCC' ? 15 : null)
+    if (indication === 'HCC') {
+      assert.equal(response.source_artifact, 'data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad')
+      assert.equal(response.unique_patient_count, 15)
+      assert.equal(response.metadata_label, 'Patient/group label')
+    }
   }
+})
+
+test('dataset gene coverage API preserves indication and pending-approval scope', async () => {
+  for (const indication of ['PDAC', 'HNSCC', 'HCC'] as const) {
+    globalThis.fetch = async (input) => {
+      assert.equal(String(input), `http://backend/api/datasets/${indication}/target-gene-coverage`)
+      return jsonResponse({
+        indication,
+        dataset_accession: indication === 'PDAC' ? 'GSE205013' : indication === 'HCC' ? 'GSE156625' : 'GSE164690',
+        expression_artifact: indication === 'PDAC'
+          ? 'data/processed/experiments/pdac_200k.h5ad'
+          : indication === 'HCC'
+            ? 'data/processed/experiments/hcc_raw_reconstruction/hcc_raw_counts_73589x33694.h5ad'
+            : 'data/processed/hnscc_leiden.h5ad',
+        gene_identifier_format: 'verified fixture identifier mapping',
+        feature_count: 2000,
+        candidate_catalogue: 'docs/target_universe/target_universe_draft_v3.csv',
+        candidate_catalogue_status: 'pending_scientific_approval',
+        candidate_count: 64,
+        available_count: 1,
+        available_target_symbols: ['CTLA4'],
+        unavailable_target_symbols: ['CD274'],
+        ambiguous_target_symbols: {},
+        coverage_scope: 'Presence only; not evidence of expression or target approval.',
+      })
+    }
+    const response = await getDatasetGeneCoverage(indication, 'http://backend/api')
+    assert.equal(response.indication, indication)
+    assert.equal(response.candidate_catalogue_status, 'pending_scientific_approval')
+    assert.deepEqual(response.available_target_symbols, ['CTLA4'])
+    assert.match(response.coverage_scope, /not evidence of expression/)
+  }
+})
+
+test('sample record filter matches identifiers and available annotations without inventing missing metadata', () => {
+  const records = [
+    { identifier: 'GSM-P01', metadata: 'batch-2' },
+    { identifier: 'GSM-P02', metadata: null },
+  ]
+  assert.deepEqual(filterDatasetSampleRecords(records, 'gsm-p02'), [records[1]])
+  assert.deepEqual(filterDatasetSampleRecords(records, 'BATCH-2'), [records[0]])
+  assert.deepEqual(filterDatasetSampleRecords(records, 'unknown'), [])
+  assert.equal(filterDatasetSampleRecords(records, '').length, 2)
 })
 
 test('sample metadata API exposes backend errors without hiding their code', async () => {
@@ -223,6 +348,28 @@ test('expression analysis uses a separate endpoint and preserves unavailable sta
   assert.equal(result.readiness_status, 'blocked')
   assert.equal(result.patient_records.length, 0)
   assert.match(result.unavailable_analyses[0].reason, /manifest/)
+})
+
+test('expression requests preserve the selected indication when switching datasets', async () => {
+  const seen: string[] = []
+  globalThis.fetch = async (_input, init) => {
+    const body = JSON.parse(String(init?.body))
+    seen.push(body.indication)
+    return jsonResponse({
+      status: 'available', readiness_status: 'review_required', indication: body.indication,
+      dataset_accession: body.indication === 'HCC' ? 'GSE156625' : 'GSE205013',
+      target1: body.target1, target2: body.target2, population_context: 'Source-labeled cells',
+      expression_unit: 'log1p normalized expression', biological_group_unit: 'source group',
+      biological_group_count: 1, specimen_count: 2, source_specimen_count: 2,
+      excluded_specimen_count: 0, available_analyses: ['expression'], unavailable_analyses: [],
+      provenance: {}, patient_records: [], limitations: [],
+    })
+  }
+
+  await analyzeExpression({ indication: 'HCC', target1: 'CTLA4', target2: 'CD274' }, '/api')
+  await analyzeExpression({ indication: 'PDAC', target1: 'CTLA4', target2: 'CD274' }, '/api')
+
+  assert.deepEqual(seen, ['HCC', 'PDAC'])
 })
 
 test('HCC and NSCLC descriptive expression requests use no ML or ranking endpoint', async () => {

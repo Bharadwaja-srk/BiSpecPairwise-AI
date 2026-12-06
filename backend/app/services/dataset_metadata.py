@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.services.clustering_results import get_clustering_summary
 from app.services.target_store import FeatureStoreError, get_feature_stores_summary, normalize_indication
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -148,7 +149,7 @@ DATASETS: dict[str, dict[str, str]] = {
     },
 }
 
-SAMPLE_METADATA_CONFIG: dict[str, dict[str, str]] = {
+SAMPLE_METADATA_CONFIG: dict[str, dict[str, Any]] = {
     "NSCLC": {
         "dataset_file": "data/processed/nsclc.h5ad",
         "identifier_column": "Sample",
@@ -167,6 +168,32 @@ SAMPLE_METADATA_CONFIG: dict[str, dict[str, str]] = {
         "metadata_column": "patientno",
         "metadata_label": "Patient/group label",
         "record_label": "specimen",
+    },
+    "PDAC": {
+        "dataset_file": "data/processed/experiments/pdac_200k.h5ad",
+        "identifier_column": "sample_id",
+        "identifier_label": "GEO sample ID / study sample",
+        "metadata_column": "sample",
+        "metadata_label": "Processing batch (`sample` field)",
+        "record_label": "sample",
+        "record_note": (
+            "27 source sample identifiers are present in the active 200,000-cell checkpoint. "
+            "The `sample` field identifies three processing batches, not patient, tissue, or treatment. "
+            "The sample IDs are not treated as verified independent patients."
+        ),
+    },
+    "HNSCC": {
+        "dataset_file": "data/processed/hnscc.h5ad",
+        "identifier_column": "sample",
+        "identifier_label": "GEO library/sample ID",
+        "metadata_column": None,
+        "metadata_label": "Tissue/fraction annotation is not stored in this AnnData artifact",
+        "record_label": "library",
+        "record_note": (
+            "51 GEO library/sample IDs are present in the canonical processed artifact. "
+            "The local observation table does not attach tissue/fraction metadata; the source cohort includes "
+            "PBL and tumor-derived fractions, so these library IDs are not tumor/normal labels or independent-patient counts."
+        ),
     },
 }
 
@@ -382,6 +409,7 @@ def _processing_stages(
     *,
     project_root: Path | None = None,
     active_checkpoint: str | None = None,
+    clustering_summary: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     """Map recorded pipeline markers to UI-safe status labels."""
     stage_markers = {
@@ -408,10 +436,16 @@ def _processing_stages(
         stages["pca"] = "completed" if pca_valid else "pending"
         # No separately verified PDAC clustering artifact is currently recorded.
         stages["clustering"] = "pending"
-        return stages
+        return _apply_clustering_summary(stages, clustering_summary)
+
+    if indication == "HCC":
+        # A marker alone is not enough to claim that the active canonical
+        # checkpoint has a validated clustering result.
+        stages["clustering"] = _hcc_clustering_status(metadata)
+        return _apply_clustering_summary(stages, clustering_summary)
 
     if markers:
-        return stages
+        return _apply_clustering_summary(stages, clustering_summary)
 
     # The canonical HCC QC report records these outputs explicitly.
     uns_keys = set(metadata.get("uns_keys", [])) if isinstance(metadata.get("uns_keys"), list) else set()
@@ -423,8 +457,264 @@ def _processing_stages(
         stages["normalization"] = "completed" if "bspai_normalized" in uns_keys else "unverified"
         stages["hvg_selection"] = "completed" if _int_or_none(counts.get("hvg_count")) else "unverified"
         stages["pca"] = "completed" if _int_or_none(counts.get("pca_components")) else "unverified"
-        stages["clustering"] = "completed" if "bspai_clustered" in uns_keys else "unverified"
+        stages["clustering"] = _hcc_clustering_status(metadata)
+    return _apply_clustering_summary(stages, clustering_summary)
+
+
+def _apply_clustering_summary(
+    stages: dict[str, str], summary: dict[str, Any] | None,
+) -> dict[str, str]:
+    """Let a present persisted clustering report define the clustering stage."""
+    if not isinstance(summary, dict) or summary.get("report_present") is not True:
+        return stages
+    status = summary.get("status")
+    if status in {"validated_computational", "computed_unvalidated", "unavailable"}:
+        stages["clustering"] = status
     return stages
+
+
+def _metric_text(metrics: dict[str, Any], name: str) -> str:
+    value = metrics.get(name)
+    return f"{value:.3f}" if isinstance(value, (int, float)) else "unavailable"
+
+
+def _clustering_stage_detail(summary: dict[str, Any]) -> str:
+    status = summary.get("status")
+    if status == "unavailable":
+        return f"Clustering unavailable: {summary.get('reason') or 'no validated clustering artifact is available.'}"
+    metrics = summary.get("metrics") if isinstance(summary.get("metrics"), dict) else {}
+    count = summary.get("cluster_count")
+    cells = summary.get("cell_count")
+    source = (
+        "reusing stored canonical labels and graph"
+        if summary.get("reused_existing_labels") is True
+        else "new graph and labels computed from the stored PCA representation"
+    )
+    detail = (
+        f"Separate reproducible clustering artifact: {count} clusters over {cells} cells, {source}. "
+        f"Same-seed determinism ARI {_metric_text(metrics, 'determinism_ari')}; "
+        f"seed-stability ARI {_metric_text(metrics, 'seed_stability_ari')}; "
+        f"modularity {_metric_text(metrics, 'modularity')}; "
+        f"silhouette {_metric_text(metrics, 'silhouette_score')}."
+    )
+    if status == "validated_computational":
+        detail += " Validated computationally only; biological interpretation not independently validated."
+    else:
+        failures = summary.get("validation_failures") if isinstance(summary.get("validation_failures"), list) else []
+        detail += " Computed but not validated"
+        if failures:
+            detail += ": " + "; ".join(str(item) for item in failures)
+        detail += ". Biological interpretation not independently validated."
+    return detail
+
+
+def _clustering_stage_details(
+    indication: str, metadata: dict[str, Any], summary: dict[str, Any], project_root: Path,
+) -> dict[str, str]:
+    details: dict[str, str] = {}
+    if indication == "HCC" and metadata:
+        details.update(_hcc_processing_stage_details(metadata, project_root))
+    if summary.get("report_present") is True:
+        detail = _clustering_stage_detail(summary)
+        existing = details.get("clustering")
+        details["clustering"] = f"{existing} {detail}" if existing else detail
+    return details
+
+
+def _valid_sha256(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(char in "0123456789abcdefABCDEF" for char in value)
+    )
+
+
+def _hcc_clustering_status(metadata: dict[str, Any]) -> str:
+    """Require graph, assignments, provenance and validation for canonical HCC clustering."""
+    clustering = metadata.get("clustering")
+    output = metadata.get("output")
+    validation = metadata.get("validation")
+    markers = metadata.get("markers")
+    if not all(isinstance(value, dict) for value in (clustering, output, validation, markers)):
+        return "unverified"
+
+    cluster_column = clustering.get("cluster_column")
+    obs_columns = output.get("obs_columns")
+    uns_keys = output.get("uns_keys")
+    obsp_keys = output.get("obsp_keys")
+    cluster_validation = clustering.get("validation")
+    if not isinstance(cluster_validation, dict):
+        return "unverified"
+
+    has_graph = (
+        isinstance(uns_keys, list)
+        and "neighbors" in uns_keys
+        and isinstance(obsp_keys, list)
+        and {"connectivities", "distances"}.issubset(set(obsp_keys))
+    )
+    has_assignments = (
+        cluster_column in {"louvain", "leiden"}
+        and isinstance(obs_columns, list)
+        and cluster_column in obs_columns
+    )
+    provenance_valid = (
+        clustering.get("status") == "success"
+        and clustering.get("algorithm") == cluster_column
+        and isinstance(clustering.get("parameters"), dict)
+        and _valid_sha256(clustering.get("input_sha256"))
+        and _valid_sha256(clustering.get("output_sha256"))
+    )
+    checks_valid = all(
+        cluster_validation.get(field) is True
+        for field in ("neighbor_graph_valid", "cluster_assignments_valid", "readback_success")
+    )
+    top_level_checks_valid = all(
+        validation.get(field) is True
+        for field in ("clustering_artifact_hash_valid", "clustering_input_hash_valid")
+    )
+    return (
+        "completed"
+        if markers.get("bspai_clustered") is True
+        and has_graph
+        and has_assignments
+        and provenance_valid
+        and checks_valid
+        and top_level_checks_valid
+        else "unverified"
+    )
+
+
+def _hcc_source_clustering_evidence(project_root: Path) -> dict[str, Any]:
+    """Report legacy author clustering separately from the active canonical checkpoint."""
+    qc_path = project_root / "data/processed/qc_hcc.json"
+    artifact = "data/processed/hcc.h5ad"
+    try:
+        qc = json.loads(qc_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        qc = None
+    output = qc.get("output") if isinstance(qc, dict) else None
+    validity = qc.get("validity") if isinstance(qc, dict) else None
+    pipeline = qc.get("pipeline_disposition") if isinstance(qc, dict) else None
+    pipeline_note = pipeline.get("normalize_HVG_PCA_cluster") if isinstance(pipeline, dict) else None
+    artifact_present = _dataset_file_status(project_root / artifact) == "present"
+    recorded_count = validity.get("author_louvain_clusters") if isinstance(validity, dict) else None
+    evidence_valid = (
+        isinstance(qc, dict)
+        and qc.get("accession") == "GSE156625"
+        and qc.get("generator") == "hcc-prep/1.0"
+        and isinstance(output, dict)
+        and output.get("file") == artifact
+        and artifact_present
+        and isinstance(recorded_count, int)
+        and recorded_count > 0
+        and isinstance(pipeline_note, str)
+        and "author artifacts retained" in pipeline_note
+    )
+    return {
+        "status": "source_recorded" if evidence_valid else "unverified",
+        "artifact": artifact,
+        "source": qc.get("source") if isinstance(qc, dict) else None,
+        "generator": qc.get("generator") if isinstance(qc, dict) else None,
+        "algorithm": "author-provided Louvain" if evidence_valid else None,
+        "cluster_count": recorded_count if evidence_valid else None,
+        "reused_in_canonical_artifact": False if evidence_valid else None,
+        "note": (
+            "This is a separate legacy source-derived artifact; its labels were not transferred "
+            "to the active canonical HCC checkpoint."
+            if evidence_valid
+            else "A source clustering record and readable legacy artifact could not both be verified."
+        ),
+    }
+
+
+def _hcc_processing_stage_details(metadata: dict[str, Any], project_root: Path) -> dict[str, str]:
+    output = metadata.get("output") if isinstance(metadata.get("output"), dict) else {}
+    validation = metadata.get("validation") if isinstance(metadata.get("validation"), dict) else {}
+    markers = metadata.get("markers") if isinstance(metadata.get("markers"), dict) else {}
+    source_evidence = _hcc_source_clustering_evidence(project_root)
+    obs_columns = set(output.get("obs_columns", [])) if isinstance(output.get("obs_columns"), list) else set()
+    uns_keys = set(output.get("uns_keys", [])) if isinstance(output.get("uns_keys"), list) else set()
+    obsp_keys = set(output.get("obsp_keys", [])) if isinstance(output.get("obsp_keys"), list) else set()
+    missing = []
+    if not {"louvain", "leiden"}.intersection(obs_columns):
+        missing.append("no Leiden/Louvain assignment column is recorded")
+    if "neighbors" not in uns_keys or not {"connectivities", "distances"}.issubset(obsp_keys):
+        missing.append("no validated neighbor graph is recorded")
+    if markers.get("bspai_clustered") is not True:
+        missing.append("no canonical clustering completion marker is recorded")
+    if validation.get("no_clustering_or_neighbors") is True:
+        missing.append("the canonical QC manifest explicitly records no clustering or neighbors")
+    if validation.get("author_pca_umap_louvain_not_reused") is True:
+        missing.append("author-provided Louvain results were intentionally not reused in the canonical artifact")
+    if _hcc_clustering_status(metadata) == "completed":
+        detail = "The canonical HCC clustering artifact passed the required graph, assignment, provenance, hash, and readback checks."
+    else:
+        detail = "The canonical HCC clustering stage remains Unverified: " + "; ".join(missing or [
+            "a complete validated clustering manifest with input/output hashes, parameters, graph checks, assignment checks, and readback evidence is missing"
+        ]) + "."
+    if source_evidence["status"] == "source_recorded":
+        detail += (
+            f" A separate {source_evidence['artifact']} records "
+            f"{source_evidence['cluster_count']} author-provided Louvain clusters, but those are not part "
+            "of the canonical artifact and do not complete its clustering stage."
+        )
+    return {"clustering": detail}
+
+
+def _hcc_pairwise_evaluation_evidence(project_root: Path) -> dict[str, Any]:
+    """Expose the HCC feature-package training block without implying evaluation."""
+    relative_path = "data/processed/hcc_v2/artifact_manifest.json"
+    try:
+        manifest = json.loads((project_root / relative_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {
+            "status": "unverified",
+            "evaluation_available": False,
+            "reason": "No validated HCC-specific pairwise evaluation record is available.",
+        }
+
+    readiness = manifest.get("readiness") if isinstance(manifest, dict) else None
+    counts = manifest.get("counts") if isinstance(manifest, dict) else None
+    inputs = manifest.get("inputs") if isinstance(manifest, dict) else None
+    training_readiness = readiness.get("training") if isinstance(readiness, dict) else None
+    training_reason = readiness.get("training_reason") if isinstance(readiness, dict) else None
+    feature_readiness = readiness.get("feature") if isinstance(readiness, dict) else None
+    manifest_note = manifest.get("note") if isinstance(manifest, dict) else None
+    input_paths = {
+        str(path).replace("\\", "/") for path in inputs
+    } if isinstance(inputs, dict) else set()
+    is_hcc_v2_record = (
+        manifest.get("generator") == "hcc_v2_pipeline/1.0"
+        and "data/processed/hcc_logcounts.h5ad" in input_paths
+        and "data/precomputed_features_hcc.json" in input_paths
+        and isinstance(counts, dict)
+        and counts.get("cells") == 73589
+        and counts.get("patient_groups") == 14
+        and counts.get("specimens") == 58
+        and counts.get("pairs") == 9
+        and feature_readiness == "REVIEW_REQUIRED"
+        and training_readiness == "BLOCKED"
+        and isinstance(training_reason, str)
+        and "eligible HCC target-pair groups both have stage_rank 2" in training_reason
+        and "zero unequal-rank comparisons" in training_reason
+        and isinstance(manifest_note, str)
+        and "no clinical labels, pairwise training table, or model was generated" in manifest_note.lower()
+    ) if isinstance(manifest, dict) else False
+    reason = (
+        f"The HCC feature-package manifest records {counts['pairs']} feature-pair rows and training BLOCKED: {training_reason}. "
+        "It records no clinical labels, pairwise training table, or model; therefore no indication-specific evaluation is verified."
+        if is_hcc_v2_record
+        else "No validated HCC-specific pairwise evaluation record is available."
+    )
+    return {
+        "status": "unverified",
+        "evaluation_available": False,
+        "artifact": relative_path if is_hcc_v2_record else None,
+        "training_readiness": training_readiness if is_hcc_v2_record else None,
+        "training_reason": training_reason if is_hcc_v2_record else None,
+        "feature_pair_row_count": counts.get("pairs") if is_hcc_v2_record and isinstance(counts, dict) else None,
+        "reason": reason,
+    }
 
 
 def _dataset_file_status(path: Path) -> str:
@@ -489,6 +779,16 @@ def get_dataset_metadata(indication: str) -> dict[str, Any]:
 
     stores = get_feature_stores_summary()["stores"]
     feature_store = stores[normalized]
+    clustering = get_clustering_summary(normalized, project_root=PROJECT_ROOT)
+    processing_stages = (
+        _processing_stages(
+            normalized,
+            metadata,
+            project_root=PROJECT_ROOT,
+            active_checkpoint=config["dataset_file"],
+            clustering_summary=clustering,
+        ) if metadata else {}
+    )
     return {
         "indication": normalized,
         "dataset_id": config["dataset_id"],
@@ -506,19 +806,30 @@ def get_dataset_metadata(indication: str) -> dict[str, Any]:
         ),
         "metadata_available": metadata_available,
         "metrics": _metrics(normalized, metadata) if metadata else {},
-        "processing_stages": _processing_stages(
-            normalized,
-            metadata,
-            project_root=PROJECT_ROOT,
-            active_checkpoint=config["dataset_file"],
-        ) if metadata else {},
+        "processing_stages": processing_stages,
+        "processing_stage_details": (
+            _clustering_stage_details(normalized, metadata, clustering, PROJECT_ROOT)
+            if metadata else {}
+        ),
+        "clustering": clustering,
+        **({"clustering_source_evidence": _hcc_source_clustering_evidence(PROJECT_ROOT)} if normalized == "HCC" else {}),
+        **({"pairwise_evaluation": _hcc_pairwise_evaluation_evidence(PROJECT_ROOT)} if normalized == "HCC" else {}),
         "feature_store": {
             "status": feature_store["status"],
             "available": feature_store["available"],
+            "technical_completeness_status": feature_store.get("technical_completeness_status", "unavailable"),
+            "scientific_validation_status": feature_store.get("scientific_validation_status", "unverified"),
             "row_count": feature_store["row_count"],
             "complete_rows": feature_store["complete_rows"],
             "incomplete_rows": feature_store["incomplete_rows"],
             "missing_features": feature_store["missing_features"],
+            "provenance": feature_store.get("provenance"),
+            "provenance_status": feature_store.get("provenance_status"),
+            "population_annotation_status": feature_store.get("population_annotation_status"),
+            "review_reasons": (
+                feature_store.get("provenance", {}).get("review_reasons", [])
+                if isinstance(feature_store.get("provenance"), dict) else []
+            ),
             "error": feature_store.get("error"),
         },
         **({"preprocessing_readiness": _pdac_preprocessing_readiness(metadata or {})} if normalized == "PDAC" else {}),
@@ -557,10 +868,10 @@ def get_dataset_samples(indication: str) -> dict[str, Any]:
 
         adata = ad.read_h5ad(path, backed="r")
         obs = adata.obs
-        identifier_column = config["identifier_column"]
-        metadata_column = config["metadata_column"]
+        identifier_column = str(config["identifier_column"])
+        metadata_column = config.get("metadata_column")
         missing_columns = [
-            name for name in (identifier_column, metadata_column) if name not in obs.columns
+            name for name in (identifier_column, metadata_column) if name and name not in obs.columns
         ]
         if missing_columns:
             raise FeatureStoreError(
@@ -570,10 +881,15 @@ def get_dataset_samples(indication: str) -> dict[str, Any]:
             )
 
         identifiers = obs[identifier_column]
-        metadata_values = obs[metadata_column]
+        identifier_values = identifiers.tolist()
+        metadata_values = (
+            obs[metadata_column].tolist()
+            if metadata_column
+            else [None] * len(identifier_values)
+        )
         grouped: dict[str, dict[str, Any]] = {}
         missing_identifier_rows = 0
-        for identifier, value in zip(identifiers.tolist(), metadata_values.tolist()):
+        for identifier, value in zip(identifier_values, metadata_values):
             if identifier is None or _is_missing_scalar(identifier):
                 missing_identifier_rows += 1
                 continue
@@ -599,9 +915,14 @@ def get_dataset_samples(indication: str) -> dict[str, Any]:
             }
             for identifier, values in sorted(grouped.items())
         ]
-        missing_metadata_count = sum(
-            1 for value in grouped.values() if value["missing_rows"] > 0
+        missing_metadata_count = (
+            sum(1 for value in grouped.values() if value["missing_rows"] > 0)
+            if metadata_column
+            else 0
         )
+        metadata_value_count = len({
+            value for item in grouped.values() for value in item["values"]
+        }) if metadata_column else None
         patient_count = (
             len({record["metadata"] for record in records if record["metadata"] is not None})
             if normalized == "HCC"
@@ -609,9 +930,13 @@ def get_dataset_samples(indication: str) -> dict[str, Any]:
         )
         return {
             "indication": normalized,
+            "source_artifact": config["dataset_file"],
             "record_label": config["record_label"],
             "identifier_label": config["identifier_label"],
             "metadata_label": config["metadata_label"],
+            "metadata_available": bool(metadata_column),
+            "metadata_value_count": metadata_value_count,
+            "record_note": config.get("record_note"),
             "records": records,
             "record_count": len(records),
             "unique_patient_count": patient_count,

@@ -38,9 +38,11 @@ def test_indication_stores_match_schema_and_keep_missing_metadata():
     hnscc = resolve_feature_record("CD274", "CTLA4", indication="HNSCC")
     assert hcc["feature_status"] == "complete"
     assert hcc["readiness_status"] == "review_required"
-    assert hcc["provenance_assessment"]["lineage_status"] == "legacy_source_reproduced"
+    assert hcc["provenance_assessment"]["lineage_status"] == "legacy_source_present"
     assert hcc["provenance_assessment"]["normal_split_audit"]["compared_feature_values"] == 99
-    assert hcc["provenance_assessment"]["population_annotation_status"] == "review_required"
+    assert hcc["provenance_assessment"]["population_annotation_status"] == "source_mapped"
+    assert hcc["provenance_assessment"]["lineage_mapping_evidence"]["sha256_valid"] is True
+    assert "Target-specific use" in hcc["provenance_assessment"]["review_reasons"][1]
     assert nsclc["feature_status"] == "complete"
     assert all(math.isfinite(value) for value in hcc["features"].values())
     assert all(math.isfinite(value) for value in nsclc["features"].values())
@@ -72,7 +74,10 @@ def test_pdac_is_structured_unavailable_and_store_summary_reports_it():
     assert summary["feature_order"] == FEATURE_ORDER
     assert summary["stores"]["HCC"]["complete_rows"] == 9
     assert summary["stores"]["HCC"]["status"] == "review_required"
-    assert summary["stores"]["HCC"]["provenance_status"] == "legacy_source_reproduced"
+    assert summary["stores"]["HCC"]["technical_completeness_status"] == "complete"
+    assert summary["stores"]["HCC"]["scientific_validation_status"] == "review_required"
+    assert summary["stores"]["HCC"]["provenance_status"] == "legacy_source_present"
+    assert summary["stores"]["HCC"]["provenance"]["lineage_mapping_evidence"]["cluster_count"] == 29
     assert summary["stores"]["NSCLC"]["complete_rows"] == 9
     assert summary["stores"]["HNSCC"]["status"] == "incomplete"
     assert summary["stores"]["HNSCC"]["missing_features"] == ["safety_score"]

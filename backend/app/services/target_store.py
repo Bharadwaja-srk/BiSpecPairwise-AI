@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import csv
+import hashlib
 import logging
 import math
 import os
@@ -93,6 +95,71 @@ def _pathway_source_status(provenance: Any) -> str:
     return "legacy_path_recorded" if candidate.is_file() else "source_missing"
 
 
+def _hcc_lineage_mapping_assessment(rows: list[Any]) -> dict[str, Any]:
+    """Validate the HCC source-cluster map without treating clusters as tumor identity."""
+    relative_map = "data/processed/hcc_v2/cluster_lineage_map.csv"
+    manifest_path = _PROJECT_ROOT / "data/processed/hcc_v2/artifact_manifest.json"
+    mapping_path = _PROJECT_ROOT / relative_map
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        recorded = manifest.get("outputs", {}).get("cluster_lineage_map.csv", {})
+        digest = hashlib.sha256(mapping_path.read_bytes()).hexdigest()
+        stat = mapping_path.stat()
+        map_hash_valid = (
+            manifest.get("generator") == "hcc_v2_pipeline/1.0"
+            and recorded.get("sha256") == digest
+            and recorded.get("size_bytes") == stat.st_size
+        )
+        with mapping_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            map_rows = list(csv.DictReader(handle))
+    except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+        return {
+            "status": "unverified",
+            "artifact": relative_map,
+            "reason": "The versioned HCC cluster-lineage map or its integrity manifest is unavailable.",
+        }
+
+    lineages = {
+        str(row.get("cluster_id", "")).strip(): str(row.get("lineage", "")).strip()
+        for row in map_rows
+        if str(row.get("cluster_id", "")).strip() and str(row.get("lineage", "")).strip()
+    }
+    sources_valid = bool(map_rows) and all(
+        str(row.get("source", "")).strip() for row in map_rows
+    )
+    expected_ids = {str(value) for value in range(29)}
+    selected_ids = {
+        str(cluster).strip()
+        for row in rows
+        if isinstance(row, dict) and isinstance(row.get("provenance"), dict)
+        for cluster in (row["provenance"].get("populations") or [])
+    }
+    mapping_valid = (
+        map_hash_valid
+        and len(lineages) == 29
+        and set(lineages) == expected_ids
+        and sources_valid
+        and bool(selected_ids)
+        and selected_ids.issubset(lineages)
+    )
+    return {
+        "status": "source_mapped" if mapping_valid else "unverified",
+        "artifact": relative_map,
+        "manifest": "data/processed/hcc_v2/artifact_manifest.json",
+        "sha256_valid": map_hash_valid,
+        "cluster_count": len(lineages) if mapping_valid else None,
+        "selected_cluster_ids": sorted(selected_ids, key=lambda value: (0, int(value)) if value.isdigit() else (1, value)),
+        "selected_lineages": {cluster: lineages[cluster] for cluster in sorted(selected_ids) if cluster in lineages},
+        "source": "Sharma et al., Cell 2020, Table S2/Fig. 1B, DOI 10.1016/j.cell.2020.08.040",
+        "reason": (
+            "All 29 source Louvain IDs are mapped to broad source-defined lineages, including every ID referenced by the legacy feature rows. "
+            "This mapping does not validate target-specific cluster selection or malignant identity."
+            if mapping_valid
+            else "The source map did not pass its manifest, completeness, citation, or selected-cluster checks."
+        ),
+    }
+
+
 def _store_provenance_assessment(indication: str, rows: list[Any]) -> dict[str, Any]:
     """Expose source lineage separately from numeric row completeness."""
     if indication == "HCC":
@@ -108,17 +175,19 @@ def _store_provenance_assessment(indication: str, rows: list[Any]) -> dict[str, 
         )
         source_exists = (_PROJECT_ROOT / expected_matrix).is_file()
         lineage_status = (
-            "legacy_source_reproduced"
+            "legacy_source_present"
             if consistent_legacy_lineage and source_exists
             else "review_required"
         )
+        lineage_mapping = _hcc_lineage_mapping_assessment(rows)
         return {
             "status": "review_required",
             "lineage_status": lineage_status,
             "feature_source": expected_matrix if consistent_legacy_lineage else None,
             "canonical_preprocessing_artifact": "data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad",
-            "population_annotation_status": "review_required",
-            "population_annotation_reason": "louvain identifiers are not verified biological cell-type labels",
+            "population_annotation_status": lineage_mapping["status"],
+            "population_annotation_reason": lineage_mapping["reason"],
+            "lineage_mapping_evidence": lineage_mapping,
             "normal_split_audit": {
                 "status": "reproduced_from_legacy_matrix",
                 "column": "NormalvsTumor",
@@ -129,7 +198,10 @@ def _store_provenance_assessment(indication: str, rows: list[Any]) -> dict[str, 
                 "matched_rows": 9,
                 "compared_feature_values": 99,
             },
-            "review_reasons": ["population labels require biological annotation review"],
+            "review_reasons": [
+                "The legacy build_feature_store/1.0 generator is not present in the repository; its nine rows do not bind per-feature formulas, units, and exact code/configuration hashes to the stored values.",
+                "Target-specific use of source-mapped Louvain lineages remains unreviewed; broad lineage names do not establish malignant identity, target suitability, or therapeutic safety.",
+            ],
         }
     if indication == "HNSCC":
         return {
@@ -140,8 +212,9 @@ def _store_provenance_assessment(indication: str, rows: list[Any]) -> dict[str, 
             "pbl_exclusion_status": "unverified",
             "pbl_exclusion_reason": "input metadata has no verified PBL/sample-fraction exclusion filter",
             "review_reasons": [
-                "population annotation is unverified",
-                "PBL exclusion cannot be verified from current metadata",
+                "All nine legacy feature rows have no finite safety_score. GSE164690 provides peripheral-blood libraries, but PBL is not normal head-and-neck tissue; a defensible safety estimate requires an appropriate normal head-and-neck reference, a prespecified expression contrast, and a validated population scope.",
+                "The legacy rows use raw UMI counts from data/processed/hnscc_leiden.h5ad against a log1p-normalized feature schema and numeric Leiden clusters without a validated cell-type map.",
+                "The source library crosswalk distinguishes PBL, tumor-derived CD45-positive, and tumor-derived CD45-negative fractions, but the legacy feature build did not record or enforce the fraction filter. These fractions must not be treated as cell-type annotations.",
             ],
         }
     return {
@@ -367,6 +440,8 @@ def get_feature_stores_summary() -> dict[str, Any]:
             stores[indication] = {
                 "available": False,
                 "status": "unavailable",
+                "technical_completeness_status": "unavailable",
+                "scientific_validation_status": "unverified",
                 "path": str(path),
                 "row_count": 0,
                 "complete_rows": 0,
@@ -408,6 +483,8 @@ def get_feature_stores_summary() -> dict[str, Any]:
         stores[indication] = {
             "available": True,
             "status": status,
+            "technical_completeness_status": "complete" if incomplete_rows == 0 else "incomplete",
+            "scientific_validation_status": provenance_assessment.get("status", "unverified"),
             "path": str(loaded_path),
             "tumor": store.get("tumor"),
             "dataset": store.get("dataset"),

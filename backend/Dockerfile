@@ -5,6 +5,7 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./backend/
 COPY feature_engineering/ ./feature_engineering/
+COPY docs/target_universe/target_universe_draft_v3.csv ./docs/target_universe/
 RUN mkdir -p /app/data && useradd -m appuser && chown -R appuser /app
 USER appuser
 EXPOSE 8000

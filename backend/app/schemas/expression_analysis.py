@@ -32,10 +32,15 @@ class TargetExpressionMeasurement(BaseModel):
     tumor_mean_log1p: float | None = None
     reference_mean_log1p: float | None = None
     tumor_minus_reference_log1p: float | None = None
+    group_mean_log1p: float | None = None
 
 
 class PatientExpressionRecord(BaseModel):
     biological_group_id: str
+    source_sample_ids: list[str] = Field(default_factory=list)
+    source_metadata: dict[str, str] = Field(default_factory=dict)
+    group_cell_count: int | None = None
+    excluded_cell_count: int = 0
     tumor_specimens: list[str] = Field(default_factory=list)
     reference_specimens: list[str] = Field(default_factory=list)
     tumor_geo_accessions: list[str] = Field(default_factory=list)
@@ -65,6 +70,10 @@ class ExpressionAnalysisResponse(BaseModel):
     coexpression_definition: str | None = None
     biological_group_unit: str
     biological_group_count: int
+    group_record_label: str = "Patient group"
+    record_count_label: str = "Source specimens"
+    group_mean_label: str = "Tumor mean"
+    group_expression_definition: str | None = None
     specimen_count: int
     source_specimen_count: int | None = None
     excluded_specimen_count: int | None = None
@@ -75,3 +84,19 @@ class ExpressionAnalysisResponse(BaseModel):
     limitations: list[str] = Field(default_factory=list)
 
     model_config = ConfigDict(extra="forbid")
+
+
+class DatasetGeneCoverageResponse(BaseModel):
+    indication: Indication
+    dataset_accession: str
+    expression_artifact: str
+    gene_identifier_format: str
+    feature_count: int
+    candidate_catalogue: str
+    candidate_catalogue_status: Literal["pending_scientific_approval"]
+    candidate_count: int
+    available_count: int
+    available_target_symbols: list[str]
+    unavailable_target_symbols: list[str]
+    ambiguous_target_symbols: dict[str, list[str]] = Field(default_factory=dict)
+    coverage_scope: str
