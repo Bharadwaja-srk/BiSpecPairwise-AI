@@ -1,0 +1,23 @@
+sample_id,geo_accession,patient_id,tissue_origin,match_status,evidence_type,evidence_url
+LUNG_N01,GSM3827114,P0001,nLung,normal_only,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827114
+LUNG_N06,GSM3827115,P0006,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827115
+LUNG_N08,GSM3827116,P0008,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827116
+LUNG_N09,GSM3827117,P0009,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827117
+LUNG_N18,GSM3827118,P0018,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827118
+LUNG_N19,GSM3827119,P0019,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827119
+LUNG_N20,GSM3827120,P0020,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827120
+LUNG_N28,GSM3827121,P0028,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827121
+LUNG_N30,GSM3827122,P0030,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827122
+LUNG_N31,GSM3827123,P0031,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827123
+LUNG_N34,GSM3827124,P0034,nLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827124
+LUNG_T06,GSM3827125,P0006,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827125
+LUNG_T08,GSM3827126,P0008,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827126
+LUNG_T09,GSM3827127,P0009,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827127
+LUNG_T18,GSM3827128,P0018,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827128
+LUNG_T19,GSM3827129,P0019,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827129
+LUNG_T20,GSM3827130,P0020,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827130
+LUNG_T25,GSM3827131,P0025,tLung,tumor_only,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827131
+LUNG_T28,GSM3827132,P0028,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827132
+LUNG_T30,GSM3827133,P0030,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827133
+LUNG_T31,GSM3827134,P0031,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827134
+LUNG_T34,GSM3827135,P0034,tLung,matched,GEO sample characteristics,https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3827135
