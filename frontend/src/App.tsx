@@ -613,11 +613,17 @@ function App() {
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="help-card">
+          <a
+            className="help-card"
+            href={`${import.meta.env.BASE_URL}BiSpec_Pairwise.pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Research support: open the project research paper (PDF, new tab)"
+          >
             <div className="help-icon"><CircleHelp size={17} /></div>
-            <div><strong>Research support</strong><span>Explore the project guide</span></div>
+            <div><strong>Research support</strong><span>Open research paper (PDF)</span></div>
             <ArrowUpRight size={15} />
-          </div>
+          </a>
           <button className="profile">
             <div className="avatar">BS</div>
             <div className="profile-info"><strong>Research Team</strong><span>Project workspace</span></div>
