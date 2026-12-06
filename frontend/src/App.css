@@ -73,7 +73,8 @@ button { font: inherit; cursor: pointer; }
 .nav-new { margin-left: auto; font-size: 9px; color: var(--teal); border: 1px solid #28635d; border-radius: 4px; padding: 2px 5px; }
 
 .sidebar-bottom { margin-top: auto; }
-.help-card { display: flex; align-items: center; gap: 9px; padding: 12px 8px; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 14px; color: #a9bac8; }
+.help-card:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.help-card { text-decoration: none; display: flex; align-items: center; gap: 9px; padding: 12px 8px; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 14px; color: #a9bac8; }
 .help-icon { color: var(--teal); }
 .help-card div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .help-card strong { font-size: 11px; color: #e5edf3; }
