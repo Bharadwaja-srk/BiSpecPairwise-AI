@@ -231,6 +231,9 @@ def test_synthetic_preprocessing_keeps_target_outside_hvg_and_records_limits():
     provenance = output.uns["bspai_pdac_target_preserving"]
     assert provenance["dimensions_before"] == {"cells": 6, "genes": 3}
     assert provenance["dimensions_after"] == {"cells": 6, "genes": 2}
+    assert provenance["retained_target_detections"] == {
+        "ENSG_CD274": {"symbol": "CD274", "cells_with_detected_expression": 4},
+    }
     assert provenance["safety_score_status"] == "unavailable"
     assert provenance["feature_readiness"]["target_activity_1"]["calculated"] is False
 

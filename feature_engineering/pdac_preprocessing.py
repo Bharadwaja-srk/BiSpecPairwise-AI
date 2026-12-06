@@ -480,6 +480,18 @@ def preprocess_target_preserving_adata(
     work.var["bspai_highly_variable"] = work.var["highly_variable"].astype(bool)
     work = work[:, selected].copy()
 
+    # Count detections in the retained cohort without densifying the matrix.
+    target_columns = work.var["bspai_required_target"].to_numpy(dtype=bool)
+    target_values = work.X[:, target_columns]
+    positive_cells = np.asarray((target_values > 0).sum(axis=0)).ravel()
+    target_detections = {
+        str(gene_id): {"symbol": str(symbol), "cells_with_detected_expression": int(count)}
+        for gene_id, symbol, count in zip(
+            work.var_names[target_columns], work.var.loc[target_columns, "gene_symbol"],
+            positive_cells, strict=True,
+        )
+    }
+
     try:
         import anndata
         import scanpy
@@ -515,6 +527,7 @@ def preprocess_target_preserving_adata(
         "required_targets": list(required_targets),
         "target_coverage": target_report,
         "target_selection": selection_report,
+        "retained_target_detections": target_detections,
         "sample_selection": sample_selection,
         "sample_metadata_status": sample_metadata.get("status"),
         "sample_ids_retained": sorted(set(work.obs["sample_id"].astype(str))),
@@ -572,7 +585,8 @@ def write_versioned_output(adata: Any, output_path: str | Path, report_path: str
     report.parent.mkdir(parents=True, exist_ok=True)
     try:
         adata.write_h5ad(output_tmp)
-        provenance = adata.uns.get("bspai_pdac_target_preserving", {})
+        provenance = dict(adata.uns.get("bspai_pdac_target_preserving", {}))
+        provenance["output_sha256"] = sha256_file(output_tmp)
         report_tmp.write_text(json.dumps(provenance, indent=2, default=str), encoding="utf-8")
         os.replace(output_tmp, output)
         os.replace(report_tmp, report)
