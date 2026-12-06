@@ -38,6 +38,27 @@ services:
       retries: 5
       start_period: 20s
 
+  pdac-preprocess:
+    profiles: ["research"]
+    build:
+      context: .
+      dockerfile: ml/Dockerfile
+    environment:
+      OPENBLAS_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+    command:
+      - python
+      - -m
+      - feature_engineering.pdac_preprocessing
+      - --sample-metadata
+      - data/pdac_geo_sample_manifest.csv
+      - --out
+      - /output/pdac_target_preserving_v1/pdac_target_preserving.h5ad
+    volumes:
+      - ./data:/app/data:ro
+      - ./docs/target_universe:/app/docs/target_universe:ro
+      - ./data/processed/experiments/pdac_target_preserving_v1:/output/pdac_target_preserving_v1
+
   rag:
     build:
       context: .

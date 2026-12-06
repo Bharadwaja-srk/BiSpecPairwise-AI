@@ -81,20 +81,34 @@ status, and software versions.
 The CLI refuses to run without a complete sample manifest and refuses to
 overwrite any output/report. Its default artifact path is
 `data/processed/experiments/pdac_target_preserving_v1/pdac_target_preserving.h5ad`,
-separate from the active and backup checkpoints. No command was run to build
-this artifact.
+separate from the active and backup checkpoints.
 
 The archive contains 553,895,555 nonzero matrix entries across all samples.
 A full float32 CSR matrix with 32-bit column indices alone would require about
-4.43 GB, before Scanpy temporaries and data-frame overhead. The chosen sample
-scope and its memory need cannot be estimated reliably until a reviewed
-sample manifest exists. A full-source run is therefore deferred; use monitored
-Linux/container resources and a new versioned output path after that manifest
-is reviewed. At this audit the host reported 16.8 GB total RAM with 2.8 GB
-available, and 100.6 GB free on C:. Since even the all-sample sparse matrix
-lower bound exceeds currently available RAM, preprocessing was not run. The
-archive is read from TAR without full extraction; output size has not been
-measured and the CLI stages a new H5AD plus a JSON provenance report.
+4.43 GB before preprocessing temporaries. The archive is read from TAR
+without full extraction. The CLI stages a new H5AD plus a JSON provenance
+report.
+
+## Run in Docker Compose
+
+Place the GEO archive at `data/raw/GSE205013_RAW.tar` and start Docker Desktop
+in Linux container mode. From the repository root, with the Compose `.env`
+configured, launch the optional job:
+
+```powershell
+docker compose run --rm --build --no-deps pdac-preprocess
+```
+
+Compose mounts the inputs read-only and writes the new H5AD and its checksum
+report to `data/processed/experiments/pdac_target_preserving_v1/`. The job uses
+`data/pdac_geo_sample_manifest.csv` and the existing untreated-primary sample
+policy. The CLI refuses to overwrite an existing result. Ordinary
+`docker compose up` leaves this job disabled.
+
+The full run exceeded the 8 GiB Cloud memory limit when the archive was held
+in memory. Use a disk-backed archive and monitor memory during the run. Check
+the report's target retention and detection counts before marking the new
+artifact verified. The output is a separate research checkpoint.
 
 ## Sample manifest contract
 
