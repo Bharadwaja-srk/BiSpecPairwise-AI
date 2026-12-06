@@ -469,3 +469,16 @@ def test_lfs_pointer_preserves_recorded_counts_without_claiming_checkpoint_is_av
     assert body["metadata_available"] is True
     assert body["metrics"]["cell_count"] == 200
     assert body["preprocessing_readiness"]["source_matrix"]["active_hvg_checkpoint_available"] is False
+
+
+def test_pdac_feature_blockers_follow_verified_sample_classification():
+    metadata = json.loads((Path(__file__).resolve().parents[2] / "data/pdac_200k_report.json").read_text())
+    ready = dataset_metadata._pdac_preprocessing_readiness(metadata)
+    assert ready["sample_metadata"]["sample_ids_classified_locally"] == 27
+    feature = ready["feature_readiness"]["double_positive"]
+    assert set(feature["missing_inputs"]) == {"verified cell-population annotations", "enforced cohort selection policy"}
+    assert feature["status"] == "unavailable"
+
+    metadata.pop("geo_sample_classification")
+    missing = dataset_metadata._pdac_preprocessing_readiness(metadata)
+    assert "validated sample manifest" in missing["feature_readiness"]["double_positive"]["missing_inputs"]

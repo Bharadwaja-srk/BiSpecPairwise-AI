@@ -469,6 +469,10 @@ def _pdac_preprocessing_readiness(metadata: dict[str, Any]) -> dict[str, Any]:
             sample_ids_classified_locally=len(samples),
             reason="All checkpoint sample IDs match GEO GSE205013 tissue and treatment records. The current checkpoint still includes all samples.",
         )
+        for feature in readiness["feature_readiness"].values():
+            if "validated sample manifest" in feature["missing_inputs"]:
+                feature["missing_inputs"].remove("validated sample manifest")
+                feature["missing_inputs"].append("enforced cohort selection policy")
         readiness["next_dependencies"][0] = (
             "Validate patient identifiers and apply the sample selection policy during full-gene preprocessing."
         )

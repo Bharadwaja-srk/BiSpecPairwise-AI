@@ -22,6 +22,19 @@ Get-PSDrive C | Select-Object Free   # expect >= ~40 GB free (archives ~4.5 GB +
 docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}'  # expect bspai-ml:step3 present (~2.6 GB)
 ```
 
+### Restore the published PDAC PCA files for the overview
+
+From the repository root, use Git LFS to materialize both files in the host
+data directory mounted by Compose. A fresh clone may contain only small text
+pointers. The backend checks the input and output hashes and inspects the
+embedding before reporting PCA complete.
+
+```powershell
+git lfs pull --include="data/processed/experiments/pdac_200k.h5ad,data/processed/experiments/pdac_200k_pca_test.h5ad"
+Get-FileHash data/processed/experiments/pdac_200k*.h5ad -Algorithm SHA256
+Get-Content data/processed/experiments/pdac_200k_pca_report.json
+```
+
 ## 1. Pancreatic resume (GSE205013, 27 samples, 308,181 cells)
 
 > **ACTIVE PDAC CHECKPOINT (2026-11-30):** canonical

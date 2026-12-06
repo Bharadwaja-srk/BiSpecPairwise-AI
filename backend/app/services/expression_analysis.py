@@ -284,7 +284,7 @@ def _load_hcc(root: Path, target1: str, target2: str) -> ExpressionAnalysisRespo
 @lru_cache(maxsize=1)
 def _blocked_dataset_reasons() -> dict[str, str]:
     return {
-        "PDAC": "PDAC is BLOCKED for expression analysis: the local source lacks a reviewed sample/tissue/treatment manifest and validated biological cell annotations. Gene presence in source feature metadata does not establish measured expression; no patient-level measurement is exposed.",
+        "PDAC": "PDAC is BLOCKED for expression analysis: patient-level target measurements require verified cell-population annotations and a versioned patient expression artifact. Sample tissue and treatment metadata alone cannot supply these measurements. Gene presence in source feature metadata does not establish measured expression; no patient-level measurement is exposed.",
         "HNSCC": "HNSCC is BLOCKED for expression analysis: the active legacy feature input has an unresolved expression-scale mismatch and unvalidated Leiden populations. Peripheral-blood libraries are not tumor or normal head-and-neck tissue; no patient-level measurement is exposed.",
     }
 
