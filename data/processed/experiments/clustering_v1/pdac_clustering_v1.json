@@ -1,0 +1,163 @@
+{
+  "schema_version": "bspai_clustering_v1",
+  "generator": "four_dataset_clustering_v1",
+  "created_utc": "2026-12-06T12:16:40.721888+00:00",
+  "indication": "PDAC",
+  "dataset_accession": "GSE205013",
+  "input_artifact": "data/processed/experiments/pdac_200k_pca_test.h5ad",
+  "input_sha256": "a7ef4c1539207e958fce87d094d800142f43a89162b67a1c77bf76bfb9310e59",
+  "input_size_bytes": 271933342,
+  "input_shape": [
+    200000,
+    2000
+  ],
+  "canonical_checkpoint": "data/processed/experiments/pdac_200k.h5ad",
+  "canonical_checkpoint_sha256": "0754ff5c2b68fd344740494f31d1d1e4e10b35d5d498c5323e01027fcb137edf",
+  "representation": {
+    "key": "X_pca",
+    "n_components": 50,
+    "dtype": "float32",
+    "variance_ratio_sum": 0.34773669252391665,
+    "note": "Stored obsm['X_pca'] (50 components) from the verified PDAC 200,000-cell PCA test artifact, which is a separate derivative of the canonical 200,000-cell checkpoint."
+  },
+  "population_note": "All 200,000 downsampled cells and 27 source sample IDs are included; no sample, treatment, or cell-type selection was applied.",
+  "reuse": false,
+  "existing_cluster_column": null,
+  "existing_parameters": null,
+  "graph": {
+    "method": "scanpy.pp.neighbors",
+    "n_neighbors": 15,
+    "metric": "euclidean",
+    "transformer": "pynndescent",
+    "random_state": 0,
+    "connectivities_key": "connectivities",
+    "n_edges": 4579154
+  },
+  "algorithm": {
+    "name": "leiden",
+    "implementation": "scanpy.tl.leiden",
+    "flavor": "igraph",
+    "resolution": 0.5,
+    "random_state": 0,
+    "n_iterations": 2,
+    "directed": false,
+    "use_weights": true,
+    "cluster_key": "leiden"
+  },
+  "parameters": {
+    "n_neighbors": 15,
+    "resolution": 0.5,
+    "random_state": 0,
+    "n_iterations": 2,
+    "directed": false,
+    "use_weights": true,
+    "representation": "X_pca"
+  },
+  "software": {
+    "python": "3.14.4",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "pandas": "3.1.2",
+    "anndata": "0.13.4",
+    "scanpy": "1.11.5",
+    "leidenalg": "0.12.0",
+    "igraph": "1.0.0"
+  },
+  "observation_alignment": {
+    "input_n_obs": 200000,
+    "output_n_obs": 200000,
+    "unique_input_obs_names": true,
+    "obs_names_sha256": "e90bfb4eca1b5956ff7b8c1a807e4108847b72db3da537213580ae733fce0d68",
+    "missing_labels": 0,
+    "label_set_count": 30,
+    "all_cells_labeled": true,
+    "sample_id_count": 27
+  },
+  "clusters": {
+    "count": 30,
+    "sizes": {
+      "0": 8493,
+      "1": 5310,
+      "10": 1424,
+      "11": 3870,
+      "12": 6275,
+      "13": 3995,
+      "14": 18298,
+      "15": 5491,
+      "16": 24787,
+      "17": 15374,
+      "18": 916,
+      "19": 5247,
+      "2": 13583,
+      "20": 7871,
+      "21": 1879,
+      "22": 8415,
+      "23": 1915,
+      "24": 405,
+      "25": 6742,
+      "26": 3082,
+      "27": 781,
+      "28": 486,
+      "29": 7773,
+      "3": 3335,
+      "4": 18512,
+      "5": 9288,
+      "6": 4271,
+      "7": 5826,
+      "8": 3145,
+      "9": 3211
+    },
+    "size_summary": {
+      "min": 405,
+      "median": 5278.5,
+      "max": 24787,
+      "clusters_lt_10_cells": 0,
+      "singleton_clusters": 0
+    }
+  },
+  "validation": {
+    "status": "validated_computational",
+    "checks": {
+      "input_hash_valid": true,
+      "graph_present": true,
+      "output_hash_valid": true
+    },
+    "metrics": {
+      "determinism_ari": 1.0,
+      "seed_stability_ari": 0.6971064443268539,
+      "alternate_backend_stability_ari": null,
+      "existing_label_subsample_stability_ari": null,
+      "silhouette_score": 0.13119584321975708,
+      "modularity": 0.8980978553527155,
+      "neighbor_label_agreement": 0.9502373731833258,
+      "cluster_sample_ami": 0.42103910161672153,
+      "n_clusters": 30,
+      "n_cells": 200000
+    },
+    "thresholds": {
+      "min_determinism_ari": 0.99,
+      "min_stability_ari": 0.6,
+      "silhouette_sample_size": 5000,
+      "subsample_validation_size": null
+    },
+    "failures": [],
+    "note": "Computational validation only: structural alignment, determinism, stability, silhouette, modularity, and graph agreement. It is not biological validation."
+  },
+  "biological_interpretation": {
+    "status": "not_independently_validated",
+    "cell_type_labels_provided": false,
+    "note": "Cluster IDs are arbitrary computational assignments. No independent marker, histology, or cell-type validation was performed."
+  },
+  "output_artifact": "data/processed/experiments/clustering_v1/pdac_clusters_v1.csv.gz",
+  "output_sha256": "f9a4a0452ff84d3224de3e7c145b3696f18d6d266ad343e29df0f714146a6fb5",
+  "assignment_sha256": "ee83d9da55c897db44d484105de1b653765da2882c01f172e1384edcb8046f3d",
+  "output_size_bytes": 1126419,
+  "limitations": [
+    "Each indication was clustered independently; no datasets or expression values were merged or compared.",
+    "Clusters are exploratory computational groupings, not validated biological cell types, target activity, efficacy, safety, or clinical labels.",
+    "No supervised target-pair ranking model or synthetic clinical label was used.",
+    "The canonical PDAC checkpoint lacks PCA/neighbors; clustering uses the separate verified PCA test artifact derived from it.",
+    "The obs 'sample' field is a processing batch, not a biological or treatment label; the sample_id field identifies source samples.",
+    "No verified cell-type or normal-pancreas annotations are attached, so clusters cannot be interpreted as tissue or cell populations."
+  ]
+}

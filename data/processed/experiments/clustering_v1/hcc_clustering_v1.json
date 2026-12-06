@@ -1,0 +1,153 @@
+{
+  "schema_version": "bspai_clustering_v1",
+  "generator": "four_dataset_clustering_v1",
+  "created_utc": "2026-12-06T12:18:34.554486+00:00",
+  "indication": "HCC",
+  "dataset_accession": "GSE156625",
+  "input_artifact": "data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad",
+  "input_sha256": "8bdc4a67af1fa6eb9875fc33c82345bfbd472fab2d941a0aff1196ea4215e56a",
+  "input_size_bytes": 1206307251,
+  "input_shape": [
+    73589,
+    2000
+  ],
+  "canonical_checkpoint": "data/processed/experiments/hcc_canonical/hcc_bspai_2000hvg_pca50.h5ad",
+  "canonical_checkpoint_sha256": "8bdc4a67af1fa6eb9875fc33c82345bfbd472fab2d941a0aff1196ea4215e56a",
+  "representation": {
+    "key": "X_pca",
+    "n_components": 50,
+    "dtype": "float32",
+    "variance_ratio_sum": 0.3191671736447224,
+    "note": "Stored obsm['X_pca'] (50 components) from the canonical 73,589-cell HCC checkpoint."
+  },
+  "population_note": "All 73,589 cells, including tumor, adjacent-normal, and healthy-donor HN1 cells, are included; no lineage or tissue selection was applied.",
+  "reuse": false,
+  "existing_cluster_column": null,
+  "existing_parameters": null,
+  "graph": {
+    "method": "scanpy.pp.neighbors",
+    "n_neighbors": 15,
+    "metric": "euclidean",
+    "transformer": "pynndescent",
+    "random_state": 0,
+    "connectivities_key": "connectivities",
+    "n_edges": 1714238
+  },
+  "algorithm": {
+    "name": "leiden",
+    "implementation": "scanpy.tl.leiden",
+    "flavor": "igraph",
+    "resolution": 0.5,
+    "random_state": 0,
+    "n_iterations": 2,
+    "directed": false,
+    "use_weights": true,
+    "cluster_key": "leiden"
+  },
+  "parameters": {
+    "n_neighbors": 15,
+    "resolution": 0.5,
+    "random_state": 0,
+    "n_iterations": 2,
+    "directed": false,
+    "use_weights": true,
+    "representation": "X_pca"
+  },
+  "software": {
+    "python": "3.14.4",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "pandas": "3.1.2",
+    "anndata": "0.13.4",
+    "scanpy": "1.11.5",
+    "leidenalg": "0.12.0",
+    "igraph": "1.0.0"
+  },
+  "observation_alignment": {
+    "input_n_obs": 73589,
+    "output_n_obs": 73589,
+    "unique_input_obs_names": true,
+    "obs_names_sha256": "00f0fc6a6d6615e66c95310f748efc9b7520526e3811c383f9c0ceaed41d4db1",
+    "missing_labels": 0,
+    "label_set_count": 21,
+    "all_cells_labeled": true,
+    "sample_id_count": 58
+  },
+  "clusters": {
+    "count": 21,
+    "sizes": {
+      "0": 12982,
+      "1": 3018,
+      "10": 3674,
+      "11": 796,
+      "12": 1398,
+      "13": 7473,
+      "14": 3736,
+      "15": 1908,
+      "16": 343,
+      "17": 3241,
+      "18": 3640,
+      "19": 4792,
+      "2": 5653,
+      "20": 952,
+      "3": 131,
+      "4": 6361,
+      "5": 369,
+      "6": 2248,
+      "7": 5641,
+      "8": 4784,
+      "9": 449
+    },
+    "size_summary": {
+      "min": 131,
+      "median": 3241.0,
+      "max": 12982,
+      "clusters_lt_10_cells": 0,
+      "singleton_clusters": 0
+    }
+  },
+  "validation": {
+    "status": "validated_computational",
+    "checks": {
+      "input_hash_valid": true,
+      "graph_present": true,
+      "output_hash_valid": true
+    },
+    "metrics": {
+      "determinism_ari": 1.0,
+      "seed_stability_ari": 0.7409783330690692,
+      "alternate_backend_stability_ari": null,
+      "existing_label_subsample_stability_ari": null,
+      "silhouette_score": -0.0010511856526136398,
+      "modularity": 0.8689742502712396,
+      "neighbor_label_agreement": 0.9379106967104871,
+      "cluster_sample_ami": 0.337179525433587,
+      "n_clusters": 21,
+      "n_cells": 73589
+    },
+    "thresholds": {
+      "min_determinism_ari": 0.99,
+      "min_stability_ari": 0.6,
+      "silhouette_sample_size": 5000,
+      "subsample_validation_size": null
+    },
+    "failures": [],
+    "note": "Computational validation only: structural alignment, determinism, stability, silhouette, modularity, and graph agreement. It is not biological validation."
+  },
+  "biological_interpretation": {
+    "status": "not_independently_validated",
+    "cell_type_labels_provided": false,
+    "note": "Cluster IDs are arbitrary computational assignments. No independent marker, histology, or cell-type validation was performed."
+  },
+  "output_artifact": "data/processed/experiments/clustering_v1/hcc_clusters_v1.csv.gz",
+  "output_sha256": "6d1bc2e3d88b96d901d28db6c035a24765c076fe42c5842774ed4246b650f646",
+  "assignment_sha256": "4878a1d75cf1bca06fb302e61d40dcc9856f8ef9e683c4b481e05a9be8e73387",
+  "output_size_bytes": 400690,
+  "limitations": [
+    "Each indication was clustered independently; no datasets or expression values were merged or compared.",
+    "Clusters are exploratory computational groupings, not validated biological cell types, target activity, efficacy, safety, or clinical labels.",
+    "No supervised target-pair ranking model or synthetic clinical label was used.",
+    "The canonical HCC checkpoint has no graph or cluster assignments; the legacy hcc.h5ad author Louvain clusters are a separate artifact and are not reused.",
+    "Tumor, adjacent-normal, and HN1 cells are clustered together; clusters are not malignant-cell or cell-type calls."
+  ]
+}
