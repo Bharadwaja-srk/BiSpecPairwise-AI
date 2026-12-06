@@ -1,0 +1,5 @@
+study,arms,indication,pair_left,pair_right,endpoint,time_frame,analyzed_n_left,analyzed_n_right,effect,confidence_interval,source,disposition,features_left,features_right,v2_ready_both
+NCT06444009,ivonescimab vs cadonilimab,HNSCC,PDCD1__VEGFA,CTLA4__PDCD1,pCR,at surgery approximately 9-10 weeks,,,,,https://clinicaltrials.gov/study/NCT06444009,no_verified_comparative_effect,incomplete,incomplete,False
+NCT05061550,3 vs 6,NSCLC,CTLA4__PDCD1,PDCD1__TIGIT,pCR,approximately 15 weeks,,,,,https://clinicaltrials.gov/study/NCT05061550,no_verified_comparative_effect,complete,complete,False
+NCT04686305,3A vs 4A,NSCLC,CTLA4__PDCD1,PDCD1__TIGIT,confirmed ORR,approximately 12 months,,,,,https://clinicaltrials.gov/study/NCT04686305,no_verified_comparative_effect,complete,complete,False
+NCT04686305,3B vs 4B,NSCLC,CTLA4__PDCD1,PDCD1__TIGIT,confirmed ORR,approximately 12 months,,,,,https://clinicaltrials.gov/study/NCT04686305,no_verified_comparative_effect,complete,complete,False
