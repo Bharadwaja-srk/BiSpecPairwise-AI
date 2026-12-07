@@ -7,40 +7,69 @@ from __future__ import annotations
 import argparse
 import os
 
+from typing import Any
+
 from ml.config import RANDOM_SEED, seed_everything
-from ml.data.datasets import load_artifact, save_artifact
-from ml.data.pairwise import validate_feature_matrix
+from ml.data.datasets import save_artifact
+from ml.data.pairwise import prohibit_stage_rank, validate_feature_matrix
+from ml.training.config import XGBoostHyperparameters
 
 
-DEFAULT_PARAMS = {
-    "learning_rate": 0.1,
-    "n_estimators": 100,
-    "max_depth": 10,
-    "subsample": 0.9,
-    "colsample_bytree": 0.9,
-    "reg_lambda": 1.0,
-    "random_state": RANDOM_SEED,
-    "n_jobs": -1,
-    "eval_metric": "logloss",
-}
+SMALL_SAMPLE_PARAMS: dict[str, Any] = XGBoostHyperparameters.small_sample_regularized().to_xgb_params()
+DEFAULT_PARAMS: dict[str, Any] = XGBoostHyperparameters.paper_default().to_xgb_params()
 
 
-def make_model(params: dict | None = None):
+def resolve_hyperparameters(
+    params: XGBoostHyperparameters | dict[str, Any] | None = None,
+    *,
+    preset: str = "small_sample_regularized",
+    seed: int = RANDOM_SEED,
+) -> XGBoostHyperparameters:
+    """Resolve and validate XGBoostHyperparameters from config object, dict, or preset."""
+    if isinstance(params, XGBoostHyperparameters):
+        return XGBoostHyperparameters.from_preset(
+            params.preset,
+            overrides={**params.to_dict(), "random_state": seed},
+            seed=seed,
+        )
+    return XGBoostHyperparameters.from_preset(
+        preset,
+        overrides=params,
+        seed=seed,
+    )
+
+
+def make_model(
+    params: XGBoostHyperparameters | dict[str, Any] | None = None,
+    *,
+    preset: str = "paper_default",
+    seed: int = RANDOM_SEED,
+):
     from xgboost import XGBClassifier
 
-    p = {**DEFAULT_PARAMS, **(params or {})}
-    return XGBClassifier(**p)
+    if isinstance(params, XGBoostHyperparameters):
+        cfg = params
+    elif params is None and preset == "paper_default":
+        cfg = XGBoostHyperparameters.from_preset("paper_default", seed=seed)
+    else:
+        cfg = resolve_hyperparameters(params, preset=preset, seed=seed)
+    return XGBClassifier(**cfg.to_xgb_params())
 
 
 def train(df, feature_cols: list[str], label_col: str = "label",
-          params: dict | None = None, seed: int = RANDOM_SEED):
+          params: XGBoostHyperparameters | dict[str, Any] | None = None,
+          seed: int = RANDOM_SEED,
+          *,
+          preset: str = "small_sample_regularized"):
     seed_everything(seed)
+    prohibit_stage_rank(label_col, context="train_xgboost.train")
     missing = [name for name in feature_cols if name not in df.columns]
     if missing:
         raise ValueError(f"missing feature columns: {missing}")
     X = validate_feature_matrix(df.loc[:, feature_cols].to_numpy(), feature_names=feature_cols)
     y = df[label_col].to_numpy()
-    model = make_model({**(params or {}), "random_state": seed})
+    cfg = resolve_hyperparameters(params, preset=preset, seed=seed)
+    model = make_model(cfg, seed=seed)
     model.fit(X, y)
     return model
 

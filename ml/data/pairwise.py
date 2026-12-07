@@ -246,6 +246,16 @@ def build_pairwise(
     }
 
 
+def prohibit_stage_rank(column_name: str | None, *, context: str = "pairwise training") -> None:
+    """Block legacy stage_rank usage as a efficacy or training target column."""
+    normalized = str(column_name or "").strip().lower()
+    if normalized == "stage_rank":
+        raise ValueError(
+            f"{context}: 'stage_rank' is prohibited as a training or evaluation label "
+            "(Task 10D.88A / 10D.104); supply validated EndpointDefinition-backed outcomes instead."
+        )
+
+
 def group_split(
     pair_ids: Sequence[str], n_splits: int = 5, seed: int = 42
 ) -> list[tuple[np.ndarray, np.ndarray]]:
@@ -268,14 +278,27 @@ def group_split(
     return [(train, test) for train, test in splitter.split(np.zeros(len(ids)), groups=ids)]
 
 
+def multi_axis_group_split(
+    records: Sequence[Any],
+    *,
+    n_splits: int = 5,
+    y: Sequence[int] | np.ndarray | None = None,
+) -> tuple[list[tuple[np.ndarray, np.ndarray]], Any]:
+    """Return deterministic GroupKFold splits over multi-axis connected components."""
+    from ml.evaluation.splitting import connected_component_cv_splits
+
+    return connected_component_cv_splits(records, y=y, n_splits=n_splits)
+
+
 def build_pairwise_df(
     df: pd.DataFrame,
     feature_cols: list[str],
-    rank_col: str = "stage_rank",
+    rank_col: str = "outcome_rank",
     max_pairs: int | None = None,
     seed: int = 42,
 ) -> dict:
     """Build strict comparisons from records with canonical feature order and IDs."""
+    prohibit_stage_rank(rank_col, context="build_pairwise_df")
     if list(feature_cols) != FEATURE_ORDER:
         raise ValueError(
             f"incorrect feature order; expected canonical order {FEATURE_ORDER}, "

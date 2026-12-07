@@ -1,0 +1,266 @@
+{
+  "task_id": "Task 10D.123",
+  "generated_utc": "2026-12-07T07:12:56.763779+00:00",
+  "governance_state": {
+    "proposal_v2_path": "docs/target_universe/curated_label_proposal_v2.json",
+    "proposal_v2_sha256": "56ff1ba480639f04daf92b6b6506136068e475c10638fceafb30a50922fa8b82",
+    "proposal_v1_path": "docs/target_universe/curated_label_proposal_v1.json",
+    "proposal_v1_sha256": "6ac5a1f6a5234dbc4ad12db84fc22d259776b1bc25b3e3fa4466e33c5785bcc5",
+    "proposal_status": "PROPOSAL_ONLY_NO_ACCEPTED_LABELS",
+    "scientific_endpoint_registry": "NONE_APPROVED",
+    "nsclc_endpoint_decision": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+    "nsclc_pairwise_comparison_rows": 0,
+    "repository_readiness_verdict": "BLOCKED",
+    "repository_training_authorized": false,
+    "note_readiness_script_path_check": "evaluate_repository_readiness currently inspects curated_label_proposal_v1.json (0/28 accepted) while curated_label_proposal_v2.json supersedes v1 with 0/30 accepted."
+  },
+  "v2_counts": {
+    "total_records": 30,
+    "v1_source_records": 28,
+    "status_counts": {
+      "PENDING_REVIEW": 22,
+      "REJECTED": 8
+    },
+    "tier_counts": {
+      "Tier A (PENDING_REVIEW \u2014 outcome-bearing; endpoint & ISO/primary provenance needed)": 10,
+      "Tier B (PENDING_REVIEW \u2014 maturity/disposition/registry only; no harmonized efficacy outcome)": 10,
+      "Tier D (PENDING_REVIEW \u2014 out of current biological scope)": 2,
+      "Tier R (REJECTED \u2014 exclude, never coerce to negative)": 8
+    },
+    "by_indication": {
+      "HCC": {
+        "PENDING_REVIEW": 4,
+        "REJECTED": 2
+      },
+      "HNSCC": {
+        "PENDING_REVIEW": 4
+      },
+      "NSCLC": {
+        "PENDING_REVIEW": 12,
+        "REJECTED": 5
+      },
+      "PDAC": {
+        "PENDING_REVIEW": 2,
+        "REJECTED": 1
+      }
+    },
+    "non_null_label_values": 0,
+    "records_with_endpoint_name": 0,
+    "records_with_evidence_type": 30,
+    "records_with_evidence_identifier": 28,
+    "records_with_exact_iso_date": 2,
+    "records_with_study_group_id": 24,
+    "records_with_patient_group_id": 0,
+    "provenance_valid_count": 0,
+    "pairwise_eligible_count": 0,
+    "feature_store_complete_pair_count": 18,
+    "repeated_indication_pair_groups": [
+      {
+        "indication": "HCC",
+        "target_pair": "CTLA4__PDCD1",
+        "record_count": 2
+      },
+      {
+        "indication": "HNSCC",
+        "target_pair": "CTLA4__PDCD1",
+        "record_count": 2
+      },
+      {
+        "indication": "HNSCC",
+        "target_pair": "EGFR__LGR5",
+        "record_count": 2
+      },
+      {
+        "indication": "NSCLC",
+        "target_pair": "CD274__CTLA4",
+        "record_count": 2
+      },
+      {
+        "indication": "NSCLC",
+        "target_pair": "CD274__TNFRSF9",
+        "record_count": 2
+      },
+      {
+        "indication": "NSCLC",
+        "target_pair": "CTLA4__PDCD1",
+        "record_count": 2
+      },
+      {
+        "indication": "NSCLC",
+        "target_pair": "PDCD1__TIGIT",
+        "record_count": 2
+      },
+      {
+        "indication": "NSCLC",
+        "target_pair": "PDCD1__VEGFA",
+        "record_count": 2
+      }
+    ]
+  },
+  "independence_audit_v2": {
+    "ready_for_independent_evaluation": false,
+    "duplicate_label_ids": [],
+    "duplicate_pair_observations": [
+      [
+        "GSE131907",
+        "nsclc",
+        "",
+        "CD274__CTLA4"
+      ],
+      [
+        "GSE131907",
+        "nsclc",
+        "",
+        "CD274__TNFRSF9"
+      ],
+      [
+        "GSE131907",
+        "nsclc",
+        "",
+        "CTLA4__PDCD1"
+      ],
+      [
+        "GSE131907",
+        "nsclc",
+        "",
+        "PDCD1__TIGIT"
+      ],
+      [
+        "GSE131907",
+        "nsclc",
+        "",
+        "PDCD1__VEGFA"
+      ],
+      [
+        "GSE156625",
+        "hcc",
+        "",
+        "CTLA4__PDCD1"
+      ],
+      [
+        "GSE164690",
+        "hnscc",
+        "",
+        "CTLA4__PDCD1"
+      ],
+      [
+        "GSE164690",
+        "hnscc",
+        "",
+        "EGFR__LGR5"
+      ]
+    ],
+    "train_test_overlaps": [],
+    "issues": [],
+    "warnings": [
+      "repeated target-pair observations for ('GSE131907', 'nsclc', '', 'PDCD1__VEGFA'); preserve program/study identity and do not count as independent pairs",
+      "repeated target-pair observations for ('GSE131907', 'nsclc', '', 'CD274__CTLA4'); preserve program/study identity and do not count as independent pairs",
+      "repeated target-pair observations for ('GSE131907', 'nsclc', '', 'PDCD1__TIGIT'); preserve program/study identity and do not count as independent pairs",
+      "repeated target-pair observations for ('GSE131907', 'nsclc', '', 'CTLA4__PDCD1'); preserve program/study identity and do not count as independent pairs",
+      "repeated target-pair observations for ('GSE131907', 'nsclc', '', 'CD274__TNFRSF9'); preserve program/study identity and do not count as independent pairs",
+      "repeated target-pair observations for ('GSE156625', 'hcc', '', 'CTLA4__PDCD1'); preserve program/study identity and do not count as independent pairs",
+      "repeated target-pair observations for ('GSE164690', 'hnscc', '', 'CTLA4__PDCD1'); preserve program/study identity and do not count as independent pairs",
+      "repeated target-pair observations for ('GSE164690', 'hnscc', '', 'EGFR__LGR5'); preserve program/study identity and do not count as independent pairs",
+      "program KN046 appears in 4 labels; keep the group together in any future split",
+      "program cadonilimab appears in 3 labels; keep the group together in any future split",
+      "program ivonescimab appears in 2 labels; keep the group together in any future split",
+      "program opamtistomig appears in 2 labels; keep the group together in any future split",
+      "program petosemtamab appears in 2 labels; keep the group together in any future split",
+      "program rilvegostomig appears in 3 labels; keep the group together in any future split",
+      "program volrustomig appears in 3 labels; keep the group together in any future split",
+      "program zenocutuzumab appears in 2 labels; keep the group together in any future split",
+      "evidence source NCT02912949 is shared by 2 labels",
+      "evidence source https://www.mykxlg.com/online_features/press_releases/leads-biolabs-opamtistomig-pd-l1-4-1bb-bispecific-antibody-advances-to-expansion-phase-in-first/article_7aaa795d-5ebf-5e58-ae1c-20fb1ce8a871.html is shared by 2 labels"
+    ]
+  },
+  "feature_stores": {
+    "NSCLC": {
+      "path": "data/features/nsclc_v2/nsclc_feature_store_v2.json",
+      "sha256": "13342734264c18c7cc1c2fc0d686a5927f7ab78b415af1a9f34987850fb778c8",
+      "exists": true,
+      "version": "nsclc_feature_store/2.0.0",
+      "complete_pairs": 8,
+      "incomplete_pairs": 0,
+      "complete_pair_ids": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "incomplete_pair_ids": [],
+      "training_ready": false,
+      "biological_validation_status": "NOT BIOLOGICALLY VALIDATED \u2014 LOCAL EVIDENCE INSUFFICIENT \u2014 HUMAN REVIEW PENDING (Task 10D.84)",
+      "provenance_issues": [
+        "feature store declares training_ready=false",
+        "biological validation status blocks training: NOT BIOLOGICALLY VALIDATED \u2014 LOCAL EVIDENCE INSUFFICIENT \u2014 HUMAN REVIEW PENDING (Task 10D.84)"
+      ]
+    },
+    "HCC": {
+      "path": "data/processed/hcc_v2/feature_store.json",
+      "sha256": "127aa090079a08041f8538b16ec9e5dbad68a3faab33bf47c19704d9395526ee",
+      "exists": true,
+      "version": "hcc_v2_pipeline/1.0",
+      "complete_pairs": 9,
+      "incomplete_pairs": 0,
+      "complete_pair_ids": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__LGR5",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "incomplete_pair_ids": [],
+      "training_ready": false,
+      "biological_validation_status": "PARTIALLY BIOLOGICALLY SUPPORTED \u2014 HUMAN REVIEW PENDING (Task 10D.76 / 10D.103)",
+      "provenance_issues": [
+        "feature store training_readiness blocker: blocked: two eligible HCC target-pair groups have equal phase ranks",
+        "feature store feature_readiness review required: review_required: patient-level population coverage varies by pair; exclusions are explicit",
+        "row CD274__CTLA4 has readiness_status=review_required_patient_group_coverage",
+        "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED \u2014 HUMAN REVIEW PENDING (Task 10D.76 / 10D.103)"
+      ]
+    },
+    "HNSCC": {
+      "path": "data/precomputed_features_hnscc.json",
+      "sha256": "ce99501d7207027511617add8f3c815bc3b4af0f7681ececcd218932657cd41c",
+      "exists": true,
+      "version": "build_feature_store/1.0",
+      "complete_pairs": 0,
+      "incomplete_pairs": 9,
+      "complete_pair_ids": [],
+      "incomplete_pair_ids": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__LGR5",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "training_ready": false,
+      "biological_validation_status": "PARTIALLY BIOLOGICALLY SUPPORTED \u2014 BROAD-LINEAGE ONLY \u2014 HUMAN REVIEW PENDING (Task 10D.87 / 10D.109)",
+      "provenance_issues": [
+        "incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+        "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED \u2014 BROAD-LINEAGE ONLY \u2014 HUMAN REVIEW PENDING (Task 10D.87 / 10D.109)"
+      ]
+    },
+    "PDAC": {
+      "path": "data/precomputed_features_pdac.json",
+      "exists": false,
+      "complete_pairs": 0,
+      "incomplete_pairs": 0,
+      "complete_pair_ids": [],
+      "training_ready": false,
+      "biological_validation_status": "OUT OF SCOPE FOR BIOLOGICAL VALIDATION (Task 10D.66)"
+    }
+  }
+}

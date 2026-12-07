@@ -2,8 +2,16 @@
 
 791 tumor-indication BsAbs across 5 ordinal levels. Lower number = more
 advanced. No fabrication: unknown labels raise ValueError.
+
+LEGACY ANALYSIS ONLY — NOT A TRAINING ENTRY POINT. The produced ``stage_rank``
+column mixes development phase with program disposition and is prohibited as a
+supervised target. Task 10D.104/10D.116 training paths must never import this
+module.
 """
 from __future__ import annotations
+
+# Marker used by tests to prove the legacy `stage_rank` path stays isolated.
+LEGACY_STAGE_RANK_TARGET = True
 
 import pandas as pd
 

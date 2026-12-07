@@ -31,6 +31,15 @@ import {
 } from './services/api.ts'
 import './App.css'
 
+const researchPaperUrl = `${import.meta.env.BASE_URL}BiSpec_Pairwise.pdf`
+const projectTeam = [
+  { name: 'Vennela Hasini', rollNumber: '25P81A05B6' },
+  { name: 'Bharadwaja', rollNumber: '25P81A6627' },
+  { name: 'Dharani', rollNumber: '25P81A6620' },
+  { name: 'Advith', rollNumber: '25P81A6623' },
+  { name: 'Dhanush', rollNumber: '25P81A6656' },
+]
+
 const navigation = [
   { title: 'WORKSPACE', items: [
     { name: 'Overview', icon: LayoutDashboard },
@@ -309,7 +318,11 @@ function DatasetExplorer({ indication, metadata, loading, error, sampleMetadata,
   ] as const
   const datasetDetails = current
     ? metricDefinitions.flatMap((definition) => {
-      const value = current.metrics[definition.key]
+      const value = current.metrics[definition.key] ?? (
+        definition.key === 'sample_count' && sampleMetadata?.indication === indication
+          ? sampleMetadata.record_count
+          : undefined
+      )
       return value === undefined ? [] : [{ ...definition, value: String(value) }]
     })
     : []
@@ -551,6 +564,8 @@ function App() {
     'Expression Analysis': 'Patient-level expression and co-expression measurements; descriptive, not a clinical prediction.',
     'GPT + RAG Assistant': 'Evidence-grounded research interpretation.',
     'Research Reports': 'Review and export research findings.',
+    'Research Support': 'Read the paper behind BiSpec Pairwise AI.',
+    'Project Team': 'Meet the team behind the BiSpec Pairwise AI project.',
   }
 
   const selectPage = (page: string) => {
@@ -613,20 +628,17 @@ function App() {
         </nav>
 
         <div className="sidebar-bottom">
-          <a
-            className="help-card"
-            href={`${import.meta.env.BASE_URL}BiSpec_Pairwise.pdf`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Research support: open the project research paper (PDF, new tab)"
-          >
+
+          <button type="button" className="help-card" onClick={() => selectPage('Research Support')} aria-current={activePage === 'Research Support' ? 'page' : undefined}>
             <div className="help-icon"><CircleHelp size={17} /></div>
             <div><strong>Research support</strong><span>Open research paper (PDF)</span></div>
             <ArrowUpRight size={15} />
-          </a>
-          <button className="profile">
+
+          </button>
+          <button type="button" className="profile" onClick={() => selectPage('Project Team')} aria-current={activePage === 'Project Team' ? 'page' : undefined}>
+
             <div className="avatar">BS</div>
-            <div className="profile-info"><strong>Research Team</strong><span>Project workspace</span></div>
+            <div className="profile-info"><strong>Project Team</strong><span>Project workspace</span></div>
             <Settings size={17} />
           </button>
         </div>
@@ -652,7 +664,7 @@ function App() {
             <div>
               <div className="eyebrow"><span className="eyebrow-line" /> BISPEC PAIRWISE AI <span className="eyebrow-separator">/</span> RESEARCH WORKSPACE</div>
               <h1>{isOverview ? 'Research Overview' : activePage}</h1>
-              <p>{pageDescriptions[activePage]}</p>
+              {pageDescriptions[activePage] && <p>{pageDescriptions[activePage]}</p>}
             </div>
             <div className="heading-actions">
               <button className="secondary-button" onClick={() => selectPage('Research Reports')}><FileText size={16} /> Reports</button>
@@ -789,6 +801,28 @@ function App() {
             />
           ) : activePage === 'GPT + RAG Assistant' ? (
             <RAGAssistant indication={selectedIndication} />
+          ) : activePage === 'Research Support' ? (
+            <section className="panel research-paper">
+              <iframe src={researchPaperUrl} title="BiSpec Pairwise AI research paper" />
+            </section>
+          ) : activePage === 'Project Team' ? (
+            <section className="research-team-grid" aria-label="Research team members">
+              {projectTeam.map(({ name, rollNumber }, index) => (
+                  <article className="panel research-team-card" key={rollNumber}>
+                    <div className="research-team-card-top">
+                      <span className="research-team-number">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="research-team-avatar" aria-hidden="true">
+                        {name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+                      </span>
+                    </div>
+                    <h2>{name}</h2>
+                    <div className="research-team-roll">
+                      <span>ROLL NUMBER</span>
+                      <strong>{rollNumber}</strong>
+                    </div>
+                  </article>
+                ))}
+            </section>
           ) : activePage === 'Research Reports' ? (
             <ResearchReports />
           ) : (

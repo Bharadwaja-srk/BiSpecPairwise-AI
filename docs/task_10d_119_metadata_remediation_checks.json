@@ -1,0 +1,334 @@
+{
+  "task": "10D.119",
+  "check_date": "2026-12-07",
+  "proposal": {
+    "path": "docs/target_universe/curated_label_proposal_v2.json",
+    "sha256": "56ff1ba480639f04daf92b6b6506136068e475c10638fceafb30a50922fa8b82",
+    "status": "PROPOSAL_ONLY_NO_ACCEPTED_LABELS",
+    "scientific_endpoint_registry": "NONE_APPROVED",
+    "candidate_count": 30,
+    "accepted_count": 0,
+    "pending_review_count": 22,
+    "rejected_count": 8,
+    "non_null_value_count": 0,
+    "provenance_valid_count": 0,
+    "pairwise_eligible_count": 0,
+    "missing_patient_group_id_count": 30,
+    "missing_study_group_id_count": 6
+  },
+  "feature_contract": {
+    "NSCLC": {
+      "path": "data/features/nsclc_v2/nsclc_feature_store_v2.json",
+      "sha256": "13342734264c18c7cc1c2fc0d686a5927f7ab78b415af1a9f34987850fb778c8",
+      "exists": true,
+      "version": "nsclc_feature_store/2.0.0",
+      "canonical_feature_order": true,
+      "declared_feature_order": [
+        "target_activity_1",
+        "target_activity_2",
+        "single_ratio_max",
+        "single_ratio_min",
+        "double_positive",
+        "safety_score",
+        "pathway_similarity",
+        "pathway_shared_count",
+        "gene_embedding_similarity",
+        "gene_embedding_distance",
+        "pearson_correlation"
+      ],
+      "complete_pairs": 8,
+      "incomplete_pairs": 0,
+      "complete_pair_ids": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "incomplete_pair_ids": [],
+      "finite_complete_vectors": 8,
+      "training_ready": false,
+      "feature_readiness": null,
+      "training_readiness": null,
+      "provenance_issues": [
+        "feature store declares training_ready=false",
+        "biological validation status blocks training: NOT BIOLOGICALLY VALIDATED — LOCAL EVIDENCE INSUFFICIENT — HUMAN REVIEW PENDING (Task 10D.84)"
+      ]
+    },
+    "HCC": {
+      "path": "data/processed/hcc_v2/feature_store.json",
+      "sha256": "127aa090079a08041f8538b16ec9e5dbad68a3faab33bf47c19704d9395526ee",
+      "exists": true,
+      "version": "hcc_v2_pipeline/1.0",
+      "canonical_feature_order": true,
+      "declared_feature_order": [
+        "target_activity_1",
+        "target_activity_2",
+        "single_ratio_max",
+        "single_ratio_min",
+        "double_positive",
+        "safety_score",
+        "pathway_similarity",
+        "pathway_shared_count",
+        "gene_embedding_similarity",
+        "gene_embedding_distance",
+        "pearson_correlation"
+      ],
+      "complete_pairs": 9,
+      "incomplete_pairs": 0,
+      "complete_pair_ids": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__LGR5",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "incomplete_pair_ids": [],
+      "finite_complete_vectors": 9,
+      "training_ready": false,
+      "feature_readiness": "review_required: patient-level population coverage varies by pair; exclusions are explicit",
+      "training_readiness": "blocked: two eligible HCC target-pair groups have equal phase ranks",
+      "provenance_issues": [
+        "feature store training_readiness blocker: blocked: two eligible HCC target-pair groups have equal phase ranks",
+        "feature store feature_readiness review required: review_required: patient-level population coverage varies by pair; exclusions are explicit",
+        "row CD274__CTLA4 has readiness_status=review_required_patient_group_coverage",
+        "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED — HUMAN REVIEW PENDING (Task 10D.76 / 10D.103)"
+      ]
+    },
+    "HNSCC": {
+      "path": "data/precomputed_features_hnscc.json",
+      "sha256": "ce99501d7207027511617add8f3c815bc3b4af0f7681ececcd218932657cd41c",
+      "exists": true,
+      "version": "build_feature_store/1.0",
+      "canonical_feature_order": true,
+      "declared_feature_order": [
+        "target_activity_1",
+        "target_activity_2",
+        "single_ratio_max",
+        "single_ratio_min",
+        "double_positive",
+        "safety_score",
+        "pathway_similarity",
+        "pathway_shared_count",
+        "gene_embedding_similarity",
+        "gene_embedding_distance",
+        "pearson_correlation"
+      ],
+      "complete_pairs": 0,
+      "incomplete_pairs": 9,
+      "complete_pair_ids": [],
+      "incomplete_pair_ids": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__LGR5",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "finite_complete_vectors": 0,
+      "training_ready": false,
+      "feature_readiness": null,
+      "training_readiness": null,
+      "provenance_issues": [
+        "incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+        "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED — BROAD-LINEAGE ONLY — HUMAN REVIEW PENDING (Task 10D.87 / 10D.109)"
+      ]
+    },
+    "PDAC": {
+      "path": "data/precomputed_features_pdac.json",
+      "exists": false,
+      "canonical_feature_order": false,
+      "complete_pairs": 0,
+      "incomplete_pairs": 0,
+      "finite_complete_vectors": 0,
+      "training_ready": false,
+      "provenance_issues": [
+        "feature store missing: data/precomputed_features_pdac.json"
+      ]
+    }
+  },
+  "hcc_coverage_provenance": {
+    "exists": true,
+    "path": "data/processed/hcc_v2/patient_coverage_provenance_v1_1.json",
+    "artifact_version": "hcc_v2_patient_coverage_provenance/1.1",
+    "pairs": 9,
+    "values_match_store": true,
+    "mismatches": [],
+    "values_unchanged": true,
+    "feature_values_modified": false
+  },
+  "leakage_safety": {
+    "HCC": {
+      "label_records": 6,
+      "n_components": 5,
+      "component_sizes": [
+        1,
+        2,
+        1,
+        1,
+        1
+      ],
+      "axis_shared_edges": {
+        "target_pair": 1,
+        "program_id": 1,
+        "patient_group_id": 0,
+        "sample_group_id": 0,
+        "study_group_id": 0,
+        "evidence_source": 0,
+        "comparison_id": 0
+      },
+      "structural_split_probe": {
+        "attempted": true,
+        "succeeded": true,
+        "leakage_free": true,
+        "train_components": 3,
+        "val_components": 1,
+        "test_components": 1,
+        "leakage_issues": []
+      },
+      "labeled_training_rows": 0,
+      "usable_for_training": false,
+      "note": "This is a grouping audit over candidate label records, not a training split. Zero accepted labels and zero comparisons mean no leakage-safe training partition can be formed; the structural probe only verifies that component grouping is internally consistent."
+    },
+    "HNSCC": {
+      "label_records": 4,
+      "n_components": 2,
+      "component_sizes": [
+        2,
+        2
+      ],
+      "axis_shared_edges": {
+        "target_pair": 2,
+        "program_id": 2,
+        "patient_group_id": 0,
+        "sample_group_id": 0,
+        "study_group_id": 0,
+        "evidence_source": 0,
+        "comparison_id": 0
+      },
+      "structural_split_probe": {
+        "attempted": false,
+        "error": "only 2 connected components; at least 3 required for a train/validation/test split"
+      },
+      "labeled_training_rows": 0,
+      "usable_for_training": false,
+      "note": "This is a grouping audit over candidate label records, not a training split. Zero accepted labels and zero comparisons mean no leakage-safe training partition can be formed; the structural probe only verifies that component grouping is internally consistent."
+    },
+    "NSCLC": {
+      "label_records": 17,
+      "n_components": 12,
+      "component_sizes": [
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "axis_shared_edges": {
+        "target_pair": 5,
+        "program_id": 3,
+        "patient_group_id": 0,
+        "sample_group_id": 0,
+        "study_group_id": 0,
+        "evidence_source": 0,
+        "comparison_id": 0
+      },
+      "structural_split_probe": {
+        "attempted": true,
+        "succeeded": true,
+        "leakage_free": true,
+        "train_components": 8,
+        "val_components": 2,
+        "test_components": 2,
+        "leakage_issues": []
+      },
+      "labeled_training_rows": 0,
+      "usable_for_training": false,
+      "note": "This is a grouping audit over candidate label records, not a training split. Zero accepted labels and zero comparisons mean no leakage-safe training partition can be formed; the structural probe only verifies that component grouping is internally consistent."
+    },
+    "PDAC": {
+      "label_records": 3,
+      "n_components": 3,
+      "component_sizes": [
+        1,
+        1,
+        1
+      ],
+      "axis_shared_edges": {
+        "target_pair": 0,
+        "program_id": 0,
+        "patient_group_id": 0,
+        "sample_group_id": 0,
+        "study_group_id": 0,
+        "evidence_source": 0,
+        "comparison_id": 0
+      },
+      "structural_split_probe": {
+        "attempted": true,
+        "succeeded": true,
+        "leakage_free": true,
+        "train_components": 1,
+        "val_components": 1,
+        "test_components": 1,
+        "leakage_issues": []
+      },
+      "labeled_training_rows": 0,
+      "usable_for_training": false,
+      "note": "This is a grouping audit over candidate label records, not a training split. Zero accepted labels and zero comparisons mean no leakage-safe training partition can be formed; the structural probe only verifies that component grouping is internally consistent."
+    }
+  },
+  "training_data": {
+    "pairwise_comparison_rows": 0,
+    "comparison_split_probe": {
+      "attempted": true,
+      "succeeded": false,
+      "error": "cannot assign connected components for empty record collection",
+      "usable_for_training": false
+    },
+    "trained_model_artifacts": [],
+    "training_authorized": false,
+    "repository_verdict": "BLOCKED"
+  },
+  "repository_readiness_baseline_v1": {
+    "verdict": "BLOCKED",
+    "training_authorized": false,
+    "blockers": [
+      "G3/G4: curated_label_proposal_v1.json has 0/28 accepted labels (pending_review=20, rejected=8, non_null_values=0)",
+      "G2: scientific_endpoint_registry = NONE_APPROVED",
+      "G5: data/training/nsclc_v2_3/pairwise_comparisons.csv has 0 rows (empty_reason=NO_DEFENSIBLE_PAIRWISE_ENDPOINT)",
+      "G6 (NSCLC): feature store declares training_ready=false",
+      "G6 (HCC): feature store training_readiness blocker: blocked: two eligible HCC target-pair groups have equal phase ranks",
+      "G6 (HNSCC): incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+      "G6 (PDAC): feature store absent at data/precomputed_features_pdac.json",
+      "G7: independence audit flagged missing patient_group_id in 28/28 records, missing study_group_id in 12/28, and 6 repeated (indication, pair) groups",
+      "G8: zero external outcome-labeled evaluation cohorts staged in repository",
+      "G10: no scientific-owner authorization issued; serving gates fail closed (HTTP 503)"
+    ]
+  },
+  "summary": {
+    "feature_contract_canonical_all_present_stores": true,
+    "hcc_coverage_provenance_unchanged": true,
+    "accepted_labels": 0,
+    "pairwise_eligible_labels": 0,
+    "comparison_rows": 0,
+    "comparison_split_usable": false,
+    "training_performed": false
+  }
+}

@@ -1,0 +1,25 @@
+warning: in the working copy of 'backend/Dockerfile', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/api/routes/targets.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/schemas/expression_analysis.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/expression_analysis.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/ExpressionAnalysis.render.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/ExpressionAnalysis.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/TargetAnalysis.tsx', LF will be replaced by CRLF the next time Git touches it
+ backend/Dockerfile                                 |   1 [32m+[m
+ backend/app/api/routes/datasets.py                 |  26 [32m+[m
+ backend/app/api/routes/targets.py                  | 107 [32m++[m[31m-[m
+ backend/app/schemas/expression_analysis.py         |  25 [32m+[m
+ backend/app/services/dataset_metadata.py           | 359 [32m++++++++[m[31m-[m
+ backend/app/services/expression_analysis.py        | 865 [32m++++++++++++++++++[m[31m---[m
+ backend/app/services/target_store.py               |  89 [32m++[m[31m-[m
+ backend/tests/test_dataset_metadata.py             | 305 [32m+++++++[m[31m-[m
+ backend/tests/test_expression_analysis.py          | 431 [32m++++++++[m[31m--[m
+ backend/tests/test_feature_store_integration.py    |  11 [32m+[m[31m-[m
+ frontend/src/App.css                               |  43 [32m+[m[31m-[m
+ frontend/src/App.tsx                               | 163 [32m++[m[31m--[m
+ .../src/pages/ExpressionAnalysis.render.test.mjs   | 284 [32m++++++[m[31m-[m
+ frontend/src/pages/ExpressionAnalysis.tsx          | 301 [32m++++++[m[31m-[m
+ frontend/src/pages/TargetAnalysis.tsx              | 170 [32m+[m[31m---[m
+ frontend/src/services/api.test.ts                  | 163 [32m+++[m[31m-[m
+ frontend/src/services/api.ts                       | 178 [32m++++[m[31m-[m
+ 17 files changed, 3010 insertions(+), 511 deletions(-)

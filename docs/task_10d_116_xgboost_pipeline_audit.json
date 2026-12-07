@@ -1,0 +1,1290 @@
+{
+  "task": "10D.116",
+  "scope": "BSPAI pairwise XGBoost pipeline audit and scientific readiness",
+  "canonical_feature_order": [
+    "target_activity_1",
+    "target_activity_2",
+    "single_ratio_max",
+    "single_ratio_min",
+    "double_positive",
+    "safety_score",
+    "pathway_similarity",
+    "pathway_shared_count",
+    "gene_embedding_similarity",
+    "gene_embedding_distance",
+    "pearson_correlation"
+  ],
+  "module_inventory": {
+    "pipeline_modules": [
+      {
+        "path": "feature_engineering/feature_schema.py",
+        "exists": true,
+        "bytes": 3496,
+        "sha256": "b709c43c005ca8acf372779ccb5e4770c74918c4ce3aea36227a8f0274d38e11"
+      },
+      {
+        "path": "feature_engineering/feature_builder.py",
+        "exists": true,
+        "bytes": 3176,
+        "sha256": "96511ad356ae06b070f588f2a35b7adc4de5195c958b30ea8b72f5e83b620696"
+      },
+      {
+        "path": "ml/data/pairwise.py",
+        "exists": true,
+        "bytes": 14790,
+        "sha256": "30a70647ef1ecaaa0e8036b750a9c911873b64b01436e67d8006dac0f1a335e0"
+      },
+      {
+        "path": "ml/data/feature_contract.py",
+        "exists": true,
+        "bytes": 14028,
+        "sha256": "7bfc4b7d7e544c43825cbd0c9bf2b43a61bfa01af4cd810fcb2223080ad40cde"
+      },
+      {
+        "path": "ml/data/pairwise_loader.py",
+        "exists": true,
+        "bytes": 20934,
+        "sha256": "e75cdd912fbeb04dbcf273a2b2baa5a40f86d91cdaa2ce4e9de66e09034622cd"
+      },
+      {
+        "path": "ml/data/datasets.py",
+        "exists": true,
+        "bytes": 505,
+        "sha256": "70f7262a768ebe1c1b6376dcec7747d5d0a164d18924438b48c7e0fa869a732a"
+      },
+      {
+        "path": "ml/labels/schema.py",
+        "exists": true,
+        "bytes": 8517,
+        "sha256": "cdae26fa2c0c9922f275a82b7924ba11401c5895f800cad0dbc488c72cb7d284"
+      },
+      {
+        "path": "ml/labels/provenance.py",
+        "exists": true,
+        "bytes": 5926,
+        "sha256": "a58f337f0c7b115649534588511ccd2cf03f9445cf1b789cf9e1b9fd84b362c0"
+      },
+      {
+        "path": "ml/labels/comparisons.py",
+        "exists": true,
+        "bytes": 5305,
+        "sha256": "c4e0636a68f902332c68c9085949b48b76babbb829e8e66ae50ee72ec570e2cf"
+      },
+      {
+        "path": "ml/labels/independence.py",
+        "exists": true,
+        "bytes": 7316,
+        "sha256": "ef4b9464b7d6896dde3e4a4944962bd86d3c7d2d53eb184ca5d6006ae346e193"
+      },
+      {
+        "path": "ml/evaluation/splitting.py",
+        "exists": true,
+        "bytes": 15338,
+        "sha256": "5b38c63b3efed68ecaa8a8ddbf5ca72eefa3b92adaef51d5377030a68695626b"
+      },
+      {
+        "path": "ml/evaluation/cross_validation.py",
+        "exists": true,
+        "bytes": 6570,
+        "sha256": "5cc37ef9888d7294e40d0c95e3455f13234fe388cf1cc57596b79b5ecf46fdcb"
+      },
+      {
+        "path": "ml/evaluation/evaluate.py",
+        "exists": true,
+        "bytes": 3402,
+        "sha256": "1f18190aebbaed511b5924aab5cbfb34f7f028a473fa2123448abb27cf6befae"
+      },
+      {
+        "path": "ml/evaluation/metrics.py",
+        "exists": true,
+        "bytes": 10756,
+        "sha256": "64ac3f7c9ea9d0a5966cbac266c83830813a3a4039603592d3665c933d2dfdde"
+      },
+      {
+        "path": "ml/evaluation/reporting.py",
+        "exists": true,
+        "bytes": 4594,
+        "sha256": "33dba595915c5be32c21c1fa97e4b8c1772d41b5f84e49a731826247b141b1d0"
+      },
+      {
+        "path": "ml/training/config.py",
+        "exists": true,
+        "bytes": 6191,
+        "sha256": "f22cff558278881fa9335d90d33f6ad2cad58319e6bc4233608798ca5595c2b7"
+      },
+      {
+        "path": "ml/training/readiness.py",
+        "exists": true,
+        "bytes": 15979,
+        "sha256": "1c1bf0cdf069c0b5423d947f852d4c823964f4529901a7ff6d2b99b914e3808f"
+      },
+      {
+        "path": "ml/training/train_pairwise.py",
+        "exists": true,
+        "bytes": 12616,
+        "sha256": "08cc8b93f7a88d212ec42eaa7be9f47eb0339cab4a3ff6bbefb5052c02a659da"
+      },
+      {
+        "path": "ml/training/train_xgboost.py",
+        "exists": true,
+        "bytes": 3342,
+        "sha256": "35288224b9ff6a6dadc6b67e344f7bf23314b3339eb0d1dd5007618e4e6b7fbe"
+      },
+      {
+        "path": "ml/prediction/predict.py",
+        "exists": true,
+        "bytes": 2567,
+        "sha256": "38eaa9b6f5241aee92ac0dcf564a1e07a505e71ef016056931a73de7543d0343"
+      }
+    ],
+    "legacy_modules": [
+      {
+        "path": "ml/evaluation/pilot.py",
+        "exists": true,
+        "isolated_from_training": true
+      },
+      {
+        "path": "ml/data/clinical_stages.py",
+        "exists": true,
+        "isolated_from_training": true
+      },
+      {
+        "path": "ml/data/nsclc_pairwise_dataset.py",
+        "exists": true,
+        "isolated_from_training": true
+      }
+    ],
+    "stage_rank_free_modules": [
+      "ml/evaluation/splitting.py",
+      "ml/evaluation/cross_validation.py",
+      "ml/evaluation/evaluate.py",
+      "ml/evaluation/metrics.py",
+      "ml/evaluation/reporting.py",
+      "ml/training/config.py",
+      "ml/training/readiness.py",
+      "ml/training/train_pairwise.py",
+      "ml/training/train_xgboost.py",
+      "ml/data/feature_contract.py",
+      "ml/data/pairwise_loader.py"
+    ]
+  },
+  "feature_stores": {
+    "NSCLC": {
+      "path": "data/features/nsclc_v2/nsclc_feature_store_v2.json",
+      "exists": true,
+      "sha256": "13342734264c18c7cc1c2fc0d686a5927f7ab78b415af1a9f34987850fb778c8",
+      "version": "nsclc_feature_store/2.0.0",
+      "declared_feature_order": [
+        "target_activity_1",
+        "target_activity_2",
+        "single_ratio_max",
+        "single_ratio_min",
+        "double_positive",
+        "safety_score",
+        "pathway_similarity",
+        "pathway_shared_count",
+        "gene_embedding_similarity",
+        "gene_embedding_distance",
+        "pearson_correlation"
+      ],
+      "canonical_feature_contract": true,
+      "canonical_feature_count": 11,
+      "n_rows": 8,
+      "complete_pairs": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "incomplete_pairs": [],
+      "n_complete_pairs": 8,
+      "n_incomplete_pairs": 0,
+      "training_ready": false,
+      "feature_readiness": null,
+      "training_readiness": null,
+      "biological_validation_status": "NOT BIOLOGICALLY VALIDATED — LOCAL EVIDENCE INSUFFICIENT — HUMAN REVIEW PENDING",
+      "blocking_issues": [
+        "feature store declares training_ready=false",
+        "biological validation status blocks training: NOT BIOLOGICALLY VALIDATED — LOCAL EVIDENCE INSUFFICIENT — HUMAN REVIEW PENDING"
+      ],
+      "rows": [
+        {
+          "pair_id": "CD274__CTLA4",
+          "targets": [
+            "CD274",
+            "CTLA4"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        },
+        {
+          "pair_id": "CD274__TNFRSF9",
+          "targets": [
+            "CD274",
+            "TNFRSF9"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        },
+        {
+          "pair_id": "CTLA4__PDCD1",
+          "targets": [
+            "CTLA4",
+            "PDCD1"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        },
+        {
+          "pair_id": "EGFR__MET",
+          "targets": [
+            "EGFR",
+            "MET"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        },
+        {
+          "pair_id": "ERBB2__ERBB3",
+          "targets": [
+            "ERBB2",
+            "ERBB3"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        },
+        {
+          "pair_id": "LAG3__PDCD1",
+          "targets": [
+            "LAG3",
+            "PDCD1"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        },
+        {
+          "pair_id": "PDCD1__TIGIT",
+          "targets": [
+            "PDCD1",
+            "TIGIT"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        },
+        {
+          "pair_id": "PDCD1__VEGFA",
+          "targets": [
+            "PDCD1",
+            "VEGFA"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": null,
+          "patients": [
+            "P0006",
+            "P0008",
+            "P0009",
+            "P0018",
+            "P0019",
+            "P0020",
+            "P0025",
+            "P0028",
+            "P0030",
+            "P0031",
+            "P0034"
+          ]
+        }
+      ]
+    },
+    "HCC": {
+      "path": "data/processed/hcc_v2/feature_store.json",
+      "exists": true,
+      "sha256": "127aa090079a08041f8538b16ec9e5dbad68a3faab33bf47c19704d9395526ee",
+      "version": "hcc_v2_pipeline/1.0",
+      "declared_feature_order": [
+        "target_activity_1",
+        "target_activity_2",
+        "single_ratio_max",
+        "single_ratio_min",
+        "double_positive",
+        "safety_score",
+        "pathway_similarity",
+        "pathway_shared_count",
+        "gene_embedding_similarity",
+        "gene_embedding_distance",
+        "pearson_correlation"
+      ],
+      "canonical_feature_contract": true,
+      "canonical_feature_count": 11,
+      "n_rows": 9,
+      "complete_pairs": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__LGR5",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "incomplete_pairs": [],
+      "n_complete_pairs": 9,
+      "n_incomplete_pairs": 0,
+      "training_ready": false,
+      "feature_readiness": "review_required: patient-level population coverage varies by pair; exclusions are explicit",
+      "training_readiness": "blocked: two eligible HCC target-pair groups have equal phase ranks",
+      "biological_validation_status": "PARTIALLY BIOLOGICALLY SUPPORTED — HUMAN REVIEW PENDING",
+      "blocking_issues": [
+        "feature store training_readiness blocker: blocked: two eligible HCC target-pair groups have equal phase ranks",
+        "feature store feature_readiness review required: review_required: patient-level population coverage varies by pair; exclusions are explicit",
+        "row CD274__CTLA4 has readiness_status=review_required_patient_group_coverage",
+        "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED — HUMAN REVIEW PENDING"
+      ],
+      "rows": [
+        {
+          "pair_id": "CD274__CTLA4",
+          "targets": [
+            "CD274",
+            "CTLA4"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "review_required_patient_group_coverage",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P13",
+            "P14",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "CD274__TNFRSF9",
+          "targets": [
+            "CD274",
+            "TNFRSF9"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "review_required_patient_group_coverage",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P13",
+            "P14",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "CTLA4__PDCD1",
+          "targets": [
+            "CTLA4",
+            "PDCD1"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "feature_candidate_only_no_training_table",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P13",
+            "P14",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "EGFR__LGR5",
+          "targets": [
+            "EGFR",
+            "LGR5"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "review_required_patient_group_coverage",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P14",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "EGFR__MET",
+          "targets": [
+            "EGFR",
+            "MET"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "feature_candidate_only_no_training_table",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P13",
+            "P14",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "ERBB2__ERBB3",
+          "targets": [
+            "ERBB2",
+            "ERBB3"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "review_required_patient_group_coverage",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P5",
+            "P8",
+            "P9",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "LAG3__PDCD1",
+          "targets": [
+            "LAG3",
+            "PDCD1"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "feature_candidate_only_no_training_table",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P13",
+            "P14",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "PDCD1__TIGIT",
+          "targets": [
+            "PDCD1",
+            "TIGIT"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "feature_candidate_only_no_training_table",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P13",
+            "P14",
+            "P15"
+          ]
+        },
+        {
+          "pair_id": "PDCD1__VEGFA",
+          "targets": [
+            "PDCD1",
+            "VEGFA"
+          ],
+          "complete": true,
+          "missing_features": [],
+          "readiness_status": "feature_candidate_only_no_training_table",
+          "patients": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "P9",
+            "P10",
+            "P11",
+            "P13",
+            "P14",
+            "P15"
+          ]
+        }
+      ]
+    },
+    "HNSCC": {
+      "path": "data/precomputed_features_hnscc.json",
+      "exists": true,
+      "sha256": "ce99501d7207027511617add8f3c815bc3b4af0f7681ececcd218932657cd41c",
+      "version": "build_feature_store/1.0",
+      "declared_feature_order": [
+        "target_activity_1",
+        "target_activity_2",
+        "single_ratio_max",
+        "single_ratio_min",
+        "double_positive",
+        "safety_score",
+        "pathway_similarity",
+        "pathway_shared_count",
+        "gene_embedding_similarity",
+        "gene_embedding_distance",
+        "pearson_correlation"
+      ],
+      "canonical_feature_contract": true,
+      "canonical_feature_count": 11,
+      "n_rows": 9,
+      "complete_pairs": [],
+      "incomplete_pairs": [
+        "CD274__CTLA4",
+        "CD274__TNFRSF9",
+        "CTLA4__PDCD1",
+        "EGFR__LGR5",
+        "EGFR__MET",
+        "ERBB2__ERBB3",
+        "LAG3__PDCD1",
+        "PDCD1__TIGIT",
+        "PDCD1__VEGFA"
+      ],
+      "n_complete_pairs": 0,
+      "n_incomplete_pairs": 9,
+      "training_ready": false,
+      "feature_readiness": null,
+      "training_readiness": null,
+      "biological_validation_status": "PARTIALLY BIOLOGICALLY SUPPORTED — BROAD-LINEAGE ONLY — HUMAN REVIEW PENDING",
+      "blocking_issues": [
+        "incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+        "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED — BROAD-LINEAGE ONLY — HUMAN REVIEW PENDING"
+      ],
+      "rows": [
+        {
+          "pair_id": "CD274__CTLA4",
+          "targets": [
+            "CD274",
+            "CTLA4"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "CD274__TNFRSF9",
+          "targets": [
+            "CD274",
+            "TNFRSF9"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "CTLA4__PDCD1",
+          "targets": [
+            "CTLA4",
+            "PDCD1"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "EGFR__LGR5",
+          "targets": [
+            "EGFR",
+            "LGR5"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "EGFR__MET",
+          "targets": [
+            "EGFR",
+            "MET"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "ERBB2__ERBB3",
+          "targets": [
+            "ERBB2",
+            "ERBB3"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "LAG3__PDCD1",
+          "targets": [
+            "LAG3",
+            "PDCD1"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "PDCD1__TIGIT",
+          "targets": [
+            "PDCD1",
+            "TIGIT"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        },
+        {
+          "pair_id": "PDCD1__VEGFA",
+          "targets": [
+            "PDCD1",
+            "VEGFA"
+          ],
+          "complete": false,
+          "missing_features": [
+            "safety_score"
+          ],
+          "readiness_status": null,
+          "patients": []
+        }
+      ]
+    },
+    "PDAC": {
+      "path": "data/precomputed_features_pdac.json",
+      "exists": false,
+      "canonical_feature_contract": false,
+      "biological_validation_status": "OUT OF SCOPE FOR BIOLOGICAL VALIDATION",
+      "blocking_issues": [
+        "feature store missing: data/precomputed_features_pdac.json"
+      ]
+    }
+  },
+  "labels_and_endpoints": {
+    "curated_label_proposal": {
+      "path": "docs/target_universe/curated_label_proposal_v1.json",
+      "sha256": "6ac5a1f6a5234dbc4ad12db84fc22d259776b1bc25b3e3fa4466e33c5785bcc5",
+      "status": "PROPOSAL_ONLY_NO_ACCEPTED_LABELS",
+      "scientific_endpoint_registry": "NONE_APPROVED",
+      "candidate_count": 28,
+      "accepted_count": 0,
+      "pending_review_count": 20,
+      "uncertain_count": 0,
+      "rejected_count": 8,
+      "non_null_value_count": 0,
+      "provenance_valid_count": 0,
+      "pairwise_eligible_count": 0,
+      "missing_patient_group_id_count": 28,
+      "missing_study_group_id_count": 12
+    },
+    "nsclc_training_package": {
+      "package_dir": "data/training/nsclc_v2_3",
+      "dataset_version": "nsclc_pairwise_training/2.2.0",
+      "row_count": 0,
+      "declared_row_count": 0,
+      "empty_reason": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+      "endpoint_decision": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+      "training_ready": false,
+      "feature_order_is_canonical": true,
+      "sha256_manifest": {
+        "dataset_schema.json": "ed3385b248ddc6fa2ae372f6cf083e2f30587c024a57626f4806252689d99a92",
+        "endpoint_assessment.json": "92010a695499bd466e0684e902691f1eda2b4fa1fde40fba24823005131e061f",
+        "pairwise_comparisons.csv": "af1bcf07c3c407586ced1508b369be6d6ab03d687ec0a947f90e66e51e4ce381",
+        "reproducibility.json": "8eda5465449a8ce6bed54eeabf03fdaed7a52f85c20a0e5cbd6f4d6bbb06334a"
+      }
+    }
+  },
+  "repository_readiness": {
+    "verdict": "BLOCKED",
+    "training_authorized": false,
+    "trained_model_artifacts": [],
+    "curated_label_proposal": {
+      "path": "docs/target_universe/curated_label_proposal_v1.json",
+      "sha256": "6ac5a1f6a5234dbc4ad12db84fc22d259776b1bc25b3e3fa4466e33c5785bcc5",
+      "status": "PROPOSAL_ONLY_NO_ACCEPTED_LABELS",
+      "scientific_endpoint_registry": "NONE_APPROVED",
+      "candidate_count": 28,
+      "accepted_count": 0,
+      "pending_review_count": 20,
+      "uncertain_count": 0,
+      "rejected_count": 8,
+      "non_null_value_count": 0,
+      "provenance_valid_count": 0,
+      "pairwise_eligible_count": 0
+    },
+    "nsclc_training_package": {
+      "package_dir": "data/training/nsclc_v2_3",
+      "dataset_version": "nsclc_pairwise_training/2.2.0",
+      "row_count": 0,
+      "declared_row_count": 0,
+      "empty_reason": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+      "endpoint_decision": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+      "training_ready": false,
+      "headers": [
+        "comparison_id",
+        "endpoint_id",
+        "target_pair_1",
+        "target_pair_2",
+        "program_id_1",
+        "program_id_2",
+        "label",
+        "comparison_direction",
+        "feature_row_id_1",
+        "feature_row_id_2",
+        "group_id",
+        "source_url_1",
+        "source_url_2",
+        "exclusion_reason",
+        "feature_delta_target_activity_1",
+        "feature_delta_target_activity_2",
+        "feature_delta_single_ratio_max",
+        "feature_delta_single_ratio_min",
+        "feature_delta_double_positive",
+        "feature_delta_safety_score",
+        "feature_delta_pathway_similarity",
+        "feature_delta_pathway_shared_count",
+        "feature_delta_gene_embedding_similarity",
+        "feature_delta_gene_embedding_distance",
+        "feature_delta_pearson_correlation"
+      ],
+      "feature_order": [
+        "target_activity_1",
+        "target_activity_2",
+        "single_ratio_max",
+        "single_ratio_min",
+        "double_positive",
+        "safety_score",
+        "pathway_similarity",
+        "pathway_shared_count",
+        "gene_embedding_similarity",
+        "gene_embedding_distance",
+        "pearson_correlation"
+      ],
+      "counts": {
+        "program_records": 15,
+        "source_marked_eligible_program_records": 10,
+        "source_marked_ineligible_program_records": 5,
+        "distinct_clinical_target_pairs": 12,
+        "source_eligible_target_pair_groups": 8,
+        "exact_feature_pair_groups": 8,
+        "programs_with_exact_feature_attachment": 11,
+        "valid_unequal_label_comparisons": 0,
+        "independent_comparison_groups": 0,
+        "grouped_folds_feasible": false,
+        "grouped_fold_reason": "zero labeled comparisons; eight attached target-pair groups cannot compensate for the absent validated endpoint"
+      },
+      "sha256_manifest": {
+        "dataset_schema.json": "ed3385b248ddc6fa2ae372f6cf083e2f30587c024a57626f4806252689d99a92",
+        "endpoint_assessment.json": "92010a695499bd466e0684e902691f1eda2b4fa1fde40fba24823005131e061f",
+        "pairwise_comparisons.csv": "af1bcf07c3c407586ced1508b369be6d6ab03d687ec0a947f90e66e51e4ce381",
+        "reproducibility.json": "8eda5465449a8ce6bed54eeabf03fdaed7a52f85c20a0e5cbd6f4d6bbb06334a"
+      }
+    },
+    "feature_stores": {
+      "NSCLC": {
+        "path": "data/features/nsclc_v2/nsclc_feature_store_v2.json",
+        "exists": true,
+        "sha256": "13342734264c18c7cc1c2fc0d686a5927f7ab78b415af1a9f34987850fb778c8",
+        "version": "nsclc_feature_store/2.0.0",
+        "complete_pairs": 8,
+        "incomplete_pairs": 0,
+        "training_ready": false,
+        "feature_readiness": null,
+        "training_readiness": null,
+        "biological_validation_status": "NOT BIOLOGICALLY VALIDATED — LOCAL EVIDENCE INSUFFICIENT — HUMAN REVIEW PENDING (Task 10D.84)",
+        "provenance_issues": [
+          "feature store declares training_ready=false",
+          "biological validation status blocks training: NOT BIOLOGICALLY VALIDATED — LOCAL EVIDENCE INSUFFICIENT — HUMAN REVIEW PENDING (Task 10D.84)"
+        ]
+      },
+      "HCC": {
+        "path": "data/processed/hcc_v2/feature_store.json",
+        "exists": true,
+        "sha256": "127aa090079a08041f8538b16ec9e5dbad68a3faab33bf47c19704d9395526ee",
+        "version": "hcc_v2_pipeline/1.0",
+        "complete_pairs": 9,
+        "incomplete_pairs": 0,
+        "training_ready": false,
+        "feature_readiness": "review_required: patient-level population coverage varies by pair; exclusions are explicit",
+        "training_readiness": "blocked: two eligible HCC target-pair groups have equal phase ranks",
+        "biological_validation_status": "PARTIALLY BIOLOGICALLY SUPPORTED — HUMAN REVIEW PENDING (Task 10D.76 / 10D.103)",
+        "provenance_issues": [
+          "feature store training_readiness blocker: blocked: two eligible HCC target-pair groups have equal phase ranks",
+          "feature store feature_readiness review required: review_required: patient-level population coverage varies by pair; exclusions are explicit",
+          "row CD274__CTLA4 has readiness_status=review_required_patient_group_coverage",
+          "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED — HUMAN REVIEW PENDING (Task 10D.76 / 10D.103)"
+        ]
+      },
+      "HNSCC": {
+        "path": "data/precomputed_features_hnscc.json",
+        "exists": true,
+        "sha256": "ce99501d7207027511617add8f3c815bc3b4af0f7681ececcd218932657cd41c",
+        "version": "build_feature_store/1.0",
+        "complete_pairs": 0,
+        "incomplete_pairs": 9,
+        "training_ready": false,
+        "feature_readiness": null,
+        "training_readiness": null,
+        "biological_validation_status": "PARTIALLY BIOLOGICALLY SUPPORTED — BROAD-LINEAGE ONLY — HUMAN REVIEW PENDING (Task 10D.87 / 10D.109)",
+        "provenance_issues": [
+          "incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+          "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED — BROAD-LINEAGE ONLY — HUMAN REVIEW PENDING (Task 10D.87 / 10D.109)"
+        ]
+      },
+      "PDAC": {
+        "path": "data/precomputed_features_pdac.json",
+        "exists": false,
+        "training_ready": false,
+        "biological_validation_status": "OUT OF SCOPE FOR BIOLOGICAL VALIDATION (Task 10D.66)",
+        "provenance_issues": [
+          "feature store missing: data/precomputed_features_pdac.json"
+        ]
+      }
+    },
+    "blockers": [
+      "G3/G4: curated_label_proposal_v1.json has 0/28 accepted labels (pending_review=20, rejected=8, non_null_values=0)",
+      "G2: scientific_endpoint_registry = NONE_APPROVED",
+      "G5: data/training/nsclc_v2_3/pairwise_comparisons.csv has 0 rows (empty_reason=NO_DEFENSIBLE_PAIRWISE_ENDPOINT)",
+      "G6 (NSCLC): feature store declares training_ready=false",
+      "G6 (HCC): feature store training_readiness blocker: blocked: two eligible HCC target-pair groups have equal phase ranks",
+      "G6 (HNSCC): incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+      "G6 (PDAC): feature store absent at data/precomputed_features_pdac.json",
+      "G7: independence audit flagged missing patient_group_id in 28/28 records, missing study_group_id in 12/28, and 6 repeated (indication, pair) groups",
+      "G8: zero external outcome-labeled evaluation cohorts staged in repository",
+      "G10: no scientific-owner authorization issued; serving gates fail closed (HTTP 503)"
+    ]
+  },
+  "patient_level_splitting": {
+    "crosswalk_path": "docs/task_10d_114_nsclc_patient_crosswalk.csv",
+    "crosswalk_sha256": "c2e203019817be054be39d688656dcb13639ee5c199a4bbc14c1b91d5830902c",
+    "n_samples": 58,
+    "n_patients": 44,
+    "n_connected_components": 44,
+    "components_equal_patients": true,
+    "patients_with_multiple_samples": 14,
+    "multi_sample_patient_examples": {
+      "P0006": [
+        "LUNG_N06",
+        "LUNG_T06"
+      ],
+      "P0008": [
+        "LUNG_N08",
+        "LUNG_T08"
+      ],
+      "P0009": [
+        "LUNG_N09",
+        "LUNG_T09"
+      ],
+      "P0018": [
+        "LUNG_N18",
+        "LUNG_T18"
+      ],
+      "P0019": [
+        "LUNG_N19",
+        "LUNG_T19"
+      ]
+    },
+    "axis_shared_edges": {
+      "target_pair": 0,
+      "program_id": 0,
+      "patient_group_id": 14,
+      "sample_group_id": 0,
+      "study_group_id": 0,
+      "evidence_source": 0,
+      "comparison_id": 0
+    },
+    "cv_folds": [
+      {
+        "fold": 0,
+        "n_train_samples": 43,
+        "n_test_samples": 15,
+        "train_patients": 33,
+        "test_patients": 11,
+        "patient_overlap": [],
+        "zero_leakage_verified": true,
+        "leakage_issues": []
+      },
+      {
+        "fold": 1,
+        "n_train_samples": 43,
+        "n_test_samples": 15,
+        "train_patients": 33,
+        "test_patients": 11,
+        "patient_overlap": [],
+        "zero_leakage_verified": true,
+        "leakage_issues": []
+      },
+      {
+        "fold": 2,
+        "n_train_samples": 44,
+        "n_test_samples": 14,
+        "train_patients": 33,
+        "test_patients": 11,
+        "patient_overlap": [],
+        "zero_leakage_verified": true,
+        "leakage_issues": []
+      },
+      {
+        "fold": 3,
+        "n_train_samples": 44,
+        "n_test_samples": 14,
+        "train_patients": 33,
+        "test_patients": 11,
+        "patient_overlap": [],
+        "zero_leakage_verified": true,
+        "leakage_issues": []
+      }
+    ],
+    "cv_all_folds_zero_leakage": true,
+    "train_val_test": {
+      "n_train_samples": 37,
+      "n_val_samples": 11,
+      "n_test_samples": 10,
+      "train_components": [
+        "COMP-0001",
+        "COMP-0002",
+        "COMP-0003",
+        "COMP-0004",
+        "COMP-0007",
+        "COMP-0009",
+        "COMP-0010",
+        "COMP-0011",
+        "COMP-0012",
+        "COMP-0013",
+        "COMP-0014",
+        "COMP-0015",
+        "COMP-0016",
+        "COMP-0018",
+        "COMP-0020",
+        "COMP-0022",
+        "COMP-0023",
+        "COMP-0027",
+        "COMP-0031",
+        "COMP-0033",
+        "COMP-0034",
+        "COMP-0037",
+        "COMP-0038",
+        "COMP-0039",
+        "COMP-0040",
+        "COMP-0043"
+      ],
+      "val_components": [
+        "COMP-0006",
+        "COMP-0017",
+        "COMP-0019",
+        "COMP-0025",
+        "COMP-0028",
+        "COMP-0030",
+        "COMP-0032",
+        "COMP-0035",
+        "COMP-0036"
+      ],
+      "test_components": [
+        "COMP-0005",
+        "COMP-0008",
+        "COMP-0021",
+        "COMP-0024",
+        "COMP-0026",
+        "COMP-0029",
+        "COMP-0041",
+        "COMP-0042",
+        "COMP-0044"
+      ],
+      "patient_overlaps": {
+        "train__validation": [],
+        "train__test": [],
+        "validation__test": []
+      },
+      "zero_leakage_verified": true
+    }
+  },
+  "real_training_attempt": {
+    "attempted": true,
+    "indication": "NSCLC",
+    "labels_loaded": 15,
+    "accepted_labels": 0,
+    "accepted_comparisons": 0,
+    "oriented_rows": 0,
+    "feature_store_training_ready": false,
+    "blocking_issues": [
+      "no EndpointDefinition entries supplied"
+    ],
+    "model_trained": false,
+    "metrics_computed": false,
+    "blocked_by": "TrainingReadinessError",
+    "verdict": "BLOCKED",
+    "gates": [
+      {
+        "gate_id": "G1",
+        "name": "Prediction Unit & Claim Definition",
+        "status": "BLOCKED",
+        "details": "missing scientific-owner prediction unit / regimen attribution rule"
+      },
+      {
+        "gate_id": "G2",
+        "name": "Approved Common EndpointDefinition",
+        "status": "BLOCKED",
+        "details": "no scientifically approved EndpointDefinition registered"
+      },
+      {
+        "gate_id": "G3",
+        "name": "Positive, Negative, Tie & Inconclusive Curation",
+        "status": "BLOCKED",
+        "details": "requires accepted positive AND negative labels (accepted=0, positive=0, negative=0)"
+      },
+      {
+        "gate_id": "G4",
+        "name": "Label Provenance & Scientific Review",
+        "status": "BLOCKED",
+        "details": "label provenance incomplete or unreviewed (provenance_valid=0, accepted=0)"
+      },
+      {
+        "gate_id": "G5",
+        "name": "Validated Non-Tied Pairwise Comparisons",
+        "status": "BLOCKED",
+        "details": "comparisons=0; issues=['no EndpointDefinition entries supplied']"
+      },
+      {
+        "gate_id": "G6",
+        "name": "Complete & Validated Indication Feature Store",
+        "status": "BLOCKED",
+        "details": "feature store declares training_ready=false; biological validation status blocks training: NOT BIOLOGICALLY VALIDATED — LOCAL EVIDENCE INSUFFICIENT — HUMAN REVIEW PENDING"
+      },
+      {
+        "gate_id": "G7",
+        "name": "Multi-Axis Independence Audit",
+        "status": "BLOCKED",
+        "details": "independence_issues=[]; missing_patient_or_study_group=[]; components=0 (< 4)"
+      },
+      {
+        "gate_id": "G8",
+        "name": "Leakage-Safe Splits & External Holdout",
+        "status": "BLOCKED",
+        "details": "no independent external evaluation cohort (external_component_ids) designated"
+      },
+      {
+        "gate_id": "G9",
+        "name": "Pipeline Contract & Reproducibility",
+        "status": "PASS",
+        "details": "canonical 11 features verified, config preset=small_sample_regularized, sha256_entries=1"
+      },
+      {
+        "gate_id": "G10",
+        "name": "Scientific-Owner Training Authorization",
+        "status": "BLOCKED",
+        "details": "written scientific-owner sign-off required before fitting"
+      }
+    ],
+    "blockers": [
+      "G1 (Prediction Unit & Claim Definition): missing scientific-owner prediction unit / regimen attribution rule",
+      "G2 (Approved Common EndpointDefinition): no scientifically approved EndpointDefinition registered",
+      "G3 (Positive, Negative, Tie & Inconclusive Curation): requires accepted positive AND negative labels (accepted=0, positive=0, negative=0)",
+      "G4 (Label Provenance & Scientific Review): label provenance incomplete or unreviewed (provenance_valid=0, accepted=0)",
+      "G5 (Validated Non-Tied Pairwise Comparisons): comparisons=0; issues=['no EndpointDefinition entries supplied']",
+      "G6 (Complete & Validated Indication Feature Store): feature store declares training_ready=false; biological validation status blocks training: NOT BIOLOGICALLY VALIDATED — LOCAL EVIDENCE INSUFFICIENT — HUMAN REVIEW PENDING",
+      "G7 (Multi-Axis Independence Audit): independence_issues=[]; missing_patient_or_study_group=[]; components=0 (< 4)",
+      "G8 (Leakage-Safe Splits & External Holdout): no independent external evaluation cohort (external_component_ids) designated",
+      "G10 (Scientific-Owner Training Authorization): written scientific-owner sign-off required before fitting"
+    ],
+    "warnings": [],
+    "counts": {
+      "total_labels": 15,
+      "accepted_labels": 0,
+      "positive_labels": 0,
+      "negative_labels": 0,
+      "inconclusive_labels": 10,
+      "rejected_labels": 5,
+      "tie_comparisons": 0,
+      "accepted_comparisons": 0,
+      "oriented_training_rows": 0,
+      "connected_components": 0,
+      "feature_store_complete_pairs": 8,
+      "feature_store_incomplete_pairs": 0
+    }
+  },
+  "verdict": "BLOCKED — NO MODEL TRAINED — NO METRICS AVAILABLE",
+  "models_dir_artifacts": []
+}

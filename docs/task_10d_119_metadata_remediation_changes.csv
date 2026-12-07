@@ -1,0 +1,59 @@
+change_type,record_no,label_id,field,old_value,new_value,basis
+field_update,01,GSE131907-CAND-665e0daac7ecc10e,evidence_type,,FDA + clinical study,evidence_review.evidence_type (cited-source classification)
+field_update,01,GSE131907-CAND-665e0daac7ecc10e,evidence_identifier,,NCT02609776,evidence_review.source_identifier
+field_update,01,GSE131907-CAND-665e0daac7ecc10e,study_group_id,,NCT02609776,evidence_review.source_identifier: 'CHRYSALIS NCT02609776'
+field_update,02,GSE131907-CAND-5ef78ee0118888ff,evidence_type,,FDA label / phase II,evidence_review.evidence_type (cited-source classification)
+field_update,02,GSE131907-CAND-5ef78ee0118888ff,evidence_identifier,,NCT02912949,evidence_review.source_identifier: 'eNRGy NCT02912949'
+composite_split,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI2,record,GSE131907-CAND-c7b5e287b73cab7d,GSE131907-CAND-c7b5e287b73cab7d-HARMONI2,HARMONi-2
+split_field_update,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI2,evidence_type,,RCT paper,composite split: HARMONi-2
+split_field_update,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI2,evidence_source,https://www.labiotech.eu/trends-news/wclc-2026/,https://pubmed.ncbi.nlm.nih.gov/40057343/,composite split: HARMONi-2
+split_field_update,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI2,evidence_identifier,,PMID:40057343,composite split: HARMONi-2
+composite_split,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI3,record,GSE131907-CAND-c7b5e287b73cab7d,GSE131907-CAND-c7b5e287b73cab7d-HARMONI3,HARMONi-3
+split_field_update,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI3,evidence_type,,Registry,composite split: HARMONi-3
+split_field_update,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI3,evidence_source,https://www.labiotech.eu/trends-news/wclc-2026/,https://clinicaltrials.gov/study/NCT05899608,composite split: HARMONi-3
+split_field_update,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI3,evidence_identifier,,NCT05899608,composite split: HARMONi-3
+split_field_update,03,GSE131907-CAND-c7b5e287b73cab7d-HARMONI3,study_group_id,,NCT05899608,composite split: HARMONi-3
+composite_split,04,GSE131907-CAND-838f710b70365bc9-NCT03838848,record,GSE131907-CAND-838f710b70365bc9,GSE131907-CAND-838f710b70365bc9-NCT03838848,NCT03838848
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT03838848,evidence_type,,Peer-reviewed phase II study,composite split: NCT03838848
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT03838848,evidence_source,https://www.annalsofoncology.org/article/S0923-7534(23)03200-3/fulltext,https://pubmed.ncbi.nlm.nih.gov/37393762/,composite split: NCT03838848
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT03838848,evidence_identifier,,NCT03838848,composite split: NCT03838848
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT03838848,study_group_id,,NCT03838848,composite split: NCT03838848
+composite_split,04,GSE131907-CAND-838f710b70365bc9-NCT04054531,record,GSE131907-CAND-838f710b70365bc9,GSE131907-CAND-838f710b70365bc9-NCT04054531,NCT04054531
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT04054531,evidence_type,,Peer-reviewed phase II study,composite split: NCT04054531
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT04054531,evidence_source,https://www.annalsofoncology.org/article/S0923-7534(23)03200-3/fulltext,https://pubmed.ncbi.nlm.nih.gov/38508135/,composite split: NCT04054531
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT04054531,evidence_identifier,,NCT04054531,composite split: NCT04054531
+split_field_update,04,GSE131907-CAND-838f710b70365bc9-NCT04054531,study_group_id,,NCT04054531,composite split: NCT04054531
+field_update,05,GSE131907-CAND-7ab26baa7365e57f,evidence_type,,Registry/NCI,evidence_review.evidence_type (cited-source classification)
+field_update,06,GSE131907-CAND-7b59138c545c2601,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)
+field_update,07,GSE131907-CAND-9f78caeb78241590,evidence_type,,Sponsor/registry,evidence_review.evidence_type (cited-source classification)
+field_update,07,GSE131907-CAND-9f78caeb78241590,evidence_identifier,,NCT05984277,evidence_review.source_identifier
+field_update,07,GSE131907-CAND-9f78caeb78241590,study_group_id,,NCT05984277,evidence_review.source_identifier: 'NCT05984277; AZ update 2026-08-17'
+field_update,08,GSE131907-CAND-dcba396f31a592ec,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)
+field_update,09,GSE131907-CAND-1726d0f17b7d82d5,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)
+field_update,10,GSE131907-CAND-61af2ed2305af098,evidence_type,,ASCO/registry,evidence_review.evidence_type (cited-source classification)
+field_update,11,GSE131907-CAND-c0227b02e4103819,evidence_type,,Registry + secondary review,evidence_review.evidence_type (cited-source classification)
+field_update,12,GSE131907-CAND-6617f051b86165d8,evidence_type,,Single sponsor PR,evidence_review.evidence_type (cited-source classification)
+field_update,13,GSE131907-CAND-dc1abc3c37ce0d0e,evidence_type,,Peer-reviewed study,evidence_review.evidence_type (cited-source classification)
+field_update,14,GSE131907-CAND-96e5ebe52f8b51fd,evidence_type,,Sponsor/registry,evidence_review.evidence_type (cited-source classification)
+field_update,14,GSE131907-CAND-96e5ebe52f8b51fd,evidence_identifier,,NCT03631706,evidence_review.source_identifier
+field_update,14,GSE131907-CAND-96e5ebe52f8b51fd,study_group_id,,NCT03631706,evidence_review.source_identifier: 'NCT03631706 INTR@PID Lung 037'
+field_update,15,GSE131907-CAND-7cccf7ecc6c659a5,evidence_type,,Peer-reviewed trial,evidence_review.evidence_type (cited-source classification)
+field_update,16,GSE156625-CAND-ea4fd76b567289fb,evidence_type,,Peer-reviewed trial,evidence_review.evidence_type (cited-source classification)
+field_update,17,GSE156625-CAND-6324f3a5a29942d4,evidence_type,,Primary paper found; CSV cited review,evidence_review.evidence_type (cited-source classification)
+field_update,17,GSE156625-CAND-6324f3a5a29942d4,evidence_identifier,,NCT04444167,evidence_review.source_identifier
+field_update,17,GSE156625-CAND-6324f3a5a29942d4,study_group_id,,NCT04444167,evidence_review.source_identifier: 'NCT04444167 COMPASSION-08'
+field_update,18,GSE156625-CAND-1f1b9181e133c54b,evidence_type,,Single company PR,evidence_review.evidence_type (cited-source classification)
+field_update,19,GSE156625-CAND-4211bdfcca61db3d,evidence_type,,Sponsor appendix + registry,evidence_review.evidence_type (cited-source classification)
+field_update,19,GSE156625-CAND-4211bdfcca61db3d,evidence_identifier,,NCT05775159,evidence_review.source_identifier
+field_update,19,GSE156625-CAND-4211bdfcca61db3d,study_group_id,,NCT05775159,evidence_review.source_identifier: 'NCT05775159 GEMINI-Hepatobiliary'
+field_update,20,GSE156625-CAND-d4b4ad74c98910ea,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)
+field_update,21,GSE156625-CAND-19ba7cf4c1d326fa,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)
+field_update,22,GSE205013-CAND-d68205d126aeb66b,evidence_type,,NEJM/FDA,evidence_review.evidence_type (cited-source classification)
+field_update,22,GSE205013-CAND-d68205d126aeb66b,evidence_identifier,,NCT02912949,evidence_review.source_identifier: 'eNRGy NCT02912949'
+field_update,23,GSE205013-CAND-79b9f2855078a700,evidence_type,,ASCO trial-in-progress/registry,evidence_review.evidence_type (cited-source classification)
+field_update,24,GSE205013-CAND-d7de757770e291e6,evidence_type,,Peer-reviewed retrospective,evidence_review.evidence_type (cited-source classification)
+field_update,24,GSE205013-CAND-d7de757770e291e6,evidence_identifier,,DOI:10.1016/j.isci.2025.113136,evidence_review.source_identifier: 'DOI 10.1016/j.isci.2025.113136'
+field_update,25,GSE164690-CAND-2d12269ff0a78e45,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)
+field_update,26,GSE164690-CAND-dc47b54f4ff0612c,evidence_type,,ASCO abstract/registry,evidence_review.evidence_type (cited-source classification)
+field_update,27,GSE164690-CAND-a6486997e773503e,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)
+field_update,28,GSE164690-CAND-4fe23f0c552d31d8,evidence_type,,Registry,evidence_review.evidence_type (cited-source classification)

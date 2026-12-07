@@ -1,0 +1,1035 @@
+{
+  "task_id": "Task 10D.121",
+  "generated_utc": "2026-12-07T06:59:20.268929+00:00",
+  "preserved_biological_status": "PARTIALLY BIOLOGICALLY SUPPORTED \u2014 broad-lineage marker support only; HUMAN SCIENTIFIC REVIEW PENDING (Task 10D.87 / Task 10D.109)",
+  "feature_contract_and_store": {
+    "schema_source": "feature_engineering/feature_schema.py",
+    "feature_order": [
+      "target_activity_1",
+      "target_activity_2",
+      "single_ratio_max",
+      "single_ratio_min",
+      "double_positive",
+      "safety_score",
+      "pathway_similarity",
+      "pathway_shared_count",
+      "gene_embedding_similarity",
+      "gene_embedding_distance",
+      "pearson_correlation"
+    ],
+    "feature_count": 11,
+    "safety_score_index": 5,
+    "safety_score_schema": {
+      "name": "safety_score",
+      "type": "float",
+      "description": "Harmonic-mean tumor-vs-normal score dx*dy/(dx+dy)",
+      "source": "tumor+normal expression (safety.py)",
+      "range": "(-inf, inf)",
+      "missing": "0.0 when dx+dy==0; else nan"
+    },
+    "formula_verification": {
+      "missing_reference_status": "unavailable",
+      "missing_reference_is_nan": true,
+      "zero_sum_value": 0.0,
+      "zero_sum_status": "calculated",
+      "positive_example_value": 0.6,
+      "positive_example_status": "calculated"
+    },
+    "runtime_guards": {
+      "pbl_rejected_by_validate_normal_reference_configuration": true,
+      "pbl_rejection_message": "PBL/peripheral blood cannot be used as a normal head-and-neck tissue reference",
+      "population_annotation_status_hnscc_leiden": {
+        "status": "review_required",
+        "evidence_source": null,
+        "reason": "leiden values are cluster identifiers, not verified biological cell types"
+      }
+    },
+    "store_metadata": {
+      "path": "data/precomputed_features_hnscc.json",
+      "sha256": "ce99501d7207027511617add8f3c815bc3b4af0f7681ececcd218932657cd41c",
+      "version": "build_feature_store/1.0",
+      "created": "2026-10-16T09:50:48.761041+00:00",
+      "tumor": "HNSCC",
+      "dataset": "GSE164690",
+      "feature_order_matches_canonical": true,
+      "row_count": 9,
+      "unique_targets": [
+        "CD274",
+        "CTLA4",
+        "EGFR",
+        "ERBB2",
+        "ERBB3",
+        "LAG3",
+        "LGR5",
+        "MET",
+        "PDCD1",
+        "TIGIT",
+        "TNFRSF9",
+        "VEGFA"
+      ],
+      "unique_target_count": 12,
+      "complete_rows": 0,
+      "incomplete_rows": 9,
+      "safety_score_nan_count": 9,
+      "safety_score_finite_count": 0,
+      "other_10_features_finite_row_count": 9,
+      "training_ready": false,
+      "provenance_issues": [
+        "incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+        "biological validation status blocks training: PARTIALLY BIOLOGICALLY SUPPORTED \u2014 broad-lineage marker support only; HUMAN SCIENTIFIC REVIEW PENDING (Task 10D.87 / Task 10D.109)"
+      ]
+    },
+    "rows": [
+      {
+        "row_index": 1,
+        "target1": "EGFR",
+        "target2": "MET",
+        "pair_id": "EGFR__MET",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "13",
+          "17",
+          "9"
+        ],
+        "provenance_stored_cell_count": 10603,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 2,
+        "target1": "ERBB2",
+        "target2": "ERBB3",
+        "pair_id": "ERBB2__ERBB3",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "14",
+          "20",
+          "9"
+        ],
+        "provenance_stored_cell_count": 9154,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 3,
+        "target1": "PDCD1",
+        "target2": "VEGFA",
+        "pair_id": "PDCD1__VEGFA",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "3",
+          "5",
+          "6",
+          "9"
+        ],
+        "provenance_stored_cell_count": 33059,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 4,
+        "target1": "CD274",
+        "target2": "CTLA4",
+        "pair_id": "CD274__CTLA4",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "13",
+          "16",
+          "3",
+          "5"
+        ],
+        "provenance_stored_cell_count": 27739,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 5,
+        "target1": "PDCD1",
+        "target2": "TIGIT",
+        "pair_id": "PDCD1__TIGIT",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "3",
+          "5"
+        ],
+        "provenance_stored_cell_count": 20991,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 6,
+        "target1": "CTLA4",
+        "target2": "PDCD1",
+        "pair_id": "CTLA4__PDCD1",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "3",
+          "5"
+        ],
+        "provenance_stored_cell_count": 20991,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 7,
+        "target1": "CD274",
+        "target2": "TNFRSF9",
+        "pair_id": "CD274__TNFRSF9",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "13",
+          "16",
+          "3",
+          "5"
+        ],
+        "provenance_stored_cell_count": 27739,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 8,
+        "target1": "EGFR",
+        "target2": "LGR5",
+        "pair_id": "EGFR__LGR5",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "13",
+          "17"
+        ],
+        "provenance_stored_cell_count": 6077,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      },
+      {
+        "row_index": 9,
+        "target1": "LAG3",
+        "target2": "PDCD1",
+        "pair_id": "LAG3__PDCD1",
+        "feature_status": "incomplete",
+        "missing_features": [
+          "safety_score"
+        ],
+        "safety_score_is_finite": false,
+        "safety_score_raw": null,
+        "other_10_features_finite": true,
+        "provenance_dataset": "GSE164690",
+        "provenance_matrix": "data/processed/hnscc_leiden.h5ad",
+        "provenance_population_column": "leiden",
+        "provenance_selected_populations": [
+          "3",
+          "5"
+        ],
+        "provenance_stored_cell_count": 20991,
+        "provenance_normal_split": "unavailable",
+        "provenance_has_filter_applied": false,
+        "provenance_has_normalization": false
+      }
+    ]
+  },
+  "manifest_summary": {
+    "path": "data/hnscc_geo_fraction_manifest.csv",
+    "sha256": "6d02cd6f4c1fd2334c0ab3c0a94ccfd5b42ebf36db7af0f3d6bc549e082435cb",
+    "gsm_library_count": 51,
+    "hn_case_count": 18,
+    "fraction_library_counts": {
+      "PBL": 18,
+      "CD45+": 18,
+      "CD45-": 15
+    },
+    "cases_missing_cd45_minus": [
+      "HN02",
+      "HN03",
+      "HN04"
+    ],
+    "normal_tissue_library_count": 0
+  },
+  "h5ad_summary": {
+    "scanned": true,
+    "path": "data/processed/hnscc_leiden.h5ad",
+    "shape": [
+      143441,
+      33545
+    ],
+    "obs_columns": [
+      "sample",
+      "leiden"
+    ],
+    "has_normal_or_tissue_column": false,
+    "sample_slice_integer_counts": true,
+    "sample_slice_max_count": 670.0,
+    "fraction_cell_counts": {
+      "CD45+": 63202,
+      "CD45-": 42457,
+      "PBL": 37782
+    },
+    "unmatched_cells": 0,
+    "rows_with_pbl_contamination": 8,
+    "row_fraction_details": [
+      {
+        "row_index": 1,
+        "pair_id": "EGFR__MET",
+        "selected_clusters": [
+          "13",
+          "17",
+          "9"
+        ],
+        "stored_cell_count": 10603,
+        "obs_matched_cells": 10603,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 16,
+        "fraction_cell_counts": {
+          "CD45-": 8854,
+          "CD45+": 1748,
+          "PBL": 1
+        },
+        "pbl_cell_count": 1,
+        "pbl_fraction_pct": 0.0094
+      },
+      {
+        "row_index": 2,
+        "pair_id": "ERBB2__ERBB3",
+        "selected_clusters": [
+          "14",
+          "20",
+          "9"
+        ],
+        "stored_cell_count": 9154,
+        "obs_matched_cells": 9154,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 12,
+        "fraction_cell_counts": {
+          "CD45-": 7461,
+          "CD45+": 1693
+        },
+        "pbl_cell_count": 0,
+        "pbl_fraction_pct": 0.0
+      },
+      {
+        "row_index": 3,
+        "pair_id": "PDCD1__VEGFA",
+        "selected_clusters": [
+          "3",
+          "5",
+          "6",
+          "9"
+        ],
+        "stored_cell_count": 33059,
+        "obs_matched_cells": 33059,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 18,
+        "fraction_cell_counts": {
+          "CD45+": 27225,
+          "CD45-": 5487,
+          "PBL": 347
+        },
+        "pbl_cell_count": 347,
+        "pbl_fraction_pct": 1.0496
+      },
+      {
+        "row_index": 4,
+        "pair_id": "CD274__CTLA4",
+        "selected_clusters": [
+          "13",
+          "16",
+          "3",
+          "5"
+        ],
+        "stored_cell_count": 27739,
+        "obs_matched_cells": 27739,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 18,
+        "fraction_cell_counts": {
+          "CD45+": 21126,
+          "CD45-": 5606,
+          "PBL": 1007
+        },
+        "pbl_cell_count": 1007,
+        "pbl_fraction_pct": 3.6303
+      },
+      {
+        "row_index": 5,
+        "pair_id": "PDCD1__TIGIT",
+        "selected_clusters": [
+          "3",
+          "5"
+        ],
+        "stored_cell_count": 20991,
+        "obs_matched_cells": 20991,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 18,
+        "fraction_cell_counts": {
+          "CD45+": 19150,
+          "CD45-": 1506,
+          "PBL": 335
+        },
+        "pbl_cell_count": 335,
+        "pbl_fraction_pct": 1.5959
+      },
+      {
+        "row_index": 6,
+        "pair_id": "CTLA4__PDCD1",
+        "selected_clusters": [
+          "3",
+          "5"
+        ],
+        "stored_cell_count": 20991,
+        "obs_matched_cells": 20991,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 18,
+        "fraction_cell_counts": {
+          "CD45+": 19150,
+          "CD45-": 1506,
+          "PBL": 335
+        },
+        "pbl_cell_count": 335,
+        "pbl_fraction_pct": 1.5959
+      },
+      {
+        "row_index": 7,
+        "pair_id": "CD274__TNFRSF9",
+        "selected_clusters": [
+          "13",
+          "16",
+          "3",
+          "5"
+        ],
+        "stored_cell_count": 27739,
+        "obs_matched_cells": 27739,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 18,
+        "fraction_cell_counts": {
+          "CD45+": 21126,
+          "CD45-": 5606,
+          "PBL": 1007
+        },
+        "pbl_cell_count": 1007,
+        "pbl_fraction_pct": 3.6303
+      },
+      {
+        "row_index": 8,
+        "pair_id": "EGFR__LGR5",
+        "selected_clusters": [
+          "13",
+          "17"
+        ],
+        "stored_cell_count": 6077,
+        "obs_matched_cells": 6077,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 16,
+        "fraction_cell_counts": {
+          "CD45-": 6011,
+          "CD45+": 65,
+          "PBL": 1
+        },
+        "pbl_cell_count": 1,
+        "pbl_fraction_pct": 0.0165
+      },
+      {
+        "row_index": 9,
+        "pair_id": "LAG3__PDCD1",
+        "selected_clusters": [
+          "3",
+          "5"
+        ],
+        "stored_cell_count": 20991,
+        "obs_matched_cells": 20991,
+        "cell_count_exact_match": true,
+        "contributing_hn_cases": 18,
+        "fraction_cell_counts": {
+          "CD45+": 19150,
+          "CD45-": 1506,
+          "PBL": 335
+        },
+        "pbl_cell_count": 335,
+        "pbl_fraction_pct": 1.5959
+      }
+    ],
+    "target_fraction_profiles": [
+      {
+        "gene_symbol": "CD274",
+        "pbl_mean_log1p_cp10k": 0.002708,
+        "pbl_det_pct": 0.2117,
+        "cd45_pos_mean_log1p_cp10k": 0.030153,
+        "cd45_pos_det_pct": 2.5901,
+        "cd45_neg_mean_log1p_cp10k": 0.023877,
+        "cd45_neg_det_pct": 3.0973
+      },
+      {
+        "gene_symbol": "CTLA4",
+        "pbl_mean_log1p_cp10k": 0.018596,
+        "pbl_det_pct": 1.3896,
+        "cd45_pos_mean_log1p_cp10k": 0.356049,
+        "cd45_pos_det_pct": 19.2858,
+        "cd45_neg_mean_log1p_cp10k": 0.038999,
+        "cd45_neg_det_pct": 2.0868
+      },
+      {
+        "gene_symbol": "EGFR",
+        "pbl_mean_log1p_cp10k": 0.0,
+        "pbl_det_pct": 0.0,
+        "cd45_pos_mean_log1p_cp10k": 0.002793,
+        "cd45_pos_det_pct": 0.3971,
+        "cd45_neg_mean_log1p_cp10k": 0.11329,
+        "cd45_neg_det_pct": 12.9166
+      },
+      {
+        "gene_symbol": "ERBB2",
+        "pbl_mean_log1p_cp10k": 0.021528,
+        "pbl_det_pct": 1.3896,
+        "cd45_pos_mean_log1p_cp10k": 0.010178,
+        "cd45_pos_det_pct": 0.943,
+        "cd45_neg_mean_log1p_cp10k": 0.101591,
+        "cd45_neg_det_pct": 10.8416
+      },
+      {
+        "gene_symbol": "ERBB3",
+        "pbl_mean_log1p_cp10k": 0.003144,
+        "pbl_det_pct": 0.2303,
+        "cd45_pos_mean_log1p_cp10k": 0.016703,
+        "cd45_pos_det_pct": 1.4651,
+        "cd45_neg_mean_log1p_cp10k": 0.075659,
+        "cd45_neg_det_pct": 8.4603
+      },
+      {
+        "gene_symbol": "LAG3",
+        "pbl_mean_log1p_cp10k": 0.051493,
+        "pbl_det_pct": 3.5837,
+        "cd45_pos_mean_log1p_cp10k": 0.534117,
+        "cd45_pos_det_pct": 26.4628,
+        "cd45_neg_mean_log1p_cp10k": 0.05875,
+        "cd45_neg_det_pct": 3.2998
+      },
+      {
+        "gene_symbol": "LGR5",
+        "pbl_mean_log1p_cp10k": 0.0,
+        "pbl_det_pct": 0.0,
+        "cd45_pos_mean_log1p_cp10k": 8.5e-05,
+        "cd45_pos_det_pct": 0.0079,
+        "cd45_neg_mean_log1p_cp10k": 0.011214,
+        "cd45_neg_det_pct": 1.392
+      },
+      {
+        "gene_symbol": "MET",
+        "pbl_mean_log1p_cp10k": 0.00018,
+        "pbl_det_pct": 0.0185,
+        "cd45_pos_mean_log1p_cp10k": 0.002118,
+        "cd45_pos_det_pct": 0.2263,
+        "cd45_neg_mean_log1p_cp10k": 0.055229,
+        "cd45_neg_det_pct": 7.1955
+      },
+      {
+        "gene_symbol": "PDCD1",
+        "pbl_mean_log1p_cp10k": 0.009944,
+        "pbl_det_pct": 0.7437,
+        "cd45_pos_mean_log1p_cp10k": 0.174546,
+        "cd45_pos_det_pct": 11.036,
+        "cd45_neg_mean_log1p_cp10k": 0.020596,
+        "cd45_neg_det_pct": 1.2248
+      },
+      {
+        "gene_symbol": "TIGIT",
+        "pbl_mean_log1p_cp10k": 0.091855,
+        "pbl_det_pct": 5.8652,
+        "cd45_pos_mean_log1p_cp10k": 0.596433,
+        "cd45_pos_det_pct": 30.6636,
+        "cd45_neg_mean_log1p_cp10k": 0.078932,
+        "cd45_neg_det_pct": 4.0488
+      },
+      {
+        "gene_symbol": "TNFRSF9",
+        "pbl_mean_log1p_cp10k": 0.00799,
+        "pbl_det_pct": 0.5346,
+        "cd45_pos_mean_log1p_cp10k": 0.166332,
+        "cd45_pos_det_pct": 10.2085,
+        "cd45_neg_mean_log1p_cp10k": 0.026305,
+        "cd45_neg_det_pct": 1.8772
+      },
+      {
+        "gene_symbol": "VEGFA",
+        "pbl_mean_log1p_cp10k": 0.028846,
+        "pbl_det_pct": 2.0089,
+        "cd45_pos_mean_log1p_cp10k": 0.088054,
+        "cd45_pos_det_pct": 5.9697,
+        "cd45_neg_mean_log1p_cp10k": 0.158887,
+        "cd45_neg_det_pct": 14.0754
+      }
+    ],
+    "cluster_pbl_summary": [
+      {
+        "leiden": "0",
+        "total_cells": 24503,
+        "pbl_cells": 10847,
+        "cd45_pos_cells": 10156,
+        "cd45_neg_cells": 3500,
+        "pbl_pct": 44.268
+      },
+      {
+        "leiden": "1",
+        "total_cells": 15261,
+        "pbl_cells": 4608,
+        "cd45_pos_cells": 9029,
+        "cd45_neg_cells": 1624,
+        "pbl_pct": 30.1946
+      },
+      {
+        "leiden": "2",
+        "total_cells": 13010,
+        "pbl_cells": 11401,
+        "cd45_pos_cells": 1225,
+        "cd45_neg_cells": 384,
+        "pbl_pct": 87.6326
+      },
+      {
+        "leiden": "3",
+        "total_cells": 12442,
+        "pbl_cells": 118,
+        "cd45_pos_cells": 11455,
+        "cd45_neg_cells": 869,
+        "pbl_pct": 0.9484
+      },
+      {
+        "leiden": "4",
+        "total_cells": 9673,
+        "pbl_cells": 1484,
+        "cd45_pos_cells": 6147,
+        "cd45_neg_cells": 2042,
+        "pbl_pct": 15.3417
+      },
+      {
+        "leiden": "5",
+        "total_cells": 8549,
+        "pbl_cells": 217,
+        "cd45_pos_cells": 7695,
+        "cd45_neg_cells": 637,
+        "pbl_pct": 2.5383
+      },
+      {
+        "leiden": "6",
+        "total_cells": 7542,
+        "pbl_cells": 12,
+        "cd45_pos_cells": 6392,
+        "cd45_neg_cells": 1138,
+        "pbl_pct": 0.1591
+      },
+      {
+        "leiden": "7",
+        "total_cells": 5810,
+        "pbl_cells": 4721,
+        "cd45_pos_cells": 828,
+        "cd45_neg_cells": 261,
+        "pbl_pct": 81.2565
+      },
+      {
+        "leiden": "8",
+        "total_cells": 4801,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 19,
+        "cd45_neg_cells": 4782,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "9",
+        "total_cells": 4526,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 1683,
+        "cd45_neg_cells": 2843,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "10",
+        "total_cells": 4504,
+        "pbl_cells": 631,
+        "cd45_pos_cells": 3330,
+        "cd45_neg_cells": 543,
+        "pbl_pct": 14.0098
+      },
+      {
+        "leiden": "11",
+        "total_cells": 4472,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 38,
+        "cd45_neg_cells": 4434,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "12",
+        "total_cells": 3814,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 31,
+        "cd45_neg_cells": 3783,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "13",
+        "total_cells": 3613,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 24,
+        "cd45_neg_cells": 3589,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "14",
+        "total_cells": 3541,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 1,
+        "cd45_neg_cells": 3540,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "15",
+        "total_cells": 3433,
+        "pbl_cells": 2971,
+        "cd45_pos_cells": 174,
+        "cd45_neg_cells": 288,
+        "pbl_pct": 86.5424
+      },
+      {
+        "leiden": "16",
+        "total_cells": 3135,
+        "pbl_cells": 672,
+        "cd45_pos_cells": 1952,
+        "cd45_neg_cells": 511,
+        "pbl_pct": 21.4354
+      },
+      {
+        "leiden": "17",
+        "total_cells": 2464,
+        "pbl_cells": 1,
+        "cd45_pos_cells": 41,
+        "cd45_neg_cells": 2422,
+        "pbl_pct": 0.0406
+      },
+      {
+        "leiden": "18",
+        "total_cells": 1894,
+        "pbl_cells": 29,
+        "cd45_pos_cells": 1118,
+        "cd45_neg_cells": 747,
+        "pbl_pct": 1.5312
+      },
+      {
+        "leiden": "19",
+        "total_cells": 1397,
+        "pbl_cells": 54,
+        "cd45_pos_cells": 745,
+        "cd45_neg_cells": 598,
+        "pbl_pct": 3.8654
+      },
+      {
+        "leiden": "20",
+        "total_cells": 1087,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 9,
+        "cd45_neg_cells": 1078,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "21",
+        "total_cells": 1066,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 0,
+        "cd45_neg_cells": 1066,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "22",
+        "total_cells": 953,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 4,
+        "cd45_neg_cells": 949,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "23",
+        "total_cells": 882,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 811,
+        "cd45_neg_cells": 71,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "24",
+        "total_cells": 727,
+        "pbl_cells": 0,
+        "cd45_pos_cells": 5,
+        "cd45_neg_cells": 722,
+        "pbl_pct": 0.0
+      },
+      {
+        "leiden": "25",
+        "total_cells": 325,
+        "pbl_cells": 3,
+        "cd45_pos_cells": 290,
+        "cd45_neg_cells": 32,
+        "pbl_pct": 0.9231
+      },
+      {
+        "leiden": "26",
+        "total_cells": 17,
+        "pbl_cells": 13,
+        "cd45_pos_cells": 0,
+        "cd45_neg_cells": 4,
+        "pbl_pct": 76.4706
+      }
+    ]
+  },
+  "external_dataset_assessment": {
+    "repo_presence": {
+      "GSE103322": {
+        "doc_citation_files": [
+          "docs/task_10d_109_hnscc_claim_evidence_matrix.csv",
+          "docs/task_10d_109_hnscc_remaining_validation_gaps.md",
+          "docs/task_10d_109_hnscc_scientific_evidence_reassessment.md",
+          "docs/task_10d_110_three_dataset_human_review_coordination_audit.md",
+          "docs/task_10d_112_hcc_hnscc_handoff_readiness_report.md",
+          "docs/task_10d_112_hnscc_human_reviewer_handoff.md",
+          "docs/task_10d_76_hcc_final_biological_validation_decision.md",
+          "docs/task_10d_87_hnscc_evidence_provenance_inventory.md",
+          "docs/task_10d_87_hnscc_initial_biological_validation_report.md",
+          "docs/task_10d_87_hnscc_marker_panel_v1.md",
+          "docs/task_10d_95_hnscc_human_review_questionnaire.md",
+          "docs/task_10d_95_hnscc_human_review_readiness.md",
+          "docs/task_10d_96_hnscc_human_review_package_independent_audit.md"
+        ],
+        "doc_citation_file_count": 13,
+        "local_data_files": [],
+        "local_data_file_count": 0
+      },
+      "GSE172577": {
+        "doc_citation_files": [
+          "docs/task_10d_109_hnscc_claim_evidence_matrix.csv",
+          "docs/task_10d_109_hnscc_remaining_validation_gaps.md",
+          "docs/task_10d_109_hnscc_scientific_evidence_reassessment.md",
+          "docs/task_10d_110_three_dataset_human_review_coordination_audit.md",
+          "docs/task_10d_112_hcc_hnscc_handoff_readiness_report.md",
+          "docs/task_10d_112_hnscc_human_reviewer_handoff.md",
+          "docs/task_10d_87_hnscc_evidence_provenance_inventory.md",
+          "docs/task_10d_87_hnscc_initial_biological_validation_report.md",
+          "docs/task_10d_87_hnscc_marker_panel_v1.md",
+          "docs/task_10d_95_hnscc_human_review_questionnaire.md",
+          "docs/task_10d_95_hnscc_human_review_readiness.md",
+          "docs/task_10d_96_hnscc_human_review_package_independent_audit.md"
+        ],
+        "doc_citation_file_count": 12,
+        "local_data_files": [],
+        "local_data_file_count": 0
+      },
+      "GSE181919": {
+        "doc_citation_files": [],
+        "doc_citation_file_count": 0,
+        "local_data_files": [],
+        "local_data_file_count": 0
+      }
+    },
+    "candidates": [
+      {
+        "candidate_id": "EXT-GSE103322",
+        "accession": "GSE103322",
+        "citation": "Puram et al., Cell 2017",
+        "platform": "Smart-seq2 (Illumina NextSeq 500)",
+        "cohort_scope": "~5,902 cells from 18 oral cavity SCC patients (primary tumors and matched lymph-node metastases)",
+        "normal_tissue_status": "No dedicated healthy or paired-adjacent normal oral mucosa biopsies; contains intratumoral non-malignant stromal/immune cells separated via CNV/WES",
+        "locally_present": false,
+        "eligibility": "UNSUITABLE_NO_NORMAL_BIOPSY_AND_PLATFORM_MISMATCH",
+        "suitable_for_hnscc_safety_score": false,
+        "blocking_reasons": [
+          "Not present locally in repository (0 matrix/annotation files; citations only)",
+          "No paired-adjacent or healthy normal head-and-neck mucosal tissue samples",
+          "Platform/scale mismatch: Smart-seq2 full-length (~5.9k cells) vs GSE164690 10x Chromium UMI counts (~143.4k cells)",
+          "Subsite/etiology mismatch: oral cavity SCC only vs mixed HPV+/HPV- multisite cohort in GSE164690"
+        ]
+      },
+      {
+        "candidate_id": "EXT-GSE172577",
+        "accession": "GSE172577",
+        "citation": "Peng et al., Oral Oncology 2021",
+        "platform": "10x Genomics scRNA-seq",
+        "cohort_scope": "6 primary oral squamous cell carcinoma (OSCC) tumor samples (GSM5258385-GSM5258390; SYSMH1-SYSMH6)",
+        "normal_tissue_status": "Tumor biopsies only; 0 adjacent or healthy normal head-and-neck tissue samples",
+        "locally_present": false,
+        "eligibility": "UNSUITABLE_TUMOR_ONLY_NO_NORMAL_TISSUE",
+        "suitable_for_hnscc_safety_score": false,
+        "blocking_reasons": [
+          "Not present locally in repository (0 matrix/annotation files; citations only)",
+          "Tumor-only cohort: contains 0 normal tissue comparators",
+          "Restricted to 6 primary OSCC patients without HPV+ non-oral subsites"
+        ]
+      },
+      {
+        "candidate_id": "EXT-GSE181919",
+        "accession": "GSE181919",
+        "citation": "Choi et al., Nature Communications 2023",
+        "platform": "10x Chromium scRNA-seq",
+        "cohort_scope": "37 tissue specimens across progression: 9 non-tumoral surrounding normal (NL), 4 leukoplakia (LP), 20 primary cancer (CA), 4 lymph node (LN)",
+        "normal_tissue_status": "Includes 9 external non-tumoral surrounding normal mucosa (NL) specimens (unpaired to GSE164690 patients)",
+        "locally_present": false,
+        "eligibility": "CANDIDATE_REQUIRES_ACQUISITION_HARMONIZATION_AND_APPROVAL",
+        "suitable_for_hnscc_safety_score": false,
+        "blocking_reasons": [
+          "Not yet acquired, verified by SHA-256, or QC-audited locally",
+          "External cohort unpaired to GSE164690 patients: cross-study batch, depth, and normalization differences confound direct (expr_tumor - expr_normal) subtraction",
+          "Requires anatomical subsite / HPV-status stratification review (oral mucosa vs oropharyngeal/tonsil baseline) and scientific/feature-owner sign-off"
+        ]
+      }
+    ]
+  },
+  "alternative_safety_definitions": [
+    {
+      "alternative_id": "ALT-ZERO-IMPUTE",
+      "name": "Zero or neutral constant imputation (safety_score = 0.0)",
+      "preserves_11_feature_contract": false,
+      "scientifically_defensible": false,
+      "requires_schema_version_bump": false,
+      "status": "FORBIDDEN",
+      "rationale": "Violates Task 10D.104, feature_schema.py, and ml/data/pairwise.py: 0.0 specifically means dx + dy == 0 or one zero tumor-vs-normal delta; imputing 0.0 manufactures equal tumor/normal expression."
+    },
+    {
+      "alternative_id": "ALT-PBL-AS-NORMAL",
+      "name": "Use GSE164690 PBL (37,782 cells) as expr_normal proxy",
+      "preserves_11_feature_contract": false,
+      "scientifically_defensible": false,
+      "requires_schema_version_bump": false,
+      "status": "FORBIDDEN",
+      "rationale": "PBL is circulating peripheral blood leukocytes, not normal epithelial/mucosal/stromal head-and-neck tissue; explicitly blocked by validate_normal_reference_configuration and distorted across epithelial vs immune targets."
+    },
+    {
+      "alternative_id": "ALT-CD45-COMPARTMENT-CONTRAST",
+      "name": "Internal tumor-compartment contrast (e.g., CD45- vs CD45+ or epithelial cluster vs PBL) under safety_score",
+      "preserves_11_feature_contract": false,
+      "scientifically_defensible": false,
+      "requires_schema_version_bump": true,
+      "status": "UNAPPROVED_SEMANTIC_DRIFT",
+      "rationale": "Does not measure off-tumor healthy tissue toxicity risk; CD45- contains mixed CAF/endothelial/malignant/immune cells (no CNV malignancy labels) and CD45+ is tumor-infiltrating immune microenvironment. Reusing slot FEATURE_ORDER[5] would corrupt joint training against NSCLC/HCC tissue-normal safety_score."
+    },
+    {
+      "alternative_id": "ALT-CROSS-STUDY-NORMAL-MUCOSA",
+      "name": "Harmonized external normal mucosa reference (e.g., GSE181919 NL) inside canonical safety.py formula",
+      "preserves_11_feature_contract": true,
+      "scientifically_defensible": null,
+      "requires_schema_version_bump": false,
+      "status": "CONDITIONALLY_VIABLE_PENDING_DATA_AND_APPROVAL",
+      "rationale": "Preserves feature-schema/1.0 formula dx*dy/(dx+dy) only if external normal head-and-neck tissue passes local acquisition, log1p(CP10k) re-normalization of GSE164690 counts, batch/subsite matching, patient-level aggregation, and formal owner sign-off."
+    },
+    {
+      "alternative_id": "ALT-SCHEMA-V2-OMIT-OR-SPLIT",
+      "name": "Versioned feature-schema/2.0 without cross-tissue safety_score or separate indication-scoped model",
+      "preserves_11_feature_contract": false,
+      "scientifically_defensible": null,
+      "requires_schema_version_bump": true,
+      "status": "REQUIRES_OWNER_AND_CONTRACT_REDESIGN",
+      "rationale": "Incompatible with current 11-feature serving/training contract (ml/service/app.py, feature_schema.py); if HNSCC has no approved normal tissue, a distinct schema v2 feature definition and feature-owner/ML-owner approval are mandatory."
+    }
+  ],
+  "cross_indication_comparators": {
+    "NSCLC": {
+      "path": "data/features/nsclc_v2/nsclc_feature_store_v2.json",
+      "dataset": "GSE131907",
+      "version": "nsclc_feature_store/2.0.0",
+      "row_count": 8,
+      "finite_safety_score_rows": 8,
+      "normal_reference": "nLung",
+      "normal_use": "matched safety proxy only",
+      "biological_status": "NOT BIOLOGICALLY VALIDATED \u2014 LOCAL EVIDENCE INSUFFICIENT \u2014 HUMAN REVIEW PENDING"
+    },
+    "HCC": {
+      "path": "data/processed/hcc_v2/feature_store.json",
+      "dataset": "GSE156625",
+      "version": "hcc_v2_pipeline/1.0",
+      "row_count": 9,
+      "finite_safety_score_rows": 9,
+      "normal_reference": "NormalvsTumor == N and patientno equals the matched HCC patient; HN1 excluded",
+      "patient_safety_value_rows": 126,
+      "biological_status": "PARTIALLY BIOLOGICALLY SUPPORTED \u2014 HUMAN REVIEW PENDING"
+    }
+  },
+  "computability_verdict": {
+    "computable_from_existing_evidence": false,
+    "computable_only_after_approved_external_reference_data": true,
+    "scientifically_undefined_without_owner_resolution": true,
+    "summary": "HNSCC safety_score is NOT computable from any existing local or GSE164690 evidence (0 normal head-and-neck tissue libraries; PBL is peripheral blood and explicitly invalid). It becomes computable only after acquiring an approved normal head-and-neck mucosal scRNA-seq reference with cross-study batch/subsite harmonization and scientific/feature-owner sign-off\u2014or remains scientifically undefined until owners approve an alternative v2 schema."
+  },
+  "readiness_separation": {
+    "engineering_infrastructure_readiness": "COMPLETE_FAIL_CLOSED (feature contract, PBL rejection guard, serving HTTP 422/503, training gate G6 all operational)",
+    "hnscc_feature_and_biological_readiness": "BLOCKED (9/9 incomplete safety_score=NaN, count-scale X, 8/9 rows PBL-contaminated, zero normal tissue, zero validated labels, HUMAN SCIENTIFIC REVIEW PENDING)"
+  }
+}
