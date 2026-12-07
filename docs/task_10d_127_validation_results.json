@@ -1,0 +1,958 @@
+{
+  "task_id": "Task 10D.127",
+  "generated_utc": "2026-12-07T08:33:21.749479+00:00",
+  "marker": "SYNTHETIC",
+  "synthetic": true,
+  "scope": "Engineering-only validation of the existing BSPAI XGBoost pairwise pipeline on an isolated SYNTHETIC fixture. No real biological model was trained and no biological performance is claimed.",
+  "metrics_label": "SYNTHETIC ENGINEERING-TEST RESULTS ONLY - NOT BSPAI BIOLOGICAL PERFORMANCE",
+  "environment": {
+    "python": "3.14.4",
+    "executable": "C:\\Users\\Bharadwaja\\OneDrive\\Desktop\\BiSpecPairwise AI main\\.venv\\Scripts\\python.exe",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "xgboost": "3.4.1",
+      "joblib": "1.6.0",
+      "pydantic": "2.14.4",
+      "pytest": "9.2.0"
+    }
+  },
+  "fixture": {
+    "indication": "SYNTH_COHORT_10D127",
+    "dataset_id": "SYNTH_DS_10D127",
+    "endpoint_name": "synthetic_engineering_efficacy_v1",
+    "endpoint_approval_reference": "SYNTHETIC-ENGINEERING-ONLY-NOT-BIOLOGICAL",
+    "endpoint_approval_is_synthetic_only": true,
+    "n_components": 16,
+    "n_accepted_comparisons": 16,
+    "n_oriented_rows": 32,
+    "feature_store_sha256_manifest": {
+      "synthetic_fixture_sha256": "f380c201f51bb64dd956f9cb1f8fd688d7ec9ce4aaff8be2bfea68b405876eeb"
+    },
+    "fixture_fingerprint_sha256": "f380c201f51bb64dd956f9cb1f8fd688d7ec9ce4aaff8be2bfea68b405876eeb",
+    "assembled_dataset_fingerprint_sha256": "bf3d998dae988b4dfc90472fd6f58857db409d8448b5f39990b95f1aa809f389",
+    "isolation_checks": {
+      "all_labels_synthetic_indication": true,
+      "all_labels_synthetic_dataset": true,
+      "all_labels_marked_in_metadata": true,
+      "all_comparisons_synthetic_id": true,
+      "all_comparisons_synthetic_endpoint": true,
+      "feature_store_synthetic_indication": true,
+      "feature_store_synthetic_dataset": true,
+      "all_store_rows_have_synthetic_provenance": true,
+      "endpoint_is_synthetic_named": true,
+      "endpoint_approval_is_synthetic_only": true
+    },
+    "all_records_marked_synthetic": true
+  },
+  "feature_contract": {
+    "feature_order": [
+      "target_activity_1",
+      "target_activity_2",
+      "single_ratio_max",
+      "single_ratio_min",
+      "double_positive",
+      "safety_score",
+      "pathway_similarity",
+      "pathway_shared_count",
+      "gene_embedding_similarity",
+      "gene_embedding_distance",
+      "pearson_correlation"
+    ],
+    "feature_count": 11,
+    "canonical_order_matches": true,
+    "matrix_shape": [
+      32,
+      11
+    ],
+    "all_features_finite": true,
+    "mirrored_rows_sum_to_zero": true,
+    "reversed_target_activity_swap": {
+      "pair_id": "SYNTH-ALPHA__SYNTH-ZETA",
+      "aligned_first_two": [
+        2.0,
+        3.0
+      ],
+      "passed": true
+    },
+    "stage_rank_absent_from_feature_order": true,
+    "stage_rank_target_rejected": {
+      "raised": true,
+      "exception_type": "ValueError",
+      "message": "pairwise training: 'stage_rank' is prohibited as a training or evaluation label (Task 10D.88A / 10D.104); supply validated EndpointDefinition-backed outcomes instead."
+    }
+  },
+  "readiness_gates_synthetic_run": {
+    "verdict": "READY",
+    "all_ten_gates_pass": true,
+    "gates": [
+      {
+        "gate_id": "G1",
+        "name": "Prediction Unit & Claim Definition",
+        "status": "PASS",
+        "details": "approved unit reference=SYNTHETIC-UNIT-10D127"
+      },
+      {
+        "gate_id": "G2",
+        "name": "Approved Common EndpointDefinition",
+        "status": "PASS",
+        "details": "endpoint=synthetic_engineering_efficacy_v1 ref=SYNTHETIC-ENGINEERING-ONLY-NOT-BIOLOGICAL"
+      },
+      {
+        "gate_id": "G3",
+        "name": "Positive, Negative, Tie & Inconclusive Curation",
+        "status": "PASS",
+        "details": "accepted=32 (positive=16, negative=16, ties=0, inconclusive=0)"
+      },
+      {
+        "gate_id": "G4",
+        "name": "Label Provenance & Scientific Review",
+        "status": "PASS",
+        "details": "provenance_valid=32/32"
+      },
+      {
+        "gate_id": "G5",
+        "name": "Validated Non-Tied Pairwise Comparisons",
+        "status": "PASS",
+        "details": "accepted_comparisons=16 (ties_excluded=0)"
+      },
+      {
+        "gate_id": "G6",
+        "name": "Complete & Validated Indication Feature Store",
+        "status": "PASS",
+        "details": "complete_pairs=32 sha256=in-memory"
+      },
+      {
+        "gate_id": "G7",
+        "name": "Multi-Axis Independence Audit",
+        "status": "PASS",
+        "details": "connected_components=16 axes={'target_pair': 32, 'program_id': 32, 'patient_group_id': 16, 'sample_group_id': 32, 'study_group_id': 16, 'evidence_source': 16, 'comparison_id': 16}"
+      },
+      {
+        "gate_id": "G8",
+        "name": "Leakage-Safe Splits & External Holdout",
+        "status": "PASS",
+        "details": "external_components=2, dev_components=14"
+      },
+      {
+        "gate_id": "G9",
+        "name": "Pipeline Contract & Reproducibility",
+        "status": "PASS",
+        "details": "canonical 11 features verified, config preset=small_sample_regularized, sha256_entries=1"
+      },
+      {
+        "gate_id": "G10",
+        "name": "Scientific-Owner Training Authorization",
+        "status": "PASS",
+        "details": "authorization_ref=SYNTHETIC-OWNER-AUTH-10D127"
+      }
+    ],
+    "warnings": [],
+    "counts": {
+      "total_labels": 32,
+      "accepted_labels": 32,
+      "positive_labels": 16,
+      "negative_labels": 16,
+      "inconclusive_labels": 0,
+      "rejected_labels": 0,
+      "tie_comparisons": 0,
+      "accepted_comparisons": 16,
+      "oriented_training_rows": 32,
+      "connected_components": 16,
+      "feature_store_complete_pairs": 32,
+      "feature_store_incomplete_pairs": 0
+    }
+  },
+  "split_and_cross_validation": {
+    "split_plan": {
+      "is_leakage_free": true,
+      "n_train_rows": 20,
+      "n_val_rows": 8,
+      "n_test_rows": 4,
+      "n_components": 16,
+      "train_components": [
+        "COMP-0001",
+        "COMP-0002",
+        "COMP-0003",
+        "COMP-0005",
+        "COMP-0006",
+        "COMP-0009",
+        "COMP-0011",
+        "COMP-0012",
+        "COMP-0013",
+        "COMP-0014"
+      ],
+      "val_components": [
+        "COMP-0004",
+        "COMP-0007",
+        "COMP-0008",
+        "COMP-0010"
+      ],
+      "test_components": [
+        "COMP-0015",
+        "COMP-0016"
+      ],
+      "components_disjoint_across_partitions": true,
+      "all_partitions_nonempty": true
+    },
+    "cross_validation": {
+      "n_splits": 3,
+      "n_components": 16,
+      "fold_components_disjoint": true,
+      "per_fold_sizes": [
+        {
+          "train_rows": 20,
+          "test_rows": 12
+        },
+        {
+          "train_rows": 22,
+          "test_rows": 10
+        },
+        {
+          "train_rows": 22,
+          "test_rows": 10
+        }
+      ]
+    },
+    "negative_leakage_probe": {
+      "detected": true,
+      "issue_count": 10,
+      "first_issue": "leakage across test/train: comparison_id=SYNTH-CMP-C00"
+    },
+    "mirror_rows_share_component": true
+  },
+  "gates_enforced": {
+    "without_authorization": {
+      "verdict": "BLOCKED",
+      "blocked_gates": [
+        "G1",
+        "G10"
+      ],
+      "blockers": [
+        "G1 (Prediction Unit & Claim Definition): missing scientific-owner prediction unit / regimen attribution rule",
+        "G10 (Scientific-Owner Training Authorization): written scientific-owner sign-off required before fitting"
+      ]
+    },
+    "without_external_cohort": {
+      "verdict": "BLOCKED",
+      "blocked_gates": [
+        "G8"
+      ],
+      "blockers": [
+        "G8 (Leakage-Safe Splits & External Holdout): external_component_ids is required when require_external_cohort=True"
+      ]
+    },
+    "training_call_refused_by_gates": {
+      "raised": true,
+      "exception_type": "TrainingReadinessError",
+      "message": "Pairwise training blocked (BLOCKED): G1 (Prediction Unit & Claim Definition): missing scientific-owner prediction unit / regimen attribution rule; G10 (Scientific-Owner Training Authorization): written scientific-owner sign-off required before fitting"
+    },
+    "protected_real_indication_df_refused": {
+      "raised": true,
+      "exception_type": "ValueError",
+      "message": "direct dataframe fitting is blocked for protected indication NSCLC; use train_pairwise_xgboost with approved Task 10D.104 readiness gates instead"
+    }
+  },
+  "synthetic_engineering_metrics": {
+    "warning": "SYNTHETIC ENGINEERING-TEST RESULTS ONLY - NOT BSPAI BIOLOGICAL PERFORMANCE",
+    "evaluation_scope": "external_designated_holdout",
+    "heldout": {
+      "n_rows": 4,
+      "auc": 1.0,
+      "concordance": 1.0,
+      "brier_score": 0.17750550325499326,
+      "log_loss": 0.5469940697546893,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "symmetry": {
+        "n_mirrored_pairs": 2,
+        "mean_symmetry_error": 0.0029668211936950684,
+        "max_symmetry_error": 0.0029668211936950684
+      },
+      "transitivity": {
+        "triples_evaluated": 0,
+        "cyclic_violations": 0,
+        "violation_rate": null
+      },
+      "null_prior_baseline": {
+        "prior_positive_rate": 0.5,
+        "auc": 0.5,
+        "concordance": 0.5,
+        "brier_score": 0.25,
+        "log_loss": 0.6931471805599453
+      }
+    },
+    "validation": {
+      "n_rows": 8,
+      "auc": 1.0,
+      "concordance": 1.0,
+      "brier_score": 0.17750550325499326,
+      "log_loss": 0.5469940697546893,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": [
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          4
+        ]
+      ],
+      "symmetry": {
+        "n_mirrored_pairs": 4,
+        "mean_symmetry_error": 0.0029668211936950684,
+        "max_symmetry_error": 0.0029668211936950684
+      },
+      "transitivity": {
+        "triples_evaluated": 0,
+        "cyclic_violations": 0,
+        "violation_rate": null
+      },
+      "null_prior_baseline": {
+        "prior_positive_rate": 0.5,
+        "auc": 0.5,
+        "concordance": 0.5,
+        "brier_score": 0.25,
+        "log_loss": 0.6931471805599453
+      }
+    },
+    "cross_validation_per_fold": [
+      {
+        "auc": 0.5,
+        "threshold": 0.5,
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666,
+        "confusion_matrix": [
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            4
+          ]
+        ],
+        "n_rows": 8,
+        "brier_score": 0.25000001283880025,
+        "log_loss": 0.6931472062375464,
+        "concordance": 0.5,
+        "symmetry": {
+          "n_mirrored_pairs": 4,
+          "mean_symmetry_error": 0.00022661685943603516,
+          "max_symmetry_error": 0.00022661685943603516
+        },
+        "transitivity": {
+          "triples_evaluated": 0,
+          "cyclic_violations": 0,
+          "violation_rate": null
+        },
+        "arm_confounding": {
+          "dominant_targets": [],
+          "per_hub": {}
+        },
+        "null_prior_baseline": {
+          "prior_positive_rate": 0.5,
+          "auc": 0.5,
+          "concordance": 0.5,
+          "brier_score": 0.25,
+          "log_loss": 0.6931471805599453
+        },
+        "fold": 0,
+        "n_train_rows": 12,
+        "n_test_rows": 8,
+        "n_train_components": 6,
+        "n_test_components": 4,
+        "test_components": [
+          "COMP-0001",
+          "COMP-0004",
+          "COMP-0007",
+          "COMP-0010"
+        ],
+        "fold_reference_norm": 9.293573895439794,
+        "logreg_baseline": {
+          "auc": 1.0,
+          "concordance": 1.0,
+          "brier_score": 2.4769556660888674e-06,
+          "log_loss": 0.0009009109913416321
+        }
+      },
+      {
+        "auc": 0.5,
+        "threshold": 0.5,
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666,
+        "confusion_matrix": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "n_rows": 6,
+        "brier_score": 0.25000078345330223,
+        "log_loss": 0.6931487474690049,
+        "concordance": 0.5,
+        "symmetry": {
+          "n_mirrored_pairs": 3,
+          "mean_symmetry_error": 0.0017702579498291016,
+          "max_symmetry_error": 0.0017702579498291016
+        },
+        "transitivity": {
+          "triples_evaluated": 0,
+          "cyclic_violations": 0,
+          "violation_rate": null
+        },
+        "arm_confounding": {
+          "dominant_targets": [],
+          "per_hub": {}
+        },
+        "null_prior_baseline": {
+          "prior_positive_rate": 0.5,
+          "auc": 0.5,
+          "concordance": 0.5,
+          "brier_score": 0.25,
+          "log_loss": 0.6931471805599453
+        },
+        "fold": 1,
+        "n_train_rows": 14,
+        "n_test_rows": 6,
+        "n_train_components": 7,
+        "n_test_components": 3,
+        "test_components": [
+          "COMP-0003",
+          "COMP-0006",
+          "COMP-0009"
+        ],
+        "fold_reference_norm": 9.252398731448743,
+        "logreg_baseline": {
+          "auc": 1.0,
+          "concordance": 1.0,
+          "brier_score": 2.079057428560759e-07,
+          "log_loss": 0.0002767606297134714
+        }
+      },
+      {
+        "auc": 0.5,
+        "threshold": 0.5,
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666,
+        "confusion_matrix": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "n_rows": 6,
+        "brier_score": 0.25000078345330223,
+        "log_loss": 0.6931487474690049,
+        "concordance": 0.5,
+        "symmetry": {
+          "n_mirrored_pairs": 3,
+          "mean_symmetry_error": 0.0017702579498291016,
+          "max_symmetry_error": 0.0017702579498291016
+        },
+        "transitivity": {
+          "triples_evaluated": 0,
+          "cyclic_violations": 0,
+          "violation_rate": null
+        },
+        "arm_confounding": {
+          "dominant_targets": [],
+          "per_hub": {}
+        },
+        "null_prior_baseline": {
+          "prior_positive_rate": 0.5,
+          "auc": 0.5,
+          "concordance": 0.5,
+          "brier_score": 0.25,
+          "log_loss": 0.6931471805599453
+        },
+        "fold": 2,
+        "n_train_rows": 14,
+        "n_test_rows": 6,
+        "n_train_components": 7,
+        "n_test_components": 3,
+        "test_components": [
+          "COMP-0002",
+          "COMP-0005",
+          "COMP-0008"
+        ],
+        "fold_reference_norm": 9.576212862918117,
+        "logreg_baseline": {
+          "auc": 1.0,
+          "concordance": 1.0,
+          "brier_score": 7.973992080609939e-07,
+          "log_loss": 0.0005844143742628475
+        }
+      }
+    ],
+    "cross_validation_summary": {
+      "n_folds": 3,
+      "metrics": {
+        "auc": {
+          "n_finite": 3,
+          "mean": 0.5,
+          "std": 0.0,
+          "ci_low": 0.5,
+          "ci_high": 0.5,
+          "confidence": 0.95
+        },
+        "concordance": {
+          "n_finite": 3,
+          "mean": 0.5,
+          "std": 0.0,
+          "ci_low": 0.5,
+          "ci_high": 0.5,
+          "confidence": 0.95
+        },
+        "brier_score": {
+          "n_finite": 3,
+          "mean": 0.25000052658180155,
+          "std": 3.632711600243295e-07,
+          "ci_low": 0.25000001283880025,
+          "ci_high": 0.25000078345330223,
+          "confidence": 0.95
+        },
+        "log_loss": {
+          "n_finite": 3,
+          "mean": 0.6931482337251854,
+          "std": 7.265434771021281e-07,
+          "ci_low": 0.6931472062375464,
+          "ci_high": 0.6931487474690049,
+          "confidence": 0.95
+        },
+        "accuracy": {
+          "n_finite": 3,
+          "mean": 0.5,
+          "std": 0.0,
+          "ci_low": 0.5,
+          "ci_high": 0.5,
+          "confidence": 0.95
+        }
+      }
+    },
+    "logreg_baseline_heldout": {
+      "concordance": 1.0,
+      "auc": 1.0,
+      "brier_score": 9.058748304454115e-13,
+      "log_loss": 9.242663805919926e-07
+    },
+    "null_prior_baseline_heldout": {
+      "prior_positive_rate": 0.5,
+      "auc": 0.5,
+      "concordance": 0.5,
+      "brier_score": 0.25,
+      "log_loss": 0.6931471805599453
+    },
+    "primary_metric_values": {
+      "auc": 1.0,
+      "concordance": 1.0,
+      "brier_score": 0.17750550325499326,
+      "log_loss": 0.5469940697546893
+    },
+    "secondary_metric_crosscheck": {
+      "description": "Independent hand-checked metric implementations on a trivial two-row synthetic example; not model output.",
+      "brier_score": 0.009999999999999998,
+      "log_loss": 0.10536051565782628,
+      "concordance": 1.0
+    }
+  },
+  "determinism": {
+    "metrics_reproducible": true,
+    "predictions_reproducible": true,
+    "first_prediction_score": 0.44211244583129883,
+    "second_prediction_score": 0.44211244583129883,
+    "heldout_run1": {
+      "n_rows": 4,
+      "auc": 1.0,
+      "concordance": 1.0,
+      "brier_score": 0.17750550325499326,
+      "log_loss": 0.5469940697546893,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "symmetry": {
+        "n_mirrored_pairs": 2,
+        "mean_symmetry_error": 0.0029668211936950684,
+        "max_symmetry_error": 0.0029668211936950684
+      },
+      "transitivity": {
+        "triples_evaluated": 0,
+        "cyclic_violations": 0,
+        "violation_rate": null
+      },
+      "null_prior_baseline": {
+        "prior_positive_rate": 0.5,
+        "auc": 0.5,
+        "concordance": 0.5,
+        "brier_score": 0.25,
+        "log_loss": 0.6931471805599453
+      }
+    },
+    "heldout_run2": {
+      "n_rows": 4,
+      "auc": 1.0,
+      "concordance": 1.0,
+      "brier_score": 0.17750550325499326,
+      "log_loss": 0.5469940697546893,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "symmetry": {
+        "n_mirrored_pairs": 2,
+        "mean_symmetry_error": 0.0029668211936950684,
+        "max_symmetry_error": 0.0029668211936950684
+      },
+      "transitivity": {
+        "triples_evaluated": 0,
+        "cyclic_violations": 0,
+        "violation_rate": null
+      },
+      "null_prior_baseline": {
+        "prior_positive_rate": 0.5,
+        "auc": 0.5,
+        "concordance": 0.5,
+        "brier_score": 0.25,
+        "log_loss": 0.6931471805599453
+      }
+    }
+  },
+  "prediction": {
+    "sample_input_is_synthetic": true,
+    "target1": "SG000A",
+    "target2": "SG000B",
+    "prediction_score": 0.44211244583129883,
+    "model_kind": "xgboost_pairwise",
+    "feature_importance_keys": [
+      "double_positive",
+      "gene_embedding_distance",
+      "gene_embedding_similarity",
+      "pathway_shared_count",
+      "pathway_similarity",
+      "pearson_correlation",
+      "safety_score",
+      "single_ratio_max",
+      "single_ratio_min",
+      "target_activity_1",
+      "target_activity_2"
+    ]
+  },
+  "model_artifact": {
+    "saved_path_is_outside_models_dir": true,
+    "artifact_sha256_run1": "e7b0b6611de09f6df79e9a9370c4616a54d21cfe0d0f5509bd393b2b5e06c858",
+    "artifact_sha256_run2": "e7b0b6611de09f6df79e9a9370c4616a54d21cfe0d0f5509bd393b2b5e06c858",
+    "artifact_bytes_identical_across_runs": true,
+    "reload_successful": true,
+    "reload_prediction_matches": true,
+    "reload_prediction_score": 0.44211244583129883
+  },
+  "failure_handling": {
+    "missing_feature_matrix": {
+      "raised": true,
+      "exception_type": "ValueError",
+      "message": "indication=unspecified pair_id=row:0: missing, nonnumeric or non-finite feature(s): ['safety_score']"
+    },
+    "incomplete_feature_store": {
+      "incomplete_pairs": [
+        "SYNTH-MISS-A__SYNTH-MISS-B"
+      ],
+      "complete_pairs": [],
+      "training_ready": false,
+      "provenance_issues": [
+        "incomplete feature rows (non-finite or missing features): ['SYNTH-MISS-A__SYNTH-MISS-B']"
+      ]
+    },
+    "invalid_accepted_label": {
+      "raised": true,
+      "exception_type": "ValidationError",
+      "message": "1 validation error for LabelRecord\n  Value error, ACCEPTED label requires an explicit label_value [type=value_error, input_value={'label_id': 'SYNTH-BAD-A...MP-SYNTH-BAD-ACCEPTED'}}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+    },
+    "invalid_rejected_label": {
+      "raised": true,
+      "exception_type": "ValidationError",
+      "message": "1 validation error for LabelRecord\n  Value error, REJECTED label requires an exclusion_reason [type=value_error, input_value={'label_id': 'SYNTH-BAD-R...s.REJECTED: 'REJECTED'>}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+    },
+    "invalid_comparison_direction": {
+      "accepted": false,
+      "issues": [
+        "explicit comparison direction conflicts with label values"
+      ]
+    },
+    "missing_prediction_feature": {
+      "raised": true,
+      "exception_type": "ValueError",
+      "message": "feature keys do not match model order (missing=['pearson_correlation'], extra=[])"
+    },
+    "fixture_has_blocking_issues": []
+  },
+  "real_data_safety": {
+    "repository_readiness": {
+      "verdict": "BLOCKED",
+      "training_authorized": false,
+      "trained_model_artifacts": [],
+      "blocker_count": 10,
+      "blockers": [
+        "G3/G4: curated_label_proposal_v1.json has 0/28 accepted labels (pending_review=20, rejected=8, non_null_values=0)",
+        "G2: scientific_endpoint_registry = NONE_APPROVED",
+        "G5: C:/Users/Bharadwaja/OneDrive/Desktop/BiSpecPairwise AI main/data/training/nsclc_v2_3/pairwise_comparisons.csv has 0 rows (empty_reason=NO_DEFENSIBLE_PAIRWISE_ENDPOINT)",
+        "G6 (NSCLC): feature store declares training_ready=false",
+        "G6 (HCC): feature store training_readiness blocker: blocked: two eligible HCC target-pair groups have equal phase ranks",
+        "G6 (HNSCC): incomplete feature rows (non-finite or missing features): ['CD274__CTLA4', 'CD274__TNFRSF9', 'CTLA4__PDCD1', 'EGFR__LGR5', 'EGFR__MET', 'ERBB2__ERBB3', 'LAG3__PDCD1', 'PDCD1__TIGIT', 'PDCD1__VEGFA']",
+        "G6 (PDAC): feature store absent at C:/Users/Bharadwaja/OneDrive/Desktop/BiSpecPairwise AI main/data/precomputed_features_pdac.json",
+        "G7: independence audit flagged missing patient_group_id in 28/28 records, missing study_group_id in 12/28, and 6 repeated (indication, pair) groups",
+        "G8: zero external outcome-labeled evaluation cohorts staged in repository",
+        "G10: no scientific-owner authorization issued; serving gates fail closed (HTTP 503)"
+      ],
+      "curated_label_proposal": {
+        "path": "C:/Users/Bharadwaja/OneDrive/Desktop/BiSpecPairwise AI main/docs/target_universe/curated_label_proposal_v1.json",
+        "sha256": "6ac5a1f6a5234dbc4ad12db84fc22d259776b1bc25b3e3fa4466e33c5785bcc5",
+        "status": "PROPOSAL_ONLY_NO_ACCEPTED_LABELS",
+        "scientific_endpoint_registry": "NONE_APPROVED",
+        "candidate_count": 28,
+        "accepted_count": 0,
+        "pending_review_count": 20,
+        "uncertain_count": 0,
+        "rejected_count": 8,
+        "non_null_value_count": 0,
+        "provenance_valid_count": 0,
+        "pairwise_eligible_count": 0
+      },
+      "nsclc_training_package": {
+        "package_dir": "C:/Users/Bharadwaja/OneDrive/Desktop/BiSpecPairwise AI main/data/training/nsclc_v2_3",
+        "dataset_version": "nsclc_pairwise_training/2.2.0",
+        "row_count": 0,
+        "declared_row_count": 0,
+        "empty_reason": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+        "endpoint_decision": "NO_DEFENSIBLE_PAIRWISE_ENDPOINT",
+        "training_ready": false,
+        "headers": [
+          "comparison_id",
+          "endpoint_id",
+          "target_pair_1",
+          "target_pair_2",
+          "program_id_1",
+          "program_id_2",
+          "label",
+          "comparison_direction",
+          "feature_row_id_1",
+          "feature_row_id_2",
+          "group_id",
+          "source_url_1",
+          "source_url_2",
+          "exclusion_reason",
+          "feature_delta_target_activity_1",
+          "feature_delta_target_activity_2",
+          "feature_delta_single_ratio_max",
+          "feature_delta_single_ratio_min",
+          "feature_delta_double_positive",
+          "feature_delta_safety_score",
+          "feature_delta_pathway_similarity",
+          "feature_delta_pathway_shared_count",
+          "feature_delta_gene_embedding_similarity",
+          "feature_delta_gene_embedding_distance",
+          "feature_delta_pearson_correlation"
+        ],
+        "feature_order": [
+          "target_activity_1",
+          "target_activity_2",
+          "single_ratio_max",
+          "single_ratio_min",
+          "double_positive",
+          "safety_score",
+          "pathway_similarity",
+          "pathway_shared_count",
+          "gene_embedding_similarity",
+          "gene_embedding_distance",
+          "pearson_correlation"
+        ],
+        "counts": {
+          "program_records": 15,
+          "source_marked_eligible_program_records": 10,
+          "source_marked_ineligible_program_records": 5,
+          "distinct_clinical_target_pairs": 12,
+          "source_eligible_target_pair_groups": 8,
+          "exact_feature_pair_groups": 8,
+          "programs_with_exact_feature_attachment": 11,
+          "valid_unequal_label_comparisons": 0,
+          "independent_comparison_groups": 0,
+          "grouped_folds_feasible": false,
+          "grouped_fold_reason": "zero labeled comparisons; eight attached target-pair groups cannot compensate for the absent validated endpoint"
+        },
+        "sha256_manifest": {
+          "dataset_schema.json": "ed3385b248ddc6fa2ae372f6cf083e2f30587c024a57626f4806252689d99a92",
+          "endpoint_assessment.json": "92010a695499bd466e0684e902691f1eda2b4fa1fde40fba24823005131e061f",
+          "pairwise_comparisons.csv": "af1bcf07c3c407586ced1508b369be6d6ab03d687ec0a947f90e66e51e4ce381",
+          "reproducibility.json": "8eda5465449a8ce6bed54eeabf03fdaed7a52f85c20a0e5cbd6f4d6bbb06334a"
+        }
+      },
+      "feature_store_readiness": {
+        "NSCLC": {
+          "exists": true,
+          "training_ready": false
+        },
+        "HCC": {
+          "exists": true,
+          "training_ready": false
+        },
+        "HNSCC": {
+          "exists": true,
+          "training_ready": false
+        },
+        "PDAC": {
+          "exists": false,
+          "training_ready": false
+        }
+      }
+    },
+    "canonical_data": {
+      "hashes_unchanged_before_after": true,
+      "before": {
+        "docs/target_universe/curated_label_proposal_v1.json": {
+          "exists": true,
+          "bytes": 81493,
+          "sha256": "6ac5a1f6a5234dbc4ad12db84fc22d259776b1bc25b3e3fa4466e33c5785bcc5"
+        },
+        "docs/target_universe/curated_label_proposal_v2.json": {
+          "exists": true,
+          "bytes": 94705,
+          "sha256": "56ff1ba480639f04daf92b6b6506136068e475c10638fceafb30a50922fa8b82"
+        },
+        "data/training/nsclc_v2_3/dataset_schema.json": {
+          "exists": true,
+          "bytes": 2225,
+          "sha256": "ed3385b248ddc6fa2ae372f6cf083e2f30587c024a57626f4806252689d99a92"
+        },
+        "data/training/nsclc_v2_3/endpoint_assessment.json": {
+          "exists": true,
+          "bytes": 1285,
+          "sha256": "92010a695499bd466e0684e902691f1eda2b4fa1fde40fba24823005131e061f"
+        },
+        "data/training/nsclc_v2_3/pairwise_comparisons.csv": {
+          "exists": true,
+          "bytes": 557,
+          "sha256": "af1bcf07c3c407586ced1508b369be6d6ab03d687ec0a947f90e66e51e4ce381"
+        },
+        "data/training/nsclc_v2_3/reproducibility.json": {
+          "exists": true,
+          "bytes": 1299,
+          "sha256": "8eda5465449a8ce6bed54eeabf03fdaed7a52f85c20a0e5cbd6f4d6bbb06334a"
+        },
+        "data/features/nsclc_v2/nsclc_feature_store_v2.json": {
+          "exists": true,
+          "bytes": 315571,
+          "sha256": "13342734264c18c7cc1c2fc0d686a5927f7ab78b415af1a9f34987850fb778c8"
+        },
+        "data/processed/hcc_v2/feature_store.json": {
+          "exists": true,
+          "bytes": 31387,
+          "sha256": "127aa090079a08041f8538b16ec9e5dbad68a3faab33bf47c19704d9395526ee"
+        },
+        "data/precomputed_features_hnscc.json": {
+          "exists": true,
+          "bytes": 8861,
+          "sha256": "ce99501d7207027511617add8f3c815bc3b4af0f7681ececcd218932657cd41c"
+        },
+        "data/precomputed_features_pdac.json": {
+          "exists": false,
+          "bytes": 0,
+          "sha256": null
+        }
+      },
+      "synthetic_marker_hits": {},
+      "no_synthetic_marker_in_canonical_data": true
+    },
+    "models_directory": {
+      "before": [],
+      "after": [],
+      "unchanged": true,
+      "contains_only_gitkeep": true
+    }
+  },
+  "acceptance": {
+    "synthetic_pipeline_execution_succeeds": true,
+    "all_synthetic_gates_g1_g10_pass": true,
+    "train_validation_test_partitions_nonempty": true,
+    "cross_validation_executes_with_leakage_free_folds": true,
+    "prediction_generation_succeeds": true,
+    "metrics_reproducible_across_runs": true,
+    "predictions_reproducible_across_runs": true,
+    "model_saves_and_reloads": true,
+    "missing_features_rejected": true,
+    "invalid_labels_rejected": true,
+    "leakage_detected_and_prevented": true,
+    "gates_cannot_be_bypassed": true,
+    "real_data_readiness_remains_blocked": true,
+    "models_directory_has_no_real_model": true,
+    "canonical_data_unchanged": true,
+    "stage_rank_not_used_as_target": true,
+    "all_records_marked_synthetic": true,
+    "all_acceptance_checks_pass": true
+  },
+  "limitations": [
+    "The fixture is entirely artificial; feature values and labels have no biological meaning.",
+    "All metrics are SYNTHETIC engineering-test results and must not be cited as BSPAI performance.",
+    "The synthetic endpoint approval reference is an engineering placeholder; it does not approve any real endpoint or label.",
+    "Passing G1-G10 on the synthetic fixture proves gate executability, not that real repository evidence is sufficient.",
+    "Real repository readiness remains BLOCKED; no real biological model was trained, saved, or evaluated.",
+    "The synthetic artifact is written to a temporary directory outside models/ and is not a deployable BSPAI model.",
+    "Determinism is asserted for this fixed seed and software environment; other versions may produce different floating-point results."
+  ]
+}

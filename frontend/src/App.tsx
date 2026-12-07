@@ -32,9 +32,15 @@ import {
 import './App.css'
 
 const researchPaperUrl = `${import.meta.env.BASE_URL}BiSpec_Pairwise.pdf`
+<<<<<<< HEAD
+const projectTeam = [
+  { name: 'Vennela Hasini', rollNumber: '25P81A05B6' },
+  { name: 'Bharadwaja', rollNumber: '25P81A6627' },
+=======
 const researchTeam = [
   { name: 'Vennela Hasini', rollNumber: '25P81A05B6' },
   { name: 'Bhardwaj', rollNumber: '25P81A6627' },
+>>>>>>> origin/main
   { name: 'Dharani', rollNumber: '25P81A6620' },
   { name: 'Advith', rollNumber: '25P81A6623' },
   { name: 'Dhanush', rollNumber: '25P81A6656' },
@@ -565,6 +571,10 @@ function App() {
     'GPT + RAG Assistant': 'Evidence-grounded research interpretation.',
     'Research Reports': 'Review and export research findings.',
     'Research Support': 'Read the paper behind BiSpec Pairwise AI.',
+<<<<<<< HEAD
+    'Project Team': 'Meet the team behind the BiSpec Pairwise AI project.',
+=======
+>>>>>>> origin/main
   }
 
   const selectPage = (page: string) => {
@@ -634,10 +644,14 @@ function App() {
             <ArrowUpRight size={15} />
 
           </button>
+<<<<<<< HEAD
+          <button type="button" className="profile" onClick={() => selectPage('Project Team')} aria-current={activePage === 'Project Team' ? 'page' : undefined}>
+=======
           <button type="button" className="profile" onClick={() => selectPage('Research Team')} aria-current={activePage === 'Research Team' ? 'page' : undefined}>
+>>>>>>> origin/main
 
             <div className="avatar">BS</div>
-            <div className="profile-info"><strong>Research Team</strong><span>Project workspace</span></div>
+            <div className="profile-info"><strong>Project Team</strong><span>Project workspace</span></div>
             <Settings size={17} />
           </button>
         </div>
@@ -804,9 +818,15 @@ function App() {
             <section className="panel research-paper">
               <iframe src={researchPaperUrl} title="BiSpec Pairwise AI research paper" />
             </section>
+<<<<<<< HEAD
+          ) : activePage === 'Project Team' ? (
+            <section className="research-team-grid" aria-label="Research team members">
+              {projectTeam.map(({ name, rollNumber }, index) => (
+=======
           ) : activePage === 'Research Team' ? (
             <section className="research-team-grid" aria-label="Research team members">
               {researchTeam.map(({ name, rollNumber }, index) => (
+>>>>>>> origin/main
                   <article className="panel research-team-card" key={rollNumber}>
                     <div className="research-team-card-top">
                       <span className="research-team-number">{String(index + 1).padStart(2, '0')}</span>

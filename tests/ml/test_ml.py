@@ -127,7 +127,7 @@ def _synth_df(n=40, p=6, seed=0):
     cols = list(FEATURE_ORDER)
     df = pd.DataFrame(X, columns=cols)
     df["label"] = y
-    df["stage_rank"] = np.where(y == 1, 0, 3)
+    df["outcome_rank"] = np.where(y == 1, 0, 3)
     df["pair_id"] = [f"T{i}__X{i}" for i in range(n)]
     df["indication"] = "SYNTHETIC_TEST_FIXTURE"
     return df, cols
@@ -160,11 +160,14 @@ def test_training_prediction_ranking_eval():
     assert 0.0 <= ev["auc"] <= 1.0
     assert "confusion_matrix" in ev
     assert len(top_features(m, cols, k=3)) == 3
-    # pairwise bundle
-    pb = train_pairwise_df(df, cols, seed=0)
+    # pairwise bundle (explicitly prohibits stage_rank)
+    pb = train_pairwise_df(df, cols, seed=0, rank_col="outcome_rank")
     assert pb["kind"] == "xgboost_pairwise" and "reference" in pb
     rp = predict_target_pair("A", "B", {c: 0.5 for c in cols}, pb)
     assert 0.0 <= rp["prediction_score"] <= 1.0
+    df["stage_rank"] = df["outcome_rank"]
+    with pytest.raises(ValueError, match="stage_rank"):
+        train_pairwise_df(df, cols, seed=0, rank_col="stage_rank")
 
 
 def test_service_imports():

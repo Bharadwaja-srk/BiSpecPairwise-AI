@@ -2,8 +2,16 @@
 
 This module's evaluator can fit models when explicitly called. The Task 7B
 verification uses only assembly and fold-plan helpers; it does not call fit.
+
+LEGACY ANALYSIS ONLY — NOT A TRAINING ENTRY POINT. This module still reads the
+legacy ``stage_rank`` column for historical pilot reports. Task 10D.104/10D.116
+training, readiness, splitting, and evaluation modules must never import it,
+and ``stage_rank`` is prohibited as a training or evaluation target.
 """
 from __future__ import annotations
+
+# Marker used by tests to prove the legacy `stage_rank` path stays isolated.
+LEGACY_STAGE_RANK_TARGET = True
 
 import csv
 import json
